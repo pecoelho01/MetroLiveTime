@@ -324,6 +324,14 @@ function formatWait(train) {
   return "-";
 }
 
+function waitColorClass(train) {
+  const seconds = train.seconds ?? (train.minutes != null ? train.minutes * 60 : null);
+
+  if (seconds == null || seconds > 5 * 60) return "";
+  if (seconds >= 3 * 60) return "soon";
+  return "now";
+}
+
 function renderTrains(payload) {
   const groups = groupByDestination(asArray(payload));
 
@@ -352,7 +360,7 @@ function renderTrains(payload) {
                 <strong>${labels[index] || `Previsão ${index + 1}`}</strong>
                 <div class="train-meta">${train.time ? `Dados das ${train.time}` : "Tempo estimado pela API"}</div>
               </div>
-              <div class="time">${formatWait(train)}</div>
+              <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
             </div>
           `)
           .join("")}

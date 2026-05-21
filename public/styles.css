@@ -399,12 +399,21 @@ h2 {
 }
 
 .time {
+  color: var(--ink);
   font-feature-settings: "tnum";
   font-size: clamp(19px, 3.2vw, 25px);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+.time.soon {
+  color: var(--warn);
+}
+
+.time.now {
+  color: var(--ok);
 }
 
 .location-card {
