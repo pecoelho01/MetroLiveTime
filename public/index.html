@@ -11,7 +11,14 @@
   </head>
   <body>
     <main class="shell">
-      <section class="picker">
+      <nav class="main-menu" aria-label="Menu principal">
+        <button class="menu-item active" type="button" data-view="homeView" aria-current="page">Início</button>
+        <button class="menu-item" type="button" data-view="linesView">Linhas</button>
+        <button class="menu-item" type="button" data-view="aboutView">Sobre</button>
+      </nav>
+
+      <section id="homeView" class="view active">
+        <div class="picker">
         <div class="topbar">
           <div>
             <p class="eyebrow">Metro de Lisboa</p>
@@ -28,33 +35,45 @@
           <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" />
           <datalist id="stationOptions"></datalist>
         </label>
-      </section>
+        </div>
 
-      <section class="results">
+        <section class="results">
         <div class="selected">
           <div>
-            <p id="selectedLine" class="eyebrow">Escolhe uma estação</p>
+            <p id="selectedLine" class="selected-lines" aria-label="Escolhe uma estação"></p>
             <h2 id="selectedName">Tempos em tempo real</h2>
           </div>
           <button id="reloadButton" type="button">Atualizar</button>
         </div>
 
         <div id="notice" class="notice" hidden></div>
-
-        <div class="tabs" role="tablist" aria-label="Informação da estação">
-          <button class="tab active" type="button" data-tab="trainsPanel" role="tab" aria-selected="true">Próximos</button>
-          <button class="tab" type="button" data-tab="statusPanel" role="tab" aria-selected="false">Estado das linhas</button>
+        <div id="trains" class="trains empty">
+          <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
         </div>
+        </section>
+      </section>
 
-        <div id="trainsPanel" class="tab-panel active" role="tabpanel">
-          <div id="trains" class="trains empty">
-            <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
+      <section id="linesView" class="view">
+        <section class="results visible">
+          <div class="section-heading">
+            <p class="eyebrow">Estado da rede</p>
+            <h2>Linhas</h2>
           </div>
-        </div>
-
-        <div id="statusPanel" class="tab-panel" role="tabpanel">
           <div id="lineStatus" class="line-status"></div>
-        </div>
+        </section>
+      </section>
+
+      <section id="aboutView" class="view">
+        <section class="results visible">
+          <div class="section-heading">
+            <p class="eyebrow">Sobre</p>
+            <h2>Criador do site</h2>
+          </div>
+          <div class="about-copy">
+            <p>Este site foi criado para consultar rapidamente os próximos metros em Lisboa, com uma interface simples e focada no essencial.</p>
+            <p>Projeto independente, usando dados disponibilizados pela API do Metropolitano de Lisboa.</p>
+          </div>
+        </section>
       </section>
     </main>
 

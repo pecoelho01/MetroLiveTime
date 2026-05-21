@@ -123,8 +123,8 @@ const lineStatus = document.querySelector("#lineStatus");
 const reloadButton = document.querySelector("#reloadButton");
 const lastUpdated = document.querySelector("#lastUpdated");
 const syncDot = document.querySelector("#syncDot");
-const tabs = document.querySelectorAll(".tab");
-const tabPanels = document.querySelectorAll(".tab-panel");
+const menuItems = document.querySelectorAll(".menu-item");
+const views = document.querySelectorAll(".view");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -139,6 +139,13 @@ function normalizeText(value) {
 function renderStationOptions() {
   stationOptions.innerHTML = stations
     .map((station) => `<option value="${station.name}" label="${station.code} · ${station.lines.join(" + ")}"></option>`)
+    .join("");
+}
+
+function renderSelectedLines(station) {
+  selectedLine.setAttribute("aria-label", station.lines.join(" + "));
+  selectedLine.innerHTML = station.lines
+    .map((line) => `<span class="selected-line ${lineClass[line]}" title="${line}"></span>`)
     .join("");
 }
 
@@ -280,8 +287,9 @@ function groupByDestination(items) {
     groups.get(key).push(train);
   });
 
-  return [...groups.entries()].map(([label, group]) => ({
-    label,
+  return [...groups.entries()].map(([, group]) => ({
+    line: group[0]?.line || "",
+    destination: group[0]?.destination || "Destino",
     trains: group
       .sort((a, b) => (a.seconds ?? a.minutes ?? 99999) - (b.seconds ?? b.minutes ?? 99999))
       .slice(0, 3),
@@ -317,7 +325,10 @@ function renderTrains(payload) {
     .map((group) => `
       <article class="direction">
         <div class="direction-header">
-          <strong>${group.label}</strong>
+          <strong class="direction-title" aria-label="${group.line} ${group.destination}">
+            <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
+            <span>${group.destination}</span>
+          </strong>
           <span>${group.trains.length} previsões</span>
         </div>
         ${group.trains
@@ -354,7 +365,7 @@ async function loadStation() {
   results.classList.add("visible");
   reloadButton.disabled = true;
   selectedName.textContent = selectedStation.name;
-  selectedLine.textContent = selectedStation.lines.join(" + ");
+  renderSelectedLines(selectedStation);
   setNotice("");
 
   try {
@@ -413,20 +424,20 @@ function selectStation(code) {
   refreshTimer = window.setInterval(loadStation, 30000);
 }
 
-function activateTab(panelId) {
-  tabs.forEach((tab) => {
-    const isActive = tab.dataset.tab === panelId;
-    tab.classList.toggle("active", isActive);
-    tab.setAttribute("aria-selected", String(isActive));
+function activateView(viewId) {
+  menuItems.forEach((item) => {
+    const isActive = item.dataset.view === viewId;
+    item.classList.toggle("active", isActive);
+    item.toggleAttribute("aria-current", isActive);
   });
 
-  tabPanels.forEach((panel) => {
-    panel.classList.toggle("active", panel.id === panelId);
+  views.forEach((view) => {
+    view.classList.toggle("active", view.id === viewId);
   });
 }
 
-tabs.forEach((tab) => {
-  tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+menuItems.forEach((item) => {
+  item.addEventListener("click", () => activateView(item.dataset.view));
 });
 
 stationSearch.addEventListener("change", () => {

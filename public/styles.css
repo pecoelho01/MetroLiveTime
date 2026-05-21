@@ -47,6 +47,42 @@ input {
   padding: 28px 14px;
 }
 
+.main-menu {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.menu-item {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  min-height: 40px;
+  text-transform: uppercase;
+}
+
+.menu-item + .menu-item {
+  border-left: 1px solid var(--line);
+}
+
+.menu-item.active {
+  background: var(--active);
+  color: #ffffff;
+}
+
+.view {
+  display: none;
+}
+
+.view.active {
+  display: grid;
+  gap: 12px;
+}
+
 .picker,
 .results {
   background: rgba(255, 255, 255, 0.94);
@@ -167,6 +203,27 @@ h2 {
   padding-bottom: 16px;
 }
 
+.section-heading {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  padding-bottom: 16px;
+}
+
+.selected-lines {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  min-height: 15px;
+  margin: 0 0 8px;
+}
+
+.selected-line {
+  border: 1px solid rgba(11, 18, 21, 0.08);
+  display: inline-block;
+  height: 7px;
+  width: 34px;
+}
+
 #reloadButton {
   background: var(--active);
   border: 1px solid var(--active);
@@ -194,44 +251,6 @@ h2 {
   line-height: 1.45;
   margin: 0 0 12px;
   padding: 10px 11px;
-}
-
-.tabs {
-  border: 1px solid var(--line);
-  display: grid;
-  gap: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0 0 12px;
-}
-
-.tab {
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 800;
-  min-height: 34px;
-  padding: 0 12px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.tab + .tab {
-  border-left: 1px solid var(--line);
-}
-
-.tab.active {
-  background: var(--active);
-  color: #ffffff;
-}
-
-.tab-panel {
-  display: none;
-}
-
-.tab-panel.active {
-  display: block;
 }
 
 .line-status {
@@ -297,6 +316,12 @@ h2 {
   font-weight: 800;
 }
 
+.direction-title {
+  align-items: center;
+  display: inline-flex;
+  gap: 9px;
+}
+
 .direction-header span {
   color: var(--subtle);
   font-size: 11px;
@@ -356,6 +381,19 @@ h2 {
   background: var(--red);
 }
 
+.about-copy {
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.about-copy p {
+  margin: 0;
+}
+
 @media (max-width: 760px) {
   .shell {
     padding: 10px;
@@ -389,7 +427,4 @@ h2 {
     grid-template-columns: 1fr auto;
   }
 
-  .tabs {
-    width: 100%;
-  }
 }
