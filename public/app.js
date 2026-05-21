@@ -123,6 +123,8 @@ const lineStatus = document.querySelector("#lineStatus");
 const reloadButton = document.querySelector("#reloadButton");
 const lastUpdated = document.querySelector("#lastUpdated");
 const syncDot = document.querySelector("#syncDot");
+const tabs = document.querySelectorAll(".tab");
+const tabPanels = document.querySelectorAll(".tab-panel");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -228,19 +230,18 @@ function expandTrainItem(item) {
   const destination = destinationLabel(destinationCode);
   const line = getField(item, ["linha", "line"]) || lineFromDestination(destinationCode, selectedStation.lines[0]);
   const apiPredictions = [
-    ["tempoChegada1", getField(item, ["tempochegada1"]), getField(item, ["comboio"])],
-    ["tempoChegada2", getField(item, ["tempochegada2"]), getField(item, ["comboio2"])],
-    ["tempoChegada3", getField(item, ["tempochegada3"]), getField(item, ["comboio3"])],
+    ["tempoChegada1", getField(item, ["tempochegada1"])],
+    ["tempoChegada2", getField(item, ["tempochegada2"])],
+    ["tempoChegada3", getField(item, ["tempochegada3"])],
   ].filter(([, value]) => value != null);
 
   if (apiPredictions.length) {
-    return apiPredictions.map(([key, value, trainNumber]) => ({
+    return apiPredictions.map(([key, value]) => ({
       destination: String(destination),
       line: String(line),
       seconds: parseArrivalSeconds(value),
       minutes: null,
       time: formatApiTimestamp(getField(item, ["hora"])),
-      trainNumber: trainNumber ? String(trainNumber) : null,
       raw: { ...item, predictionKey: key },
     }));
   }
@@ -254,7 +255,6 @@ function expandTrainItem(item) {
       line: String(line),
       minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
       time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
-      trainNumber: null,
       raw: item,
     }));
   }
@@ -267,7 +267,6 @@ function expandTrainItem(item) {
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
-    trainNumber: null,
     raw: item,
   }];
 }
@@ -313,6 +312,7 @@ function renderTrains(payload) {
   }
 
   trains.className = "trains";
+  const labels = ["Próximo", "Seguinte", "A seguir"];
   trains.innerHTML = groups
     .map((group) => `
       <article class="direction">
@@ -324,8 +324,8 @@ function renderTrains(payload) {
           .map((train, index) => `
             <div class="train-row">
               <div>
-                <strong>${index === 0 ? "Próximo comboio" : `Comboio ${index + 1}`}</strong>
-                <div class="train-meta">${train.trainNumber ? `Comboio ${train.trainNumber}` : "Tempo estimado pela API"}${train.time ? ` · dados das ${train.time}` : ""}</div>
+                <strong>${labels[index] || `Previsão ${index + 1}`}</strong>
+                <div class="train-meta">${train.time ? `Dados das ${train.time}` : "Tempo estimado pela API"}</div>
               </div>
               <div class="time">${formatWait(train)}</div>
             </div>
@@ -412,6 +412,22 @@ function selectStation(code) {
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = window.setInterval(loadStation, 30000);
 }
+
+function activateTab(panelId) {
+  tabs.forEach((tab) => {
+    const isActive = tab.dataset.tab === panelId;
+    tab.classList.toggle("active", isActive);
+    tab.setAttribute("aria-selected", String(isActive));
+  });
+
+  tabPanels.forEach((panel) => {
+    panel.classList.toggle("active", panel.id === panelId);
+  });
+}
+
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+});
 
 stationSearch.addEventListener("change", () => {
   const station = findStation(stationSearch.value);
