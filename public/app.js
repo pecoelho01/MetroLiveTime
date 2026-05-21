@@ -421,7 +421,7 @@ function selectStation(code) {
   loadStation();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
-  refreshTimer = window.setInterval(loadStation, 30000);
+  refreshTimer = window.setInterval(loadStation, 20000);
 }
 
 function activateView(viewId) {
