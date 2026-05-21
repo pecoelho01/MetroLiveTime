@@ -1,0 +1,428 @@
+const stations = [
+  { code: "AP", name: "Aeroporto", lines: ["Vermelha"] },
+  { code: "AM", name: "Alameda", lines: ["Verde", "Vermelha"] },
+  { code: "AF", name: "Alfornelos", lines: ["Azul"] },
+  { code: "AH", name: "Alto dos Moinhos", lines: ["Azul"] },
+  { code: "AL", name: "Alvalade", lines: ["Verde"] },
+  { code: "AS", name: "Amadora Este", lines: ["Azul"] },
+  { code: "AX", name: "Ameixoeira", lines: ["Amarela"] },
+  { code: "AN", name: "Anjos", lines: ["Verde"] },
+  { code: "AE", name: "Areeiro", lines: ["Verde"] },
+  { code: "AR", name: "Arroios", lines: ["Verde"] },
+  { code: "AV", name: "Avenida", lines: ["Azul"] },
+  { code: "BC", name: "Baixa-Chiado", lines: ["Azul", "Verde"] },
+  { code: "BV", name: "Bela Vista", lines: ["Vermelha"] },
+  { code: "CR", name: "Cabo Ruivo", lines: ["Vermelha"] },
+  { code: "CS", name: "Cais do Sodré", lines: ["Verde"] },
+  { code: "CG", name: "Campo Grande", lines: ["Amarela", "Verde"] },
+  { code: "CP", name: "Campo Pequeno", lines: ["Amarela"] },
+  { code: "CA", name: "Carnide", lines: ["Azul"] },
+  { code: "CH", name: "Chelas", lines: ["Vermelha"] },
+  { code: "CU", name: "Cidade Universitária", lines: ["Amarela"] },
+  { code: "CM", name: "Colégio Militar / Luz", lines: ["Azul"] },
+  { code: "EN", name: "Encarnação", lines: ["Vermelha"] },
+  { code: "EC", name: "Entre Campos", lines: ["Amarela"] },
+  { code: "IN", name: "Intendente", lines: ["Verde"] },
+  { code: "JZ", name: "Jardim Zoológico", lines: ["Azul"] },
+  { code: "LA", name: "Laranjeiras", lines: ["Azul"] },
+  { code: "LU", name: "Lumiar", lines: ["Amarela"] },
+  { code: "MP", name: "Marquês de Pombal", lines: ["Azul", "Amarela"] },
+  { code: "MM", name: "Martim Moniz", lines: ["Verde"] },
+  { code: "MO", name: "Moscavide", lines: ["Vermelha"] },
+  { code: "OD", name: "Odivelas", lines: ["Amarela"] },
+  { code: "OL", name: "Olaias", lines: ["Vermelha"] },
+  { code: "OS", name: "Olivais", lines: ["Vermelha"] },
+  { code: "OR", name: "Oriente", lines: ["Vermelha"] },
+  { code: "PA", name: "Parque", lines: ["Azul"] },
+  { code: "PI", name: "Picoas", lines: ["Amarela"] },
+  { code: "PO", name: "Pontinha", lines: ["Azul"] },
+  { code: "PE", name: "Praça de Espanha", lines: ["Azul"] },
+  { code: "QC", name: "Quinta das Conchas", lines: ["Amarela"] },
+  { code: "RA", name: "Rato", lines: ["Amarela"] },
+  { code: "RB", name: "Reboleira", lines: ["Azul"] },
+  { code: "RE", name: "Restauradores", lines: ["Azul"] },
+  { code: "RM", name: "Roma", lines: ["Verde"] },
+  { code: "RO", name: "Rossio", lines: ["Verde"] },
+  { code: "SA", name: "Saldanha", lines: ["Amarela", "Vermelha"] },
+  { code: "SP", name: "Santa Apolónia", lines: ["Azul"] },
+  { code: "SS", name: "São Sebastião", lines: ["Azul", "Vermelha"] },
+  { code: "SR", name: "Senhor Roubado", lines: ["Amarela"] },
+  { code: "TE", name: "Telheiras", lines: ["Verde"] },
+  { code: "TP", name: "Terreiro do Paço", lines: ["Azul"] },
+];
+
+const lineClass = {
+  Amarela: "yellow",
+  Azul: "blue",
+  Verde: "green",
+  Vermelha: "red",
+};
+
+const destinationNames = {
+  33: "Reboleira",
+  34: "Amadora Este",
+  35: "Pontinha",
+  36: "Colégio Militar/Luz",
+  37: "Laranjeiras",
+  38: "São Sebastião",
+  39: "Avenida",
+  40: "Baixa-Chiado",
+  41: "Terreiro do Paço",
+  42: "Santa Apolónia",
+  43: "Odivelas",
+  44: "Lumiar",
+  45: "Campo Grande",
+  46: "Campo Pequeno",
+  48: "Rato",
+  50: "Telheiras",
+  51: "Alvalade",
+  52: "Alameda",
+  53: "Martim Moniz",
+  54: "Cais do Sodré",
+  56: "Bela Vista",
+  57: "Chelas",
+  59: "Moscavide",
+  60: "Aeroporto",
+};
+
+const destinationLines = {
+  33: "Azul",
+  34: "Azul",
+  35: "Azul",
+  36: "Azul",
+  37: "Azul",
+  38: "Azul",
+  39: "Azul",
+  40: "Azul",
+  41: "Azul",
+  42: "Azul",
+  43: "Amarela",
+  44: "Amarela",
+  45: "Amarela",
+  46: "Amarela",
+  48: "Amarela",
+  50: "Verde",
+  51: "Verde",
+  52: "Verde",
+  53: "Verde",
+  54: "Verde",
+  56: "Vermelha",
+  57: "Vermelha",
+  59: "Vermelha",
+  60: "Vermelha",
+};
+
+const stationList = document.querySelector("#stationList");
+const stationSearch = document.querySelector("#stationSearch");
+const selectedLine = document.querySelector("#selectedLine");
+const selectedName = document.querySelector("#selectedName");
+const trains = document.querySelector("#trains");
+const notice = document.querySelector("#notice");
+const lineStatus = document.querySelector("#lineStatus");
+const reloadButton = document.querySelector("#reloadButton");
+const lastUpdated = document.querySelector("#lastUpdated");
+const syncDot = document.querySelector("#syncDot");
+
+let selectedStation = stations.find((station) => station.code === "BC");
+let refreshTimer = null;
+
+function normalizeText(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function renderStations() {
+  const query = normalizeText(stationSearch.value.trim());
+  const visibleStations = stations.filter((station) => {
+    return normalizeText(`${station.name} ${station.code}`).includes(query);
+  });
+
+  stationList.innerHTML = visibleStations
+    .map((station) => {
+      const primaryLine = station.lines[0];
+      const active = station.code === selectedStation?.code ? " active" : "";
+      return `
+        <button class="station${active}" type="button" data-code="${station.code}">
+          <span class="line-chip ${lineClass[primaryLine]}"></span>
+          <span>${station.name}</span>
+          <span class="station-code">${station.code}</span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function asArray(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.resposta)) return payload.resposta;
+  if (Array.isArray(payload?.response)) return payload.response;
+  if (payload?.resposta && typeof payload.resposta === "object") return flattenRecords(payload.resposta);
+  if (payload && typeof payload === "object") return [payload];
+  return [];
+}
+
+function flattenRecords(value, inherited = {}) {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => flattenRecords(item, inherited));
+  }
+
+  if (!value || typeof value !== "object") {
+    return [];
+  }
+
+  const entries = Object.entries(value);
+  const hasNestedCollections = entries.some(([, entryValue]) => {
+    return Array.isArray(entryValue) || (entryValue && typeof entryValue === "object");
+  });
+
+  if (!hasNestedCollections) {
+    return [{ ...inherited, ...value }];
+  }
+
+  return entries.flatMap(([key, entryValue]) => {
+    const nextInherited = { ...inherited };
+    if (!nextInherited.destino && key.length > 2) nextInherited.destino = key;
+    return flattenRecords(entryValue, nextInherited);
+  });
+}
+
+function getField(item, names) {
+  const entry = Object.entries(item || {}).find(([key]) => names.includes(normalizeText(key)));
+  return entry?.[1];
+}
+
+function parseMinutes(value) {
+  if (value == null) return null;
+  if (typeof value === "number") return value;
+  const text = String(value).trim();
+  const match = text.match(/(\d+)/);
+  if (!match) return null;
+
+  const amount = Number(match[1]);
+  return amount > 90 ? Math.ceil(amount / 60) : amount;
+}
+
+function parseArrivalSeconds(value) {
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds)) return null;
+  return Math.max(0, Math.round(seconds));
+}
+
+function formatApiTimestamp(value) {
+  const text = String(value || "");
+  if (!/^\d{14}$/.test(text)) return null;
+
+  return `${text.slice(8, 10)}:${text.slice(10, 12)}`;
+}
+
+function destinationLabel(value) {
+  const key = String(value || "");
+  return destinationNames[key] || (key ? `Destino ${key}` : "Destino");
+}
+
+function lineFromDestination(value, fallback) {
+  const key = String(value || "");
+  return destinationLines[key] || fallback;
+}
+
+function expandTrainItem(item) {
+  const destinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
+  const destination = destinationLabel(destinationCode);
+  const line = getField(item, ["linha", "line"]) || lineFromDestination(destinationCode, selectedStation.lines[0]);
+  const apiPredictions = [
+    ["tempoChegada1", getField(item, ["tempochegada1"]), getField(item, ["comboio"])],
+    ["tempoChegada2", getField(item, ["tempochegada2"]), getField(item, ["comboio2"])],
+    ["tempoChegada3", getField(item, ["tempochegada3"]), getField(item, ["comboio3"])],
+  ].filter(([, value]) => value != null);
+
+  if (apiPredictions.length) {
+    return apiPredictions.map(([key, value, trainNumber]) => ({
+      destination: String(destination),
+      line: String(line),
+      seconds: parseArrivalSeconds(value),
+      minutes: null,
+      time: formatApiTimestamp(getField(item, ["hora"])),
+      trainNumber: trainNumber ? String(trainNumber) : null,
+      raw: { ...item, predictionKey: key },
+    }));
+  }
+
+  const entries = Object.entries(item || {});
+  const predictionEntries = entries.filter(([key]) => /tempo|hora|previs|arrival|minuto/i.test(normalizeText(key)));
+
+  if (predictionEntries.length > 1) {
+    return predictionEntries.map(([key, value]) => ({
+      destination: String(destination),
+      line: String(line),
+      minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
+      time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
+      trainNumber: null,
+      raw: item,
+    }));
+  }
+
+  const waitValue = getField(item, ["tempoespera", "tempo", "minutos", "minutes", "temporestante"]);
+  const timeValue = getField(item, ["hora", "horachegada", "previsao", "previsto", "arrival"]);
+
+  return [{
+    destination: String(destination),
+    line: String(line),
+    minutes: parseMinutes(waitValue),
+    time: timeValue ? String(timeValue) : null,
+    trainNumber: null,
+    raw: item,
+  }];
+}
+
+function groupByDestination(items) {
+  const groups = new Map();
+
+  items.flatMap(expandTrainItem).forEach((train) => {
+    const key = `${train.line} ${train.destination}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(train);
+  });
+
+  return [...groups.entries()].map(([label, group]) => ({
+    label,
+    trains: group
+      .sort((a, b) => (a.seconds ?? a.minutes ?? 99999) - (b.seconds ?? b.minutes ?? 99999))
+      .slice(0, 3),
+  }));
+}
+
+function formatWait(train) {
+  if (train.seconds === 0) return "Agora";
+  if (train.seconds != null) {
+    const minutes = Math.floor(train.seconds / 60);
+    const seconds = train.seconds % 60;
+    if (minutes === 0) return `${seconds} seg`;
+    return `${minutes} min ${seconds.toString().padStart(2, "0")} seg`;
+  }
+  if (train.minutes === 0) return "Agora";
+  if (train.minutes != null) return `${train.minutes} min`;
+  if (train.time) return train.time;
+  return "-";
+}
+
+function renderTrains(payload) {
+  const groups = groupByDestination(asArray(payload));
+
+  if (!groups.length) {
+    trains.className = "trains empty";
+    trains.innerHTML = "<p>Sem tempos disponíveis para esta estação neste momento.</p>";
+    return;
+  }
+
+  trains.className = "trains";
+  trains.innerHTML = groups
+    .map((group) => `
+      <article class="direction">
+        <div class="direction-header">
+          <strong>${group.label}</strong>
+          <span>${group.trains.length} previsões</span>
+        </div>
+        ${group.trains
+          .map((train, index) => `
+            <div class="train-row">
+              <div>
+                <strong>${index === 0 ? "Próximo comboio" : `Comboio ${index + 1}`}</strong>
+                <div class="train-meta">${train.trainNumber ? `Comboio ${train.trainNumber}` : "Tempo estimado pela API"}${train.time ? ` · dados das ${train.time}` : ""}</div>
+              </div>
+              <div class="time">${formatWait(train)}</div>
+            </div>
+          `)
+          .join("")}
+      </article>
+    `)
+    .join("");
+}
+
+function setNotice(message) {
+  notice.hidden = !message;
+  notice.textContent = message || "";
+}
+
+function setUpdated(ok) {
+  syncDot.classList.toggle("ok", ok);
+  lastUpdated.textContent = ok
+    ? `Atualizado ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+    : "Sem dados reais";
+}
+
+async function loadStation() {
+  if (!selectedStation) return;
+
+  reloadButton.disabled = true;
+  selectedName.textContent = selectedStation.name;
+  selectedLine.textContent = selectedStation.lines.join(" + ");
+  setNotice("");
+
+  try {
+    const response = await fetch(`/api/waiting/${selectedStation.code}`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw data;
+    }
+
+    renderTrains(data);
+    setUpdated(true);
+  } catch (error) {
+    trains.className = "trains empty";
+    trains.innerHTML = "<p>Não foi possível carregar os tempos reais.</p>";
+    setUpdated(false);
+    setNotice(error.message || "A API oficial precisa de credenciais. Arranca o servidor com METRO_CONSUMER_KEY=... METRO_CONSUMER_SECRET=... npm start.");
+  } finally {
+    reloadButton.disabled = false;
+  }
+}
+
+async function loadLineStatus() {
+  try {
+    const response = await fetch("/api/status");
+    const data = await response.json();
+    const status = data.resposta || {};
+    const lines = [
+      ["Azul", status.azul],
+      ["Amarela", status.amarela],
+      ["Verde", status.verde],
+      ["Vermelha", status.vermelha],
+    ];
+
+    lineStatus.innerHTML = lines
+      .map(([line, value]) => `
+        <div class="status-pill">
+          <strong><span class="line-chip ${lineClass[line]}"></span> ${line}</strong>
+          <span>${String(value || "Indisponível").trim()}</span>
+        </div>
+      `)
+      .join("");
+  } catch {
+    lineStatus.innerHTML = "";
+  }
+}
+
+function selectStation(code) {
+  selectedStation = stations.find((station) => station.code === code);
+  renderStations();
+  loadStation();
+
+  if (refreshTimer) window.clearInterval(refreshTimer);
+  refreshTimer = window.setInterval(loadStation, 30000);
+}
+
+stationList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-code]");
+  if (button) selectStation(button.dataset.code);
+});
+
+stationSearch.addEventListener("input", renderStations);
+reloadButton.addEventListener("click", loadStation);
+
+renderStations();
+loadLineStatus();
+selectStation(selectedStation.code);
+window.setInterval(loadLineStatus, 60000);

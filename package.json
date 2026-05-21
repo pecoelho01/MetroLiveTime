@@ -1,0 +1,13 @@
+{
+  "name": "metro-live-time",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tempos de espera do Metro de Lisboa em tempo real.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

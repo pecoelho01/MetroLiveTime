@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MetroLiveTime</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">Metro de Lisboa</p>
+            <h1>Próximos metros</h1>
+          </div>
+          <div class="refresh">
+            <span id="syncDot" class="dot"></span>
+            <span id="lastUpdated">A iniciar</span>
+          </div>
+        </div>
+
+        <label class="search">
+          <span>Estação</span>
+          <input id="stationSearch" type="search" placeholder="Pesquisar estação" autocomplete="off" />
+        </label>
+
+        <div id="stationList" class="station-list" aria-label="Estações"></div>
+      </section>
+
+      <section class="results">
+        <div class="selected">
+          <div>
+            <p id="selectedLine" class="eyebrow">Escolhe uma estação</p>
+            <h2 id="selectedName">Tempos em tempo real</h2>
+          </div>
+          <button id="reloadButton" type="button">Atualizar</button>
+        </div>
+
+        <div id="notice" class="notice" hidden></div>
+        <div id="lineStatus" class="line-status"></div>
+        <div id="trains" class="trains empty">
+          <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
