@@ -394,6 +394,18 @@ h2 {
   margin: 0;
 }
 
+.about-copy a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
+
+.about-copy a:hover {
+  text-decoration-color: var(--ink);
+}
+
 @media (max-width: 760px) {
   .shell {
     padding: 10px;
