@@ -112,10 +112,11 @@ const destinationLines = {
   60: "Vermelha",
 };
 
-const stationList = document.querySelector("#stationList");
 const stationSearch = document.querySelector("#stationSearch");
+const stationOptions = document.querySelector("#stationOptions");
 const selectedLine = document.querySelector("#selectedLine");
 const selectedName = document.querySelector("#selectedName");
+const results = document.querySelector(".results");
 const trains = document.querySelector("#trains");
 const notice = document.querySelector("#notice");
 const lineStatus = document.querySelector("#lineStatus");
@@ -123,7 +124,7 @@ const reloadButton = document.querySelector("#reloadButton");
 const lastUpdated = document.querySelector("#lastUpdated");
 const syncDot = document.querySelector("#syncDot");
 
-let selectedStation = stations.find((station) => station.code === "BC");
+let selectedStation = null;
 let refreshTimer = null;
 
 function normalizeText(value) {
@@ -133,25 +134,20 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
-function renderStations() {
-  const query = normalizeText(stationSearch.value.trim());
-  const visibleStations = stations.filter((station) => {
-    return normalizeText(`${station.name} ${station.code}`).includes(query);
-  });
-
-  stationList.innerHTML = visibleStations
-    .map((station) => {
-      const primaryLine = station.lines[0];
-      const active = station.code === selectedStation?.code ? " active" : "";
-      return `
-        <button class="station${active}" type="button" data-code="${station.code}">
-          <span class="line-chip ${lineClass[primaryLine]}"></span>
-          <span>${station.name}</span>
-          <span class="station-code">${station.code}</span>
-        </button>
-      `;
-    })
+function renderStationOptions() {
+  stationOptions.innerHTML = stations
+    .map((station) => `<option value="${station.name}" label="${station.code} · ${station.lines.join(" + ")}"></option>`)
     .join("");
+}
+
+function findStation(value) {
+  const query = normalizeText(value.trim());
+
+  if (!query) return null;
+
+  return stations.find((station) => {
+    return normalizeText(station.name) === query || normalizeText(station.code) === query;
+  }) || stations.find((station) => normalizeText(`${station.name} ${station.code}`).includes(query));
 }
 
 function asArray(payload) {
@@ -355,6 +351,7 @@ function setUpdated(ok) {
 async function loadStation() {
   if (!selectedStation) return;
 
+  results.classList.add("visible");
   reloadButton.disabled = true;
   selectedName.textContent = selectedStation.name;
   selectedLine.textContent = selectedStation.lines.join(" + ");
@@ -407,22 +404,30 @@ async function loadLineStatus() {
 
 function selectStation(code) {
   selectedStation = stations.find((station) => station.code === code);
-  renderStations();
+  if (!selectedStation) return;
+
+  stationSearch.value = selectedStation.name;
   loadStation();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = window.setInterval(loadStation, 30000);
 }
 
-stationList.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-code]");
-  if (button) selectStation(button.dataset.code);
+stationSearch.addEventListener("change", () => {
+  const station = findStation(stationSearch.value);
+  if (station) selectStation(station.code);
 });
 
-stationSearch.addEventListener("input", renderStations);
+stationSearch.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+
+  event.preventDefault();
+  const station = findStation(stationSearch.value);
+  if (station) selectStation(station.code);
+});
+
 reloadButton.addEventListener("click", loadStation);
 
-renderStations();
+renderStationOptions();
 loadLineStatus();
-selectStation(selectedStation.code);
 window.setInterval(loadLineStatus, 60000);

@@ -4,11 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MetroLiveTime</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main class="shell">
-      <section class="panel">
+      <section class="picker">
         <div class="topbar">
           <div>
             <p class="eyebrow">Metro de Lisboa</p>
@@ -20,12 +23,11 @@
           </div>
         </div>
 
-        <label class="search">
+        <label class="station-picker">
           <span>Estação</span>
-          <input id="stationSearch" type="search" placeholder="Pesquisar estação" autocomplete="off" />
+          <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" />
+          <datalist id="stationOptions"></datalist>
         </label>
-
-        <div id="stationList" class="station-list" aria-label="Estações"></div>
       </section>
 
       <section class="results">
