@@ -37,6 +37,10 @@ input {
   font: inherit;
 }
 
+a {
+  font: inherit;
+}
+
 .shell {
   align-content: start;
   display: grid;
@@ -401,6 +405,66 @@ h2 {
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+.location-card {
+  border: 1px solid var(--line);
+  margin-top: 8px;
+}
+
+.location-toggle {
+  align-items: center;
+  background: var(--panel);
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  text-transform: uppercase;
+  width: 100%;
+}
+
+.location-toggle span:last-child {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.location-panel {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.location-panel[hidden] {
+  display: none;
+}
+
+.location-panel iframe {
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  display: block;
+  width: 100%;
+}
+
+.maps-link {
+  align-items: center;
+  background: var(--active);
+  border: 1px solid var(--active);
+  color: #ffffff;
+  display: flex;
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  text-decoration: none;
+  text-transform: uppercase;
 }
 
 .blue {

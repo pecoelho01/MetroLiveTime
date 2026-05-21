@@ -50,6 +50,17 @@
         <div id="trains" class="trains empty">
           <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
         </div>
+
+        <section id="locationCard" class="location-card" hidden>
+          <button id="locationToggle" class="location-toggle" type="button" aria-expanded="false" aria-controls="locationPanel">
+            <span>Localização</span>
+            <span id="locationToggleIcon" aria-hidden="true">+</span>
+          </button>
+          <div id="locationPanel" class="location-panel" hidden>
+            <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer">Abrir no Google Maps</a>
+          </div>
+        </section>
         </section>
       </section>
 

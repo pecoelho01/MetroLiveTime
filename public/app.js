@@ -128,6 +128,12 @@ const views = document.querySelectorAll(".view");
 const serviceAlert = document.querySelector("#serviceAlert");
 const serviceAlertBody = document.querySelector("#serviceAlertBody");
 const serviceAlertClose = document.querySelector("#serviceAlertClose");
+const locationCard = document.querySelector("#locationCard");
+const locationToggle = document.querySelector("#locationToggle");
+const locationToggleIcon = document.querySelector("#locationToggleIcon");
+const locationPanel = document.querySelector("#locationPanel");
+const locationMap = document.querySelector("#locationMap");
+const openMapsLink = document.querySelector("#openMapsLink");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -151,6 +157,10 @@ function renderSelectedLines(station) {
   selectedLine.innerHTML = station.lines
     .map((line) => `<span class="selected-line ${lineClass[line]}" title="${line}"></span>`)
     .join("");
+}
+
+function mapQuery(station) {
+  return `Metro ${station.name} Lisboa`;
 }
 
 function findStation(value) {
@@ -455,11 +465,28 @@ function closeServiceAlert() {
   serviceAlert.hidden = true;
 }
 
+function setLocationExpanded(expanded) {
+  locationToggle.setAttribute("aria-expanded", String(expanded));
+  locationToggleIcon.textContent = expanded ? "-" : "+";
+  locationPanel.hidden = !expanded;
+}
+
+function updateLocation(station) {
+  const query = encodeURIComponent(mapQuery(station));
+
+  locationCard.hidden = false;
+  locationMap.src = `https://www.google.com/maps?q=${query}&output=embed`;
+  openMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  openMapsLink.setAttribute("aria-label", `Abrir ${station.name} no Google Maps`);
+  setLocationExpanded(false);
+}
+
 function selectStation(code) {
   selectedStation = stations.find((station) => station.code === code);
   if (!selectedStation) return;
 
   stationSearch.value = selectedStation.name;
+  updateLocation(selectedStation);
   loadStation();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
@@ -486,6 +513,10 @@ serviceAlertClose.addEventListener("click", closeServiceAlert);
 
 serviceAlert.addEventListener("click", (event) => {
   if (event.target === serviceAlert) closeServiceAlert();
+});
+
+locationToggle.addEventListener("click", () => {
+  setLocationExpanded(locationPanel.hidden);
 });
 
 stationSearch.addEventListener("change", () => {
