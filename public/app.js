@@ -138,7 +138,7 @@ function normalizeText(value) {
 
 function renderStationOptions() {
   stationOptions.innerHTML = stations
-    .map((station) => `<option value="${station.name}" label="${station.code} · ${station.lines.join(" + ")}"></option>`)
+    .map((station) => `<option value="${station.name}"></option>`)
     .join("");
 }
 
