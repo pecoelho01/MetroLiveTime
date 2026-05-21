@@ -112,6 +112,13 @@ const destinationLines = {
   60: "Vermelha",
 };
 
+const destinationLineOptions = {
+  38: ["Azul", "Vermelha"],
+  40: ["Azul", "Verde"],
+  45: ["Amarela", "Verde"],
+  52: ["Verde", "Vermelha"],
+};
+
 const stationSearch = document.querySelector("#stationSearch");
 const stationOptions = document.querySelector("#stationOptions");
 const stationSelect = document.querySelector("#stationSelect");
@@ -246,15 +253,33 @@ function destinationLabel(value) {
   return destinationNames[key] || (key ? `Destino ${key}` : "Destino");
 }
 
-function lineFromDestination(value, fallback) {
+function normalizeLine(value) {
+  const text = normalizeText(String(value || ""));
+
+  if (["am", "amarela", "yellow"].includes(text)) return "Amarela";
+  if (["az", "azul", "blue"].includes(text)) return "Azul";
+  if (["vd", "vr", "verde", "green"].includes(text)) return "Verde";
+  if (["vm", "vermelha", "red"].includes(text)) return "Vermelha";
+
+  return Object.keys(lineClass).find((line) => normalizeText(line) === text) || null;
+}
+
+function lineFromDestination(value, station, apiLine) {
+  const normalizedApiLine = normalizeLine(apiLine);
+  if (normalizedApiLine) return normalizedApiLine;
+
   const key = String(value || "");
-  return destinationLines[key] || fallback;
+  const options = destinationLineOptions[key] || (destinationLines[key] ? [destinationLines[key]] : []);
+  const stationLine = station?.lines.find((line) => options.includes(line));
+
+  return stationLine || options[0] || station?.lines[0] || "";
 }
 
 function expandTrainItem(item) {
   const destinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
   const destination = destinationLabel(destinationCode);
-  const line = getField(item, ["linha", "line"]) || lineFromDestination(destinationCode, selectedStation.lines[0]);
+  const apiLine = getField(item, ["linha", "line"]);
+  const line = lineFromDestination(destinationCode, selectedStation, apiLine);
   const apiPredictions = [
     ["tempoChegada1", getField(item, ["tempochegada1"])],
     ["tempoChegada2", getField(item, ["tempochegada2"])],
