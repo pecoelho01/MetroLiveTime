@@ -349,9 +349,9 @@ function renderTrains(payload) {
     .map((group) => `
       <article class="direction">
         <div class="direction-header">
-          <strong class="direction-title" aria-label="${group.line} ${group.destination}">
+          <strong class="direction-title" aria-label="${group.line} Sentido ${group.destination}">
             <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
-            <span>${group.destination}</span>
+            <span>Sentido - ${group.destination}</span>
           </strong>
           <span>${group.trains.length} previsões</span>
         </div>
