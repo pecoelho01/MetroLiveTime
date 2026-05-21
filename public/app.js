@@ -125,9 +125,13 @@ const lastUpdated = document.querySelector("#lastUpdated");
 const syncDot = document.querySelector("#syncDot");
 const menuItems = document.querySelectorAll(".menu-item");
 const views = document.querySelectorAll(".view");
+const serviceAlert = document.querySelector("#serviceAlert");
+const serviceAlertBody = document.querySelector("#serviceAlertBody");
+const serviceAlertClose = document.querySelector("#serviceAlertClose");
 
 let selectedStation = null;
 let refreshTimer = null;
+let serviceAlertShown = false;
 
 function normalizeText(value) {
   return value
@@ -399,18 +403,56 @@ async function loadLineStatus() {
       ["Verde", status.verde],
       ["Vermelha", status.vermelha],
     ];
+    const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
     lineStatus.innerHTML = lines
       .map(([line, value]) => `
-        <div class="status-pill">
-          <strong><span class="line-chip ${lineClass[line]}"></span> ${line}</strong>
-          <span>${String(value || "Indisponível").trim()}</span>
+        <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
+          <div class="status-top">
+            <span class="selected-line ${lineClass[line]}"></span>
+            <span class="status-code">${line}</span>
+          </div>
+          <div class="status-state">
+            <span class="status-led"></span>
+            <strong>${formatLineStatus(value)}</strong>
+          </div>
+          <span class="status-note">${isLineOperational(value) ? "circulação normal" : "atenção à circulação"}</span>
         </div>
       `)
       .join("");
+
+    if (!serviceAlertShown && disruptedLines.length) {
+      showServiceAlert(disruptedLines);
+    }
   } catch {
     lineStatus.innerHTML = "";
   }
+}
+
+function isLineOperational(value) {
+  return String(value || "").trim().toLowerCase() === "ok";
+}
+
+function formatLineStatus(value) {
+  const text = String(value || "Indisponível").trim();
+  return text.toLowerCase() === "ok" ? "Operacional" : text;
+}
+
+function showServiceAlert(lines) {
+  serviceAlertShown = true;
+  serviceAlertBody.innerHTML = lines
+    .map(([line, value]) => `
+      <div class="service-alert__line">
+        <span class="selected-line ${lineClass[line]}"></span>
+        <span><strong>${line}</strong> · ${formatLineStatus(value)}</span>
+      </div>
+    `)
+    .join("");
+  serviceAlert.hidden = false;
+}
+
+function closeServiceAlert() {
+  serviceAlert.hidden = true;
 }
 
 function selectStation(code) {
@@ -438,6 +480,12 @@ function activateView(viewId) {
 
 menuItems.forEach((item) => {
   item.addEventListener("click", () => activateView(item.dataset.view));
+});
+
+serviceAlertClose.addEventListener("click", closeServiceAlert);
+
+serviceAlert.addEventListener("click", (event) => {
+  if (event.target === serviceAlert) closeServiceAlert();
 });
 
 stationSearch.addEventListener("change", () => {
