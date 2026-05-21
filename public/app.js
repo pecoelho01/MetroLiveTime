@@ -257,14 +257,16 @@ function expandTrainItem(item) {
   ].filter(([, value]) => value != null);
 
   if (apiPredictions.length) {
-    return apiPredictions.map(([key, value]) => ({
-      destination: String(destination),
-      line: String(line),
-      seconds: parseArrivalSeconds(value),
-      minutes: null,
-      time: formatApiTimestamp(getField(item, ["hora"])),
-      raw: { ...item, predictionKey: key },
-    }));
+    return apiPredictions
+      .map(([key, value]) => ({
+        destination: String(destination),
+        line: String(line),
+        seconds: parseArrivalSeconds(value),
+        minutes: null,
+        time: formatApiTimestamp(getField(item, ["hora"])),
+        raw: { ...item, predictionKey: key },
+      }))
+      .filter((train) => train.seconds != null);
   }
 
   const entries = Object.entries(item || {});
