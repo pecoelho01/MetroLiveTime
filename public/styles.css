@@ -33,7 +33,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -179,7 +180,8 @@ h2 {
   text-transform: uppercase;
 }
 
-.station-picker input {
+.station-picker input,
+.station-picker select {
   background: var(--panel);
   border: 1px solid var(--line-strong);
   color: var(--ink);
@@ -189,7 +191,26 @@ h2 {
   width: 100%;
 }
 
-.station-picker input:focus {
+.station-picker select {
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%),
+    var(--panel);
+  background-position:
+    calc(100% - 18px) 20px,
+    calc(100% - 13px) 20px,
+    0 0;
+  background-repeat: no-repeat;
+  background-size:
+    5px 5px,
+    5px 5px,
+    100% 100%;
+  padding-right: 34px;
+}
+
+.station-picker input:focus,
+.station-picker select:focus {
   background: #ffffff;
   border-color: var(--active);
 }

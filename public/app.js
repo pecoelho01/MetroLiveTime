@@ -114,6 +114,7 @@ const destinationLines = {
 
 const stationSearch = document.querySelector("#stationSearch");
 const stationOptions = document.querySelector("#stationOptions");
+const stationSelect = document.querySelector("#stationSelect");
 const selectedLine = document.querySelector("#selectedLine");
 const selectedName = document.querySelector("#selectedName");
 const results = document.querySelector(".results");
@@ -150,6 +151,10 @@ function renderStationOptions() {
   stationOptions.innerHTML = stations
     .map((station) => `<option value="${station.name}"></option>`)
     .join("");
+  stationSelect.innerHTML = [
+    '<option value="">Escolher estação</option>',
+    ...stations.map((station) => `<option value="${station.code}">${station.name}</option>`),
+  ].join("");
 }
 
 function renderSelectedLines(station) {
@@ -496,6 +501,7 @@ function selectStation(code) {
   if (!selectedStation) return;
 
   stationSearch.value = selectedStation.name;
+  stationSelect.value = selectedStation.code;
   updateLocation(selectedStation);
   loadStation();
 
@@ -532,6 +538,10 @@ locationToggle.addEventListener("click", () => {
 stationSearch.addEventListener("change", () => {
   const station = findStation(stationSearch.value);
   if (station) selectStation(station.code);
+});
+
+stationSelect.addEventListener("change", () => {
+  if (stationSelect.value) selectStation(stationSelect.value);
 });
 
 stationSearch.addEventListener("keydown", (event) => {
