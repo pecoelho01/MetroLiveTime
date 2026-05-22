@@ -224,17 +224,75 @@ const openMapsLink = document.querySelector("#openMapsLink");
 const themeToggle = document.querySelector("#themeToggle");
 const nearestButton = document.querySelector("#nearestButton");
 const themeColor = document.querySelector("#themeColor");
+const favoritesCard = document.querySelector("#favoritesCard");
+const favoriteToggle = document.querySelector("#favoriteToggle");
+const favoritesList = document.querySelector("#favoritesList");
 
 let selectedStation = null;
 let refreshTimer = null;
 let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
+let favoriteStations = loadFavoriteStations();
 
 function normalizeText(value) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function loadFavoriteStations() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem("metro-favorite-stations") || "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((code) => stations.some((station) => station.code === code));
+  } catch {
+    return [];
+  }
+}
+
+function saveFavoriteStations() {
+  window.localStorage.setItem("metro-favorite-stations", JSON.stringify(favoriteStations));
+}
+
+function renderFavorites() {
+  favoritesCard.hidden = !selectedStation && favoriteStations.length === 0;
+
+  const selectedIsFavorite = Boolean(selectedStation && favoriteStations.includes(selectedStation.code));
+  favoriteToggle.classList.toggle("active", selectedIsFavorite);
+  favoriteToggle.textContent = selectedIsFavorite ? "★" : "☆";
+  favoriteToggle.disabled = !selectedStation;
+  favoriteToggle.title = selectedIsFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos";
+  favoriteToggle.setAttribute(
+    "aria-label",
+    selectedIsFavorite ? "Remover estação dos favoritos" : "Adicionar estação aos favoritos",
+  );
+
+  favoritesList.innerHTML = favoriteStations
+    .map((code) => {
+      const station = stations.find((item) => item.code === code);
+      if (!station) return "";
+      const isActive = selectedStation?.code === station.code;
+      return `
+        <button class="favorite-item${isActive ? " active" : ""}" type="button" data-station="${station.code}">
+          ${station.name}
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function toggleSelectedFavorite() {
+  if (!selectedStation) return;
+
+  if (favoriteStations.includes(selectedStation.code)) {
+    favoriteStations = favoriteStations.filter((code) => code !== selectedStation.code);
+  } else {
+    favoriteStations = [...favoriteStations, selectedStation.code];
+  }
+
+  saveFavoriteStations();
+  renderFavorites();
 }
 
 function preferredTheme() {
@@ -792,6 +850,7 @@ function selectStation(code) {
 
   stationSearch.value = selectedStation.name;
   stationSelect.value = selectedStation.code;
+  renderFavorites();
   updateLocation(selectedStation);
   loadStation();
 
@@ -847,8 +906,14 @@ themeToggle.addEventListener("click", () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 });
 nearestButton.addEventListener("click", useNearestStation);
+favoriteToggle.addEventListener("click", toggleSelectedFavorite);
+favoritesList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-station]");
+  if (button) selectStation(button.dataset.station);
+});
 
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 renderStationOptions();
+renderFavorites();
 loadLineStatus();
 window.setInterval(loadLineStatus, 60000);
