@@ -119,6 +119,32 @@ const destinationLineOptions = {
   52: ["Verde", "Vermelha"],
 };
 
+const lineRoutes = {
+  Azul: ["RB", "AS", "AF", "PO", "CA", "CM", "LA", "JZ", "PE", "SS", "MP", "PA", "AV", "RE", "BC", "TP", "SP"],
+  Amarela: ["OD", "SR", "AX", "LU", "QC", "CG", "CU", "EC", "CP", "SA", "PI", "MP", "RA"],
+  Verde: ["TE", "CG", "AL", "RM", "AE", "AM", "AR", "AN", "IN", "MM", "RO", "BC", "CS"],
+  Vermelha: ["AP", "EN", "MO", "OR", "CR", "OS", "CH", "OL", "BV", "AM", "SA", "SS"],
+};
+
+const lineTerminals = {
+  Azul: ["RB", "SP"],
+  Amarela: ["OD", "RA"],
+  Verde: ["TE", "CS"],
+  Vermelha: ["AP", "SS"],
+};
+
+const lineHeadwayMinutes = {
+  Azul: 7,
+  Amarela: 7,
+  Verde: 9,
+  Vermelha: 10,
+};
+
+const stationNamesByCode = Object.fromEntries(stations.map((station) => [station.code, station.name]));
+const SERVICE_START_MINUTES = 6 * 60 + 30;
+const SERVICE_END_MINUTES = 25 * 60;
+const BETWEEN_STATIONS_SECONDS = 105;
+
 const stationSearch = document.querySelector("#stationSearch");
 const stationOptions = document.querySelector("#stationOptions");
 const stationSelect = document.querySelector("#stationSelect");
@@ -250,7 +276,7 @@ function formatApiTimestamp(value) {
 
 function destinationLabel(value) {
   const key = String(value || "");
-  return destinationNames[key] || (key ? `Destino ${key}` : "Destino");
+  return destinationNames[key] || stationNamesByCode[key] || (key ? `Destino ${key}` : "Destino");
 }
 
 function normalizeLine(value) {
@@ -294,6 +320,7 @@ function expandTrainItem(item) {
         seconds: parseArrivalSeconds(value),
         minutes: null,
         time: formatApiTimestamp(getField(item, ["hora"])),
+        source: "live",
         raw: { ...item, predictionKey: key },
       }))
       .filter((train) => train.seconds != null);
@@ -308,6 +335,7 @@ function expandTrainItem(item) {
       line: String(line),
       minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
       time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
+      source: "live",
       raw: item,
     }));
   }
@@ -320,22 +348,92 @@ function expandTrainItem(item) {
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
+    source: "live",
     raw: item,
   }];
 }
 
-function groupByDestination(items) {
+function minutesSinceServiceDay(date) {
+  const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  return minutes < 3 * 60 ? minutes + 24 * 60 : minutes;
+}
+
+function estimateArrivals(line, stationCode, destinationCode, now = new Date()) {
+  const route = lineRoutes[line] || [];
+  const stationIndex = route.indexOf(stationCode);
+  const destinationIndex = route.indexOf(destinationCode);
+  const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
+
+  if (stationIndex < 0 || destinationIndex < 0 || stationIndex === destinationIndex) return [];
+  if (destinationIndex > originIndex && stationIndex > destinationIndex) return [];
+  if (destinationIndex < originIndex && stationIndex < destinationIndex) return [];
+
+  const headwaySeconds = (lineHeadwayMinutes[line] || 9) * 60;
+  const offsetSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
+  const serviceStartSeconds = SERVICE_START_MINUTES * 60;
+  const serviceEndSeconds = SERVICE_END_MINUTES * 60;
+  const nowSeconds = Math.round(minutesSinceServiceDay(now) * 60);
+  const arrivals = [];
+
+  for (let departure = serviceStartSeconds; departure <= serviceEndSeconds && arrivals.length < 3; departure += headwaySeconds) {
+    const arrival = departure + offsetSeconds;
+    const seconds = arrival - nowSeconds;
+    if (seconds >= 0) {
+      arrivals.push({
+        destination: destinationLabel(destinationCode),
+        line,
+        seconds,
+        minutes: null,
+        time: null,
+        source: "estimated",
+      });
+    }
+  }
+
+  return arrivals;
+}
+
+function estimatedTrainsForMissingGroups(groups) {
+  if (!selectedStation) return [];
+
+  const existingKeys = new Set(groups.map((group) => `${group.line} ${normalizeText(group.destination)}`));
+
+  return selectedStation.lines.flatMap((line) => {
+    return (lineTerminals[line] || [])
+      .filter((destinationCode) => destinationCode !== selectedStation.code)
+      .flatMap((destinationCode) => {
+        const destination = destinationLabel(destinationCode);
+        if (existingKeys.has(`${line} ${normalizeText(destination)}`)) return [];
+        return estimateArrivals(line, selectedStation.code, destinationCode);
+      });
+  });
+}
+
+function groupByDestination(items, { includeEstimates = true } = {}) {
   const groups = new Map();
 
-  items.flatMap(expandTrainItem).forEach((train) => {
+  const liveTrains = items.flatMap(expandTrainItem);
+  liveTrains.forEach((train) => {
     const key = `${train.line} ${train.destination}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(train);
   });
 
+  if (includeEstimates) {
+    estimatedTrainsForMissingGroups([...groups.values()].map((group) => ({
+      line: group[0]?.line || "",
+      destination: group[0]?.destination || "",
+    }))).forEach((train) => {
+      const key = `${train.line} ${train.destination}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(train);
+    });
+  }
+
   return [...groups.entries()].map(([, group]) => ({
     line: group[0]?.line || "",
     destination: group[0]?.destination || "Destino",
+    source: group.some((train) => train.source === "live") ? "live" : "estimated",
     trains: group
       .sort((a, b) => (a.seconds ?? a.minutes ?? 99999) - (b.seconds ?? b.minutes ?? 99999))
       .slice(0, 3),
@@ -366,6 +464,8 @@ function waitColorClass(train) {
 
 function renderTrains(payload) {
   const groups = groupByDestination(asArray(payload));
+  const hasLive = groups.some((group) => group.source === "live");
+  const hasEstimated = groups.some((group) => group.source === "estimated");
 
   if (!groups.length) {
     trains.className = "trains empty";
@@ -377,20 +477,24 @@ function renderTrains(payload) {
   const labels = ["Próximo", "Seguinte", "A seguir"];
   trains.innerHTML = groups
     .map((group) => `
-      <article class="direction">
+      <article class="direction ${group.source === "estimated" ? "estimated" : "live"}">
         <div class="direction-header">
           <strong class="direction-title" aria-label="${group.line} Sentido ${group.destination}">
             <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
             <span>Sentido - ${group.destination}</span>
           </strong>
-          <span>${group.trains.length} previsões</span>
+          <span class="source-badge ${group.source === "estimated" ? "estimated" : "live"}">
+            ${group.source === "estimated" ? "Estimado" : "Tempo real"}
+          </span>
         </div>
         ${group.trains
           .map((train, index) => `
             <div class="train-row">
               <div>
                 <strong>${labels[index] || `Previsão ${index + 1}`}</strong>
-                <div class="train-meta">${train.time ? `Dados das ${train.time}` : "Tempo estimado pela API"}</div>
+                <div class="train-meta">
+                  ${train.source === "estimated" ? "Estimativa por horário/intervalo" : train.time ? `Dados reais das ${train.time}` : "Dados em tempo real"}
+                </div>
               </div>
               <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
             </div>
@@ -399,6 +503,12 @@ function renderTrains(payload) {
       </article>
     `)
     .join("");
+
+  if (hasLive && hasEstimated) {
+    setNotice("Alguns sentidos ainda não têm dados em tempo real. Esses tempos aparecem marcados como estimados e serão substituídos automaticamente quando a API oficial voltar a responder.");
+  } else if (hasEstimated) {
+    setNotice("Sem dados em tempo real para esta estação neste momento. A mostrar tempos estimados por horário/intervalo.");
+  }
 }
 
 function setNotice(message) {
@@ -406,10 +516,14 @@ function setNotice(message) {
   notice.textContent = message || "";
 }
 
-function setUpdated(ok) {
+function setUpdated(state) {
+  const ok = state === true || state === "live" || state === "mixed";
   syncDot.classList.toggle("ok", ok);
+  syncDot.classList.toggle("estimated", state === "estimated" || state === "mixed");
   lastUpdated.textContent = ok
     ? `Atualizado ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+    : state === "estimated"
+      ? "A mostrar estimativas"
     : "Sem dados reais";
 }
 
@@ -431,12 +545,14 @@ async function loadStation() {
     }
 
     renderTrains(data);
-    setUpdated(true);
+    const renderedGroups = groupByDestination(asArray(data));
+    const hasLive = renderedGroups.some((group) => group.source === "live");
+    const hasEstimated = renderedGroups.some((group) => group.source === "estimated");
+    setUpdated(hasLive && hasEstimated ? "mixed" : hasLive ? "live" : "estimated");
   } catch (error) {
-    trains.className = "trains empty";
-    trains.innerHTML = "<p>Não foi possível carregar os tempos reais.</p>";
-    setUpdated(false);
-    setNotice(error.message || "A API oficial precisa de credenciais. Arranca o servidor com METRO_CONSUMER_KEY=... METRO_CONSUMER_SECRET=... npm start.");
+    renderTrains([]);
+    setUpdated("estimated");
+    setNotice("Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.");
   } finally {
     reloadButton.disabled = false;
   }
