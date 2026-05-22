@@ -58,6 +58,59 @@ const lineClass = {
   Vermelha: "red",
 };
 
+const stationCoordinates = {
+  AE: [38.7430, -9.1349],
+  AF: [38.7648, -9.2058],
+  AH: [38.7479, -9.1797],
+  AL: [38.7533, -9.1433],
+  AM: [38.7369, -9.1337],
+  AN: [38.7264, -9.1342],
+  AP: [38.7686, -9.1286],
+  AR: [38.7334, -9.1344],
+  AS: [38.7597, -9.2194],
+  AV: [38.7203, -9.1452],
+  AX: [38.7792, -9.1597],
+  BC: [38.7106, -9.1402],
+  BV: [38.7478, -9.1174],
+  CA: [38.7608, -9.1922],
+  CG: [38.7602, -9.1579],
+  CH: [38.7532, -9.1132],
+  CM: [38.7536, -9.1888],
+  CP: [38.7415, -9.1476],
+  CR: [38.7621, -9.1043],
+  CS: [38.7056, -9.1442],
+  CU: [38.7512, -9.1586],
+  EC: [38.7477, -9.1486],
+  EN: [38.7754, -9.1177],
+  IN: [38.7222, -9.1357],
+  JZ: [38.7411, -9.1686],
+  LA: [38.7483, -9.1738],
+  LU: [38.7730, -9.1596],
+  MM: [38.7164, -9.1366],
+  MO: [38.7766, -9.1025],
+  MP: [38.7246, -9.1500],
+  OD: [38.7935, -9.1732],
+  OL: [38.7401, -9.1220],
+  OR: [38.7679, -9.0990],
+  OS: [38.7607, -9.1115],
+  PA: [38.7292, -9.1505],
+  PE: [38.7374, -9.1599],
+  PI: [38.7308, -9.1467],
+  PO: [38.7624, -9.1962],
+  QC: [38.7670, -9.1558],
+  RA: [38.7200, -9.1557],
+  RB: [38.7519, -9.2242],
+  RE: [38.7153, -9.1420],
+  RM: [38.7487, -9.1416],
+  RO: [38.7139, -9.1387],
+  SA: [38.7350, -9.1450],
+  SP: [38.7138, -9.1225],
+  SR: [38.7857, -9.1715],
+  SS: [38.7340, -9.1545],
+  TE: [38.7609, -9.1664],
+  TP: [38.7073, -9.1339],
+};
+
 const destinationNames = {
   33: "Reboleira",
   34: "Amadora Este",
@@ -168,16 +221,112 @@ const locationToggleIcon = document.querySelector("#locationToggleIcon");
 const locationPanel = document.querySelector("#locationPanel");
 const locationMap = document.querySelector("#locationMap");
 const openMapsLink = document.querySelector("#openMapsLink");
+const themeToggle = document.querySelector("#themeToggle");
+const nearestButton = document.querySelector("#nearestButton");
+const themeColor = document.querySelector("#themeColor");
 
 let selectedStation = null;
 let refreshTimer = null;
 let serviceAlertShown = false;
+let nearestButtonLabel = nearestButton.textContent;
 
 function normalizeText(value) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function preferredTheme() {
+  const stored = window.localStorage.getItem("metro-theme");
+  if (stored === "dark" || stored === "light") return stored;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function setTheme(theme, { persist = true } = {}) {
+  const nextTheme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = nextTheme;
+  if (persist) window.localStorage.setItem("metro-theme", nextTheme);
+  themeToggle.textContent = nextTheme === "dark" ? "☀" : "☾";
+  themeToggle.title = nextTheme === "dark" ? "Modo claro" : "Modo escuro";
+  themeToggle.setAttribute("aria-label", nextTheme === "dark" ? "Ativar modo claro" : "Ativar modo escuro");
+  themeColor.content = nextTheme === "dark" ? "#101416" : "#f8fafb";
+}
+
+function distanceInMeters(origin, destination) {
+  const [lat1, lon1] = origin.map((value) => value * Math.PI / 180);
+  const [lat2, lon2] = destination.map((value) => value * Math.PI / 180);
+  const dLat = lat2 - lat1;
+  const dLon = lon2 - lon1;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistance(meters) {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
+  return `${Math.round(meters)} m`;
+}
+
+function setNearestButtonState(label, disabled = false) {
+  nearestButton.textContent = label;
+  nearestButton.disabled = disabled;
+}
+
+function resetNearestButtonSoon() {
+  window.setTimeout(() => {
+    setNearestButtonState(nearestButtonLabel);
+  }, 2800);
+}
+
+function nearestStationFromPosition(position) {
+  const userCoordinates = [position.coords.latitude, position.coords.longitude];
+
+  return stations
+    .map((station) => {
+      const coordinates = stationCoordinates[station.code];
+      return {
+        station,
+        distance: coordinates ? distanceInMeters(userCoordinates, coordinates) : null,
+      };
+    })
+    .filter((entry) => Number.isFinite(entry.distance))
+    .sort((a, b) => a.distance - b.distance)[0] || null;
+}
+
+function useNearestStation() {
+  if (!navigator.geolocation) {
+    setNearestButtonState("Localização indisponível");
+    resetNearestButtonSoon();
+    return;
+  }
+
+  setNearestButtonState("A procurar...", true);
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const nearest = nearestStationFromPosition(position);
+
+      if (!nearest) {
+        setNearestButtonState("Sem estação encontrada");
+        resetNearestButtonSoon();
+        return;
+      }
+
+      selectStation(nearest.station.code);
+      setNotice(`Estação mais próxima: ${nearest.station.name}, a cerca de ${formatDistance(nearest.distance)}.`);
+      setNearestButtonState(nearestButtonLabel);
+    },
+    () => {
+      setNearestButtonState("Permite a localização");
+      resetNearestButtonSoon();
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 60000,
+      timeout: 10000,
+    },
+  );
 }
 
 function renderStationOptions() {
@@ -694,7 +843,12 @@ stationSearch.addEventListener("keydown", (event) => {
 });
 
 reloadButton.addEventListener("click", loadStation);
+themeToggle.addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+nearestButton.addEventListener("click", useNearestStation);
 
+setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 renderStationOptions();
 loadLineStatus();
 window.setInterval(loadLineStatus, 60000);

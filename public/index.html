@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta id="themeColor" name="theme-color" content="#f8fafb" />
     <title>MetroLiveTime</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,9 +26,12 @@
             <p class="eyebrow">Metro de Lisboa</p>
             <h1>Próximos metros</h1>
           </div>
-          <div class="refresh">
-            <span id="syncDot" class="dot"></span>
-            <span id="lastUpdated">A iniciar</span>
+          <div class="top-actions">
+            <button id="themeToggle" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
+            <div class="refresh">
+              <span id="syncDot" class="dot"></span>
+              <span id="lastUpdated">A iniciar</span>
+            </div>
           </div>
         </div>
 
@@ -39,6 +43,7 @@
             <option value="">Escolher estação</option>
           </select>
         </label>
+        <button id="nearestButton" class="nearest-button" type="button">Usar estação mais próxima</button>
         </div>
 
         <section class="results">
