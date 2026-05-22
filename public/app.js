@@ -973,6 +973,28 @@ function updateLocation(station) {
   setLocationExpanded(false);
 }
 
+function clearSelectedStation() {
+  selectedStation = null;
+  stationSearch.value = "";
+  stationSelect.value = "";
+  selectedLine.textContent = "";
+  selectedLine.setAttribute("aria-label", "Escolhe uma estação");
+  selectedName.textContent = "Tempos em tempo real";
+  results.classList.remove("visible");
+  trains.className = "trains empty";
+  trains.innerHTML = "<p>Seleciona uma estação para veres os próximos comboios por destino.</p>";
+  locationCard.hidden = true;
+  locationMap.removeAttribute("src");
+  openMapsLink.href = "#";
+  setNotice("");
+  renderFavorites();
+  syncDot.classList.remove("ok", "estimated");
+  lastUpdated.textContent = "Escolhe estação";
+
+  if (refreshTimer) window.clearInterval(refreshTimer);
+  refreshTimer = null;
+}
+
 function selectStation(code) {
   selectedStation = stations.find((station) => station.code === code);
   if (!selectedStation) return;
@@ -988,6 +1010,10 @@ function selectStation(code) {
 }
 
 function activateView(viewId) {
+  if (viewId === "homeView") {
+    clearSelectedStation();
+  }
+
   menuItems.forEach((item) => {
     const isActive = item.dataset.view === viewId;
     item.classList.toggle("active", isActive);
