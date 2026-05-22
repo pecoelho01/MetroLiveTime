@@ -13,27 +13,28 @@
   </head>
   <body>
     <section id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
+      <button id="languageToggleChoice" class="language-toggle" type="button" aria-label="Switch language">EN</button>
       <div class="network-choice__inner">
         <p class="eyebrow">MetroLiveTime</p>
-        <h1 id="networkChoiceTitle">Escolhe a rede</h1>
+        <h1 id="networkChoiceTitle" data-i18n="networkChoiceTitle">Escolhe a rede</h1>
         <div class="network-options">
           <button class="network-option" type="button" data-network="lisbon">
             <strong>Metro de Lisboa</strong>
-            <span>Tempos reais e estimativas</span>
+            <span data-i18n="lisbonOptionMeta">Tempos reais e estimativas</span>
           </button>
           <button class="network-option" type="button" data-network="porto">
             <strong>Metro do Porto</strong>
-            <span>Horários estimados</span>
+            <span data-i18n="portoOptionMeta">Horários estimados</span>
           </button>
         </div>
       </div>
     </section>
 
     <main id="appShell" class="shell" hidden>
-      <nav class="main-menu" aria-label="Menu principal">
-        <button class="menu-item active" type="button" data-view="homeView" aria-current="page">Início</button>
-        <button class="menu-item" type="button" data-view="linesView">Linhas</button>
-        <button class="menu-item" type="button" data-view="aboutView">Sobre</button>
+      <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
+        <button class="menu-item active" type="button" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</button>
+        <button class="menu-item" type="button" data-view="linesView" data-i18n="linesMenu">Linhas</button>
+        <button class="menu-item" type="button" data-view="aboutView" data-i18n="aboutMenu">Sobre</button>
       </nav>
 
       <section id="homeView" class="view active">
@@ -41,11 +42,12 @@
         <div class="topbar">
           <div>
             <p id="networkEyebrow" class="eyebrow">Metro de Lisboa</p>
-            <h1>Próximos metros</h1>
+            <h1 data-i18n="homeTitle">Próximos metros</h1>
           </div>
           <div class="top-actions">
+            <button id="languageToggle" class="language-toggle" type="button" aria-label="Switch language">EN</button>
             <button id="themeToggle" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
-            <button id="networkSwitch" class="switch-button" type="button">Mudar metro</button>
+            <button id="networkSwitch" class="switch-button" type="button" data-i18n="switchNetwork">Mudar metro</button>
             <div class="refresh">
               <span id="syncDot" class="dot"></span>
               <span id="lastUpdated">A iniciar</span>
@@ -54,17 +56,17 @@
         </div>
 
         <label class="station-picker">
-          <span>Estação</span>
-          <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" />
+          <span data-i18n="stationLabel">Estação</span>
+          <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" data-i18n-attr="placeholder:stationPlaceholder" />
           <datalist id="stationOptions"></datalist>
-          <select id="stationSelect" aria-label="Escolher estação">
+          <select id="stationSelect" aria-label="Escolher estação" data-i18n-attr="aria-label:chooseStation">
             <option value="">Escolher estação</option>
           </select>
         </label>
-        <button id="nearestButton" class="nearest-button" type="button">Usar estação mais próxima</button>
+        <button id="nearestButton" class="nearest-button" type="button" data-i18n="nearestButton">Usar estação mais próxima</button>
         <section id="favoritesCard" class="favorites-card" hidden>
           <div class="favorites-heading">
-            <span>Favoritos</span>
+            <span data-i18n="favoritesTitle">Favoritos</span>
             <button id="favoriteToggle" class="favorite-toggle" type="button" aria-label="Adicionar estação aos favoritos" title="Adicionar aos favoritos">☆</button>
           </div>
           <div id="favoritesList" class="favorites-list"></div>
@@ -74,25 +76,25 @@
         <section class="results">
         <div class="selected">
           <div>
-            <p id="selectedLine" class="selected-lines" aria-label="Escolhe uma estação"></p>
-            <h2 id="selectedName">Tempos em tempo real</h2>
+            <p id="selectedLine" class="selected-lines" aria-label="Escolhe uma estação" data-i18n-attr="aria-label:chooseStation"></p>
+            <h2 id="selectedName" data-i18n="realtimeTitle">Tempos em tempo real</h2>
           </div>
-          <button id="reloadButton" type="button">Atualizar</button>
+          <button id="reloadButton" type="button" data-i18n="refreshButton">Atualizar</button>
         </div>
 
         <div id="notice" class="notice" hidden></div>
         <div id="trains" class="trains empty">
-          <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
+          <p data-i18n="emptySelectStation">Seleciona uma estação para veres os próximos comboios por destino.</p>
         </div>
 
         <section id="locationCard" class="location-card" hidden>
           <button id="locationToggle" class="location-toggle" type="button" aria-expanded="false" aria-controls="locationPanel">
-            <span>Localização</span>
+            <span data-i18n="locationTitle">Localização</span>
             <span id="locationToggleIcon" aria-hidden="true">+</span>
           </button>
           <div id="locationPanel" class="location-panel" hidden>
-            <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-            <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer">Abrir no Google Maps</a>
+            <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-i18n-attr="title:mapTitle"></iframe>
+            <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer" data-i18n="openMaps">Abrir no Google Maps</a>
           </div>
         </section>
         </section>
@@ -101,8 +103,8 @@
       <section id="linesView" class="view">
         <section class="results visible">
           <div class="section-heading">
-            <p class="eyebrow">Estado da rede</p>
-            <h2>Linhas</h2>
+            <p class="eyebrow" data-i18n="networkStatus">Estado da rede</p>
+            <h2 data-i18n="linesTitle">Linhas</h2>
           </div>
           <div id="lineStatus" class="line-status"></div>
         </section>
@@ -111,17 +113,17 @@
       <section id="aboutView" class="view">
         <section class="results visible">
           <div class="section-heading">
-            <p class="eyebrow">Sobre</p>
-            <h2>Criador do site</h2>
+            <p class="eyebrow" data-i18n="aboutMenu">Sobre</p>
+            <h2 data-i18n="creatorTitle">Criador do site</h2>
           </div>
           <div class="about-copy">
-            <p><strong>Criado por Pedro Coelho</strong></p>
+            <p><strong data-i18n="createdBy">Criado por Pedro Coelho</strong></p>
             <p><a href="https://github.com/pecoelhoo" target="_blank" rel="noreferrer">github.com/pecoelhoo</a></p>
-            <p>Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.</p>
-            <p>Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.</p>
+            <p data-i18n="aboutText1">Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.</p>
+            <p data-i18n="aboutText2">Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.</p>
             <div class="feedback-box">
-              <p><strong>Feedback</strong></p>
-              <p>Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.</p>
+              <p><strong data-i18n="feedbackTitle">Feedback</strong></p>
+              <p data-i18n="feedbackText">Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.</p>
               <a class="feedback-link" href="mailto:pmcoelho406@gmail.com?subject=Feedback%20MetroLiveTime">pmcoelho406@gmail.com</a>
             </div>
           </div>
@@ -131,10 +133,10 @@
 
     <div id="serviceAlert" class="service-alert" hidden>
       <div class="service-alert__panel" role="dialog" aria-modal="true" aria-labelledby="serviceAlertTitle">
-        <p class="eyebrow">Aviso de circulação</p>
-        <h2 id="serviceAlertTitle">Há linhas condicionadas</h2>
+        <p class="eyebrow" data-i18n="serviceAlertEyebrow">Aviso de circulação</p>
+        <h2 id="serviceAlertTitle" data-i18n="serviceAlertTitle">Há linhas condicionadas</h2>
         <div id="serviceAlertBody" class="service-alert__body"></div>
-        <button id="serviceAlertClose" class="service-alert__close" type="button">Entendi</button>
+        <button id="serviceAlertClose" class="service-alert__close" type="button" data-i18n="understoodButton">Entendi</button>
       </div>
     </div>
 

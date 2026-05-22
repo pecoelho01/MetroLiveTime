@@ -272,18 +272,226 @@ const themeColor = document.querySelector("#themeColor");
 const favoritesCard = document.querySelector("#favoritesCard");
 const favoriteToggle = document.querySelector("#favoriteToggle");
 const favoritesList = document.querySelector("#favoritesList");
+const languageToggle = document.querySelector("#languageToggle");
+const languageToggleChoice = document.querySelector("#languageToggleChoice");
 
 let selectedStation = null;
 let refreshTimer = null;
 let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
+let currentLanguage = "pt";
+
+const translations = {
+  pt: {
+    aboutMenu: "Sobre",
+    aboutText1: "Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.",
+    aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
+    addFavorite: "Adicionar aos favoritos",
+    addFavoriteAria: "Adicionar estação aos favoritos",
+    apiFallbackNotice: "Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.",
+    chooseStation: "Escolher estação",
+    createdBy: "Criado por Pedro Coelho",
+    creatorTitle: "Criador do site",
+    dataRealtime: "Dados em tempo real",
+    destination: "Destino",
+    direction: "Sentido",
+    emptyNoTimes: "Sem tempos disponíveis para esta estação neste momento.",
+    emptySelectStation: "Seleciona uma estação para veres os próximos comboios por destino.",
+    estimated: "Estimado",
+    estimatedBySchedule: "Estimativa por horário/intervalo",
+    estimatedShowing: "A mostrar estimativas",
+    favoriteRemove: "Remover dos favoritos",
+    favoriteRemoveAria: "Remover estação dos favoritos",
+    favoritesTitle: "Favoritos",
+    feedbackText: "Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.",
+    feedbackTitle: "Feedback",
+    following: "Seguinte",
+    homeMenu: "Início",
+    homeTitle: "Próximos metros",
+    languageAria: "Mudar para inglês",
+    languageButton: "EN",
+    line: "Linha",
+    linesMenu: "Linhas",
+    linesTitle: "Linhas",
+    lisbonOptionMeta: "Tempos reais e estimativas",
+    liveTime: "Tempo real",
+    locationDenied: "Permite a localização",
+    locationSearching: "A procurar...",
+    locationTitle: "Localização",
+    locationUnavailable: "Localização indisponível",
+    mainMenuAria: "Menu principal",
+    mapTitle: "Mapa da estação selecionada",
+    nearestButton: "Usar estação mais próxima",
+    nearestFound: ({ name, distance }) => `Estação mais próxima: ${name}, a cerca de ${distance}.`,
+    networkChoiceTitle: "Escolhe a rede",
+    networkStatus: "Estado da rede",
+    noNearestStation: "Sem estação encontrada",
+    noRealtimeData: "Sem dados reais",
+    now: "Agora",
+    openMaps: "Abrir no Google Maps",
+    openStationMaps: ({ name }) => `Abrir ${name} no Google Maps`,
+    operational: "Operacional",
+    portoEstimatedNotice: "O Metro do Porto está a usar horários estimados a partir de dados GTFS. Quando houver uma instância pública de tempo real, a app pode ligar a essa API.",
+    portoOptionMeta: "Horários estimados",
+    prediction: ({ number }) => `Previsão ${number}`,
+    realtimeTitle: "Tempos em tempo real",
+    realtimeUnavailableNotice: "Sem dados em tempo real para esta estação neste momento. A mostrar tempos estimados por horário/intervalo.",
+    realDataAt: ({ time }) => `Dados reais das ${time}`,
+    refreshButton: "Atualizar",
+    serviceAlertEyebrow: "Aviso de circulação",
+    serviceAlertTitle: "Há linhas condicionadas",
+    stationLabel: "Estação",
+    stationPlaceholder: "Pesquisar ou escolher estação",
+    statusAttention: "atenção à circulação",
+    statusNormal: "circulação normal",
+    switchNetwork: "Mudar metro",
+    someEstimatedNotice: "Alguns sentidos ainda não têm dados em tempo real. Esses tempos aparecem marcados como estimados e serão substituídos automaticamente quando a API oficial voltar a responder.",
+    third: "A seguir",
+    updatedAt: ({ time }) => `Atualizado ${time}`,
+    understoodButton: "Entendi",
+  },
+  en: {
+    aboutMenu: "About",
+    aboutText1: "This site was created to quickly check the next metro arrivals in Lisbon and Porto, with a simple interface focused on what matters.",
+    aboutText2: "Independent project using data made available by operator APIs and open sources.",
+    addFavorite: "Add to favorites",
+    addFavoriteAria: "Add station to favorites",
+    apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
+    chooseStation: "Choose station",
+    createdBy: "Created by Pedro Coelho",
+    creatorTitle: "Site creator",
+    dataRealtime: "Real-time data",
+    destination: "Destination",
+    direction: "Direction",
+    emptyNoTimes: "No arrivals are available for this station right now.",
+    emptySelectStation: "Select a station to see the next trains by destination.",
+    estimated: "Estimated",
+    estimatedBySchedule: "Schedule/headway estimate",
+    estimatedShowing: "Showing estimates",
+    favoriteRemove: "Remove from favorites",
+    favoriteRemoveAria: "Remove station from favorites",
+    favoritesTitle: "Favorites",
+    feedbackText: "Found a problem or have a suggestion? Send me a message to help improve the site.",
+    feedbackTitle: "Feedback",
+    following: "Following",
+    homeMenu: "Home",
+    homeTitle: "Next metros",
+    languageAria: "Switch to Portuguese",
+    languageButton: "PT",
+    line: "Line",
+    linesMenu: "Lines",
+    linesTitle: "Lines",
+    lisbonOptionMeta: "Real-time arrivals and estimates",
+    liveTime: "Real time",
+    locationDenied: "Allow location access",
+    locationSearching: "Searching...",
+    locationTitle: "Location",
+    locationUnavailable: "Location unavailable",
+    mainMenuAria: "Main menu",
+    mapTitle: "Selected station map",
+    nearestButton: "Use nearest station",
+    nearestFound: ({ name, distance }) => `Nearest station: ${name}, about ${distance} away.`,
+    networkChoiceTitle: "Choose network",
+    networkStatus: "Network status",
+    noNearestStation: "No station found",
+    noRealtimeData: "No real-time data",
+    now: "Now",
+    openMaps: "Open in Google Maps",
+    openStationMaps: ({ name }) => `Open ${name} in Google Maps`,
+    operational: "Operational",
+    portoEstimatedNotice: "Metro do Porto is using estimates from local GTFS data. When a public real-time feed is available, the app can connect to that API.",
+    portoOptionMeta: "Estimated schedules",
+    prediction: ({ number }) => `Prediction ${number}`,
+    realtimeTitle: "Real-time arrivals",
+    realtimeUnavailableNotice: "No real-time data is available for this station right now. Showing schedule/headway estimates.",
+    realDataAt: ({ time }) => `Real data at ${time}`,
+    refreshButton: "Refresh",
+    serviceAlertEyebrow: "Service alert",
+    serviceAlertTitle: "Some lines are disrupted",
+    stationLabel: "Station",
+    stationPlaceholder: "Search or choose station",
+    statusAttention: "check service status",
+    statusNormal: "normal service",
+    switchNetwork: "Change metro",
+    someEstimatedNotice: "Some directions still do not have real-time data. These arrivals are marked as estimated and will be replaced automatically when the official API responds again.",
+    third: "After that",
+    updatedAt: ({ time }) => `Updated ${time}`,
+    understoodButton: "Got it",
+  },
+};
+
+function t(key, params = {}) {
+  const value = translations[currentLanguage]?.[key] ?? translations.pt[key] ?? key;
+  return typeof value === "function" ? value(params) : value;
+}
 
 function normalizeText(value) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function preferredLanguage() {
+  const stored = window.localStorage.getItem("metro-language");
+  if (stored === "pt" || stored === "en") return stored;
+  return document.documentElement.lang === "en" ? "en" : "pt";
+}
+
+function applyTranslatedDom() {
+  document.documentElement.lang = currentLanguage === "en" ? "en" : "pt";
+
+  document.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = t(element.dataset.i18n);
+  });
+
+  document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
+    element.dataset.i18nAttr.split(",").forEach((pair) => {
+      const [attribute, key] = pair.split(":").map((part) => part.trim());
+      if (attribute && key) element.setAttribute(attribute, t(key));
+    });
+  });
+
+  [languageToggle, languageToggleChoice].forEach((button) => {
+    if (!button) return;
+    button.textContent = t("languageButton");
+    button.setAttribute("aria-label", t("languageAria"));
+    button.title = t("languageAria");
+  });
+
+  nearestButtonLabel = t("nearestButton");
+  if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
+}
+
+function setLanguage(language, { persist = true } = {}) {
+  currentLanguage = language === "en" ? "en" : "pt";
+  if (persist) window.localStorage.setItem("metro-language", currentLanguage);
+  applyTranslatedDom();
+  setTheme(document.documentElement.dataset.theme || preferredTheme(), { persist: false });
+
+  if (activeNetwork) {
+    renderStationOptions();
+    renderFavorites();
+    loadLineStatus();
+  }
+
+  if (selectedStation) {
+    selectedName.textContent = selectedStation.name;
+    updateLocation(selectedStation);
+    loadStation();
+  } else {
+    resetSelectionText();
+  }
+}
+
+function resetSelectionText() {
+  selectedLine.textContent = "";
+  selectedLine.setAttribute("aria-label", t("chooseStation"));
+  selectedName.textContent = t("realtimeTitle");
+  trains.className = "trains empty";
+  trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
+  lastUpdated.textContent = t("chooseStation");
 }
 
 function favoriteStorageKey() {
@@ -311,18 +519,18 @@ function applyNetworkConfig(networkId) {
 
   networkEyebrow.textContent = config.label;
   selectedLine.textContent = "";
-  selectedLine.setAttribute("aria-label", "Escolhe uma estação");
-  selectedName.textContent = "Tempos em tempo real";
+  selectedLine.setAttribute("aria-label", t("chooseStation"));
+  selectedName.textContent = t("realtimeTitle");
   stationSearch.value = "";
-  stationSearch.placeholder = "Pesquisar ou escolher estação";
+  stationSearch.placeholder = t("stationPlaceholder");
   stationSelect.value = "";
   locationCard.hidden = true;
   results.classList.remove("visible");
   trains.className = "trains empty";
-  trains.innerHTML = "<p>Seleciona uma estação para veres os próximos comboios por destino.</p>";
+  trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
   setNotice("");
   syncDot.classList.remove("ok", "estimated");
-  lastUpdated.textContent = "Escolhe estação";
+  lastUpdated.textContent = t("chooseStation");
   renderStationOptions();
   renderFavorites();
   loadLineStatus();
@@ -361,10 +569,10 @@ function renderFavorites() {
   favoriteToggle.classList.toggle("active", selectedIsFavorite);
   favoriteToggle.textContent = selectedIsFavorite ? "★" : "☆";
   favoriteToggle.disabled = !selectedStation;
-  favoriteToggle.title = selectedIsFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos";
+  favoriteToggle.title = selectedIsFavorite ? t("favoriteRemove") : t("addFavorite");
   favoriteToggle.setAttribute(
     "aria-label",
-    selectedIsFavorite ? "Remover estação dos favoritos" : "Adicionar estação aos favoritos",
+    selectedIsFavorite ? t("favoriteRemoveAria") : t("addFavoriteAria"),
   );
 
   favoritesList.innerHTML = favoriteStations
@@ -405,8 +613,12 @@ function setTheme(theme, { persist = true } = {}) {
   document.documentElement.dataset.theme = nextTheme;
   if (persist) window.localStorage.setItem("metro-theme", nextTheme);
   themeToggle.textContent = nextTheme === "dark" ? "☀" : "☾";
-  themeToggle.title = nextTheme === "dark" ? "Modo claro" : "Modo escuro";
-  themeToggle.setAttribute("aria-label", nextTheme === "dark" ? "Ativar modo claro" : "Ativar modo escuro");
+  const lightLabel = currentLanguage === "en" ? "Light mode" : "Modo claro";
+  const darkLabel = currentLanguage === "en" ? "Dark mode" : "Modo escuro";
+  themeToggle.title = nextTheme === "dark" ? lightLabel : darkLabel;
+  themeToggle.setAttribute("aria-label", nextTheme === "dark"
+    ? (currentLanguage === "en" ? "Enable light mode" : "Ativar modo claro")
+    : (currentLanguage === "en" ? "Enable dark mode" : "Ativar modo escuro"));
   themeColor.content = nextTheme === "dark" ? "#101416" : "#f8fafb";
 }
 
@@ -422,7 +634,10 @@ function distanceInMeters(origin, destination) {
 }
 
 function formatDistance(meters) {
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
+  if (meters >= 1000) {
+    const value = (meters / 1000).toFixed(1);
+    return `${currentLanguage === "en" ? value : value.replace(".", ",")} km`;
+  }
   return `${Math.round(meters)} m`;
 }
 
@@ -454,28 +669,28 @@ function nearestStationFromPosition(position) {
 
 function useNearestStation() {
   if (!navigator.geolocation) {
-    setNearestButtonState("Localização indisponível");
+    setNearestButtonState(t("locationUnavailable"));
     resetNearestButtonSoon();
     return;
   }
 
-  setNearestButtonState("A procurar...", true);
+  setNearestButtonState(t("locationSearching"), true);
   navigator.geolocation.getCurrentPosition(
     (position) => {
       const nearest = nearestStationFromPosition(position);
 
       if (!nearest) {
-        setNearestButtonState("Sem estação encontrada");
+        setNearestButtonState(t("noNearestStation"));
         resetNearestButtonSoon();
         return;
       }
 
       selectStation(nearest.station.code);
-      setNotice(`Estação mais próxima: ${nearest.station.name}, a cerca de ${formatDistance(nearest.distance)}.`);
+      setNotice(t("nearestFound", { name: nearest.station.name, distance: formatDistance(nearest.distance) }));
       setNearestButtonState(nearestButtonLabel);
     },
     () => {
-      setNearestButtonState("Permite a localização");
+      setNearestButtonState(t("locationDenied"));
       resetNearestButtonSoon();
     },
     {
@@ -491,7 +706,7 @@ function renderStationOptions() {
     .map((station) => `<option value="${station.name}"></option>`)
     .join("");
   stationSelect.innerHTML = [
-    '<option value="">Escolher estação</option>',
+    `<option value="">${t("chooseStation")}</option>`,
     ...stations.map((station) => `<option value="${station.code}">${station.name}</option>`),
   ].join("");
 }
@@ -582,7 +797,7 @@ function formatApiTimestamp(value) {
 
 function destinationLabel(value) {
   const key = String(value || "");
-  return destinationNames[key] || stationNamesByCode[key] || (key ? `Destino ${key}` : "Destino");
+  return destinationNames[key] || stationNamesByCode[key] || (key ? `${t("destination")} ${key}` : t("destination"));
 }
 
 function normalizeLine(value) {
@@ -748,14 +963,14 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
 }
 
 function formatWait(train) {
-  if (train.seconds === 0) return "Agora";
+  if (train.seconds === 0) return t("now");
   if (train.seconds != null) {
     const minutes = Math.floor(train.seconds / 60);
     const seconds = train.seconds % 60;
-    if (minutes === 0) return `${seconds} seg`;
-    return `${minutes} min ${seconds.toString().padStart(2, "0")} seg`;
+    if (minutes === 0) return currentLanguage === "en" ? `${seconds} sec` : `${seconds} seg`;
+    return currentLanguage === "en" ? `${minutes} min ${seconds.toString().padStart(2, "0")} sec` : `${minutes} min ${seconds.toString().padStart(2, "0")} seg`;
   }
-  if (train.minutes === 0) return "Agora";
+  if (train.minutes === 0) return t("now");
   if (train.minutes != null) return `${train.minutes} min`;
   if (train.time) return train.time;
   return "-";
@@ -776,31 +991,31 @@ function renderTrains(payload) {
 
   if (!groups.length) {
     trains.className = "trains empty";
-    trains.innerHTML = "<p>Sem tempos disponíveis para esta estação neste momento.</p>";
+    trains.innerHTML = `<p>${t("emptyNoTimes")}</p>`;
     return;
   }
 
   trains.className = "trains";
-  const labels = ["Próximo", "Seguinte", "A seguir"];
+  const labels = [currentLanguage === "en" ? "Next" : "Próximo", t("following"), t("third")];
   trains.innerHTML = groups
     .map((group) => `
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"}">
         <div class="direction-header">
-          <strong class="direction-title" aria-label="${group.line} Sentido ${group.destination}">
+          <strong class="direction-title" aria-label="${group.line} ${t("direction")} ${group.destination}">
             <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
-            <span>Sentido - ${group.destination}</span>
+            <span>${t("direction")} - ${group.destination}</span>
           </strong>
           <span class="source-badge ${group.source === "estimated" ? "estimated" : "live"}">
-            ${group.source === "estimated" ? "Estimado" : "Tempo real"}
+            ${group.source === "estimated" ? t("estimated") : t("liveTime")}
           </span>
         </div>
         ${group.trains
           .map((train, index) => `
             <div class="train-row">
               <div>
-                <strong>${labels[index] || `Previsão ${index + 1}`}</strong>
+                <strong>${labels[index] || t("prediction", { number: index + 1 })}</strong>
                 <div class="train-meta">
-                  ${train.source === "estimated" ? "Estimativa por horário/intervalo" : train.time ? `Dados reais das ${train.time}` : "Dados em tempo real"}
+                  ${train.source === "estimated" ? t("estimatedBySchedule") : train.time ? t("realDataAt", { time: train.time }) : t("dataRealtime")}
                 </div>
               </div>
               <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
@@ -812,9 +1027,9 @@ function renderTrains(payload) {
     .join("");
 
   if (hasLive && hasEstimated) {
-    setNotice("Alguns sentidos ainda não têm dados em tempo real. Esses tempos aparecem marcados como estimados e serão substituídos automaticamente quando a API oficial voltar a responder.");
+    setNotice(t("someEstimatedNotice"));
   } else if (hasEstimated) {
-    setNotice("Sem dados em tempo real para esta estação neste momento. A mostrar tempos estimados por horário/intervalo.");
+    setNotice(t("realtimeUnavailableNotice"));
   }
 }
 
@@ -828,10 +1043,10 @@ function setUpdated(state) {
   syncDot.classList.toggle("ok", ok);
   syncDot.classList.toggle("estimated", state === "estimated" || state === "mixed");
   lastUpdated.textContent = ok
-    ? `Atualizado ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+    ? t("updatedAt", { time: new Date().toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", { hour: "2-digit", minute: "2-digit" }) })
     : state === "estimated"
-      ? "A mostrar estimativas"
-    : "Sem dados reais";
+      ? t("estimatedShowing")
+    : t("noRealtimeData");
 }
 
 async function loadStation() {
@@ -846,7 +1061,7 @@ async function loadStation() {
   if (activeNetwork.dataMode === "estimated") {
     renderTrains([]);
     setUpdated("estimated");
-    setNotice("O Metro do Porto está a usar horários estimados a partir de dados GTFS. Quando houver uma instância pública de tempo real, a app pode ligar a essa API.");
+    setNotice(t("portoEstimatedNotice"));
     reloadButton.disabled = false;
     return;
   }
@@ -867,7 +1082,7 @@ async function loadStation() {
   } catch (error) {
     renderTrains([]);
     setUpdated("estimated");
-    setNotice("Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.");
+    setNotice(t("apiFallbackNotice"));
   } finally {
     reloadButton.disabled = false;
   }
@@ -882,13 +1097,13 @@ async function loadLineStatus() {
         <div class="status-card">
           <div class="status-top">
             <span class="selected-line ${lineClass[line] || ""}"></span>
-            <span class="status-code">Linha ${line}</span>
+            <span class="status-code">${t("line")} ${line}</span>
           </div>
           <div class="status-state">
             <span class="status-led"></span>
-            <strong>Estimado</strong>
+            <strong>${t("estimated")}</strong>
           </div>
-          <span class="status-note">dados GTFS locais</span>
+          <span class="status-note">${currentLanguage === "en" ? "local GTFS data" : "dados GTFS locais"}</span>
         </div>
       `)
       .join("");
@@ -918,7 +1133,7 @@ async function loadLineStatus() {
             <span class="status-led"></span>
             <strong>${formatLineStatus(value)}</strong>
           </div>
-          <span class="status-note">${isLineOperational(value) ? "circulação normal" : "atenção à circulação"}</span>
+          <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
         </div>
       `)
       .join("");
@@ -936,8 +1151,8 @@ function isLineOperational(value) {
 }
 
 function formatLineStatus(value) {
-  const text = String(value || "Indisponível").trim();
-  return text.toLowerCase() === "ok" ? "Operacional" : text;
+  const text = String(value || (currentLanguage === "en" ? "Unavailable" : "Indisponível")).trim();
+  return text.toLowerCase() === "ok" ? t("operational") : text;
 }
 
 function showServiceAlert(lines) {
@@ -969,7 +1184,7 @@ function updateLocation(station) {
   locationCard.hidden = false;
   locationMap.src = `https://www.google.com/maps?q=${query}&output=embed`;
   openMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
-  openMapsLink.setAttribute("aria-label", `Abrir ${station.name} no Google Maps`);
+  openMapsLink.setAttribute("aria-label", t("openStationMaps", { name: station.name }));
   setLocationExpanded(false);
 }
 
@@ -977,19 +1192,14 @@ function clearSelectedStation() {
   selectedStation = null;
   stationSearch.value = "";
   stationSelect.value = "";
-  selectedLine.textContent = "";
-  selectedLine.setAttribute("aria-label", "Escolhe uma estação");
-  selectedName.textContent = "Tempos em tempo real";
   results.classList.remove("visible");
-  trains.className = "trains empty";
-  trains.innerHTML = "<p>Seleciona uma estação para veres os próximos comboios por destino.</p>";
   locationCard.hidden = true;
   locationMap.removeAttribute("src");
   openMapsLink.href = "#";
   setNotice("");
   renderFavorites();
   syncDot.classList.remove("ok", "estimated");
-  lastUpdated.textContent = "Escolhe estação";
+  resetSelectionText();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = null;
@@ -1060,6 +1270,11 @@ reloadButton.addEventListener("click", loadStation);
 themeToggle.addEventListener("click", () => {
   setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 });
+[languageToggle, languageToggleChoice].forEach((button) => {
+  button.addEventListener("click", () => {
+    setLanguage(currentLanguage === "en" ? "pt" : "en");
+  });
+});
 nearestButton.addEventListener("click", useNearestStation);
 favoriteToggle.addEventListener("click", toggleSelectedFavorite);
 favoritesList.addEventListener("click", (event) => {
@@ -1071,5 +1286,6 @@ networkOptions.forEach((button) => {
 });
 networkSwitch.addEventListener("click", showNetworkChoice);
 
+setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 window.setInterval(loadLineStatus, 60000);

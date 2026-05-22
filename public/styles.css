@@ -76,6 +76,7 @@ a {
   display: flex;
   min-height: 100vh;
   padding: 18px;
+  position: relative;
 }
 
 .network-choice[hidden] {
@@ -208,6 +209,29 @@ a {
   display: grid;
   gap: 8px;
   justify-items: end;
+}
+
+.language-toggle {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  min-height: 32px;
+  min-width: 44px;
+  padding: 0 10px;
+  text-transform: uppercase;
+}
+
+.language-toggle:hover {
+  border-color: var(--line-strong);
+}
+
+#languageToggleChoice {
+  position: absolute;
+  right: 18px;
+  top: 18px;
 }
 
 .icon-button {
@@ -937,6 +961,7 @@ h2 {
 
   .top-actions {
     align-items: start;
+    grid-template-columns: repeat(3, max-content);
     justify-items: start;
   }
 
