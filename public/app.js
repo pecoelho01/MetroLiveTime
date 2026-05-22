@@ -1,4 +1,4 @@
-const stations = [
+const lisbonStations = [
   { code: "AP", name: "Aeroporto", lines: ["Vermelha"] },
   { code: "AM", name: "Alameda", lines: ["Verde", "Vermelha"] },
   { code: "AF", name: "Alfornelos", lines: ["Azul"] },
@@ -51,14 +51,14 @@ const stations = [
   { code: "TP", name: "Terreiro do Paço", lines: ["Azul"] },
 ];
 
-const lineClass = {
+const lisbonLineClass = {
   Amarela: "yellow",
   Azul: "blue",
   Verde: "green",
   Vermelha: "red",
 };
 
-const stationCoordinates = {
+const lisbonStationCoordinates = {
   AE: [38.7430, -9.1349],
   AF: [38.7648, -9.2058],
   AH: [38.7479, -9.1797],
@@ -172,32 +172,77 @@ const destinationLineOptions = {
   52: ["Verde", "Vermelha"],
 };
 
-const lineRoutes = {
+const lisbonLineRoutes = {
   Azul: ["RB", "AS", "AF", "PO", "CA", "CM", "LA", "JZ", "PE", "SS", "MP", "PA", "AV", "RE", "BC", "TP", "SP"],
   Amarela: ["OD", "SR", "AX", "LU", "QC", "CG", "CU", "EC", "CP", "SA", "PI", "MP", "RA"],
   Verde: ["TE", "CG", "AL", "RM", "AE", "AM", "AR", "AN", "IN", "MM", "RO", "BC", "CS"],
   Vermelha: ["AP", "EN", "MO", "OR", "CR", "OS", "CH", "OL", "BV", "AM", "SA", "SS"],
 };
 
-const lineTerminals = {
+const lisbonLineTerminals = {
   Azul: ["RB", "SP"],
   Amarela: ["OD", "RA"],
   Verde: ["TE", "CS"],
   Vermelha: ["AP", "SS"],
 };
 
-const lineHeadwayMinutes = {
+const lisbonLineHeadwayMinutes = {
   Azul: 7,
   Amarela: 7,
   Verde: 9,
   Vermelha: 10,
 };
 
-const stationNamesByCode = Object.fromEntries(stations.map((station) => [station.code, station.name]));
+const networkConfigs = {
+  lisbon: {
+    id: "lisbon",
+    label: "Metro de Lisboa",
+    stationLabel: "Estação",
+    mapPrefix: "Metro",
+    dataMode: "live",
+    stations: lisbonStations,
+    lineClass: lisbonLineClass,
+    coordinates: lisbonStationCoordinates,
+    lineRoutes: lisbonLineRoutes,
+    lineTerminals: lisbonLineTerminals,
+    lineHeadwayMinutes: lisbonLineHeadwayMinutes,
+    statusLines: ["Azul", "Amarela", "Verde", "Vermelha"],
+    waitingPath: (code) => `/api/waiting/${code}`,
+  },
+  porto: {
+    id: "porto",
+    label: "Metro do Porto",
+    stationLabel: "Estação",
+    mapPrefix: "Metro do Porto",
+    dataMode: "estimated",
+    stations: window.PORTO_METRO_DATA?.stations || [],
+    lineClass: window.PORTO_METRO_DATA?.lineClass || {},
+    coordinates: window.PORTO_METRO_DATA?.coordinates || {},
+    lineRoutes: window.PORTO_METRO_DATA?.lineRoutes || {},
+    lineTerminals: window.PORTO_METRO_DATA?.lineTerminals || {},
+    lineHeadwayMinutes: window.PORTO_METRO_DATA?.lineHeadwayMinutes || {},
+    statusLines: ["A", "B", "Bx", "C", "D", "E", "F"],
+    waitingPath: null,
+  },
+};
+
+let activeNetwork = null;
+let stations = [];
+let lineClass = {};
+let stationCoordinates = {};
+let lineRoutes = {};
+let lineTerminals = {};
+let lineHeadwayMinutes = {};
+let stationNamesByCode = {};
 const SERVICE_START_MINUTES = 6 * 60 + 30;
 const SERVICE_END_MINUTES = 25 * 60;
 const BETWEEN_STATIONS_SECONDS = 105;
 
+const networkChoice = document.querySelector("#networkChoice");
+const appShell = document.querySelector("#appShell");
+const networkOptions = document.querySelectorAll(".network-option");
+const networkEyebrow = document.querySelector("#networkEyebrow");
+const networkSwitch = document.querySelector("#networkSwitch");
 const stationSearch = document.querySelector("#stationSearch");
 const stationOptions = document.querySelector("#stationOptions");
 const stationSelect = document.querySelector("#stationSelect");
@@ -232,7 +277,7 @@ let selectedStation = null;
 let refreshTimer = null;
 let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
-let favoriteStations = loadFavoriteStations();
+let favoriteStations = [];
 
 function normalizeText(value) {
   return value
@@ -241,9 +286,63 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
+function favoriteStorageKey() {
+  return `metro-favorite-stations-${activeNetwork?.id || "lisbon"}`;
+}
+
+function applyNetworkConfig(networkId) {
+  const config = networkConfigs[networkId] || networkConfigs.lisbon;
+
+  activeNetwork = config;
+  stations = config.stations;
+  lineClass = config.lineClass;
+  stationCoordinates = config.coordinates;
+  lineRoutes = config.lineRoutes;
+  lineTerminals = config.lineTerminals;
+  lineHeadwayMinutes = config.lineHeadwayMinutes;
+  stationNamesByCode = Object.fromEntries(stations.map((station) => [station.code, station.name]));
+  favoriteStations = loadFavoriteStations();
+  selectedStation = null;
+  serviceAlertShown = false;
+  serviceAlert.hidden = true;
+
+  if (refreshTimer) window.clearInterval(refreshTimer);
+  refreshTimer = null;
+
+  networkEyebrow.textContent = config.label;
+  selectedLine.textContent = "";
+  selectedLine.setAttribute("aria-label", "Escolhe uma estação");
+  selectedName.textContent = "Tempos em tempo real";
+  stationSearch.value = "";
+  stationSearch.placeholder = "Pesquisar ou escolher estação";
+  stationSelect.value = "";
+  locationCard.hidden = true;
+  results.classList.remove("visible");
+  trains.className = "trains empty";
+  trains.innerHTML = "<p>Seleciona uma estação para veres os próximos comboios por destino.</p>";
+  setNotice("");
+  syncDot.classList.remove("ok", "estimated");
+  lastUpdated.textContent = "Escolhe estação";
+  renderStationOptions();
+  renderFavorites();
+  loadLineStatus();
+}
+
+function selectNetwork(networkId) {
+  applyNetworkConfig(networkId);
+  networkChoice.hidden = true;
+  appShell.hidden = false;
+  activateView("homeView");
+}
+
+function showNetworkChoice() {
+  appShell.hidden = true;
+  networkChoice.hidden = false;
+}
+
 function loadFavoriteStations() {
   try {
-    const stored = JSON.parse(window.localStorage.getItem("metro-favorite-stations") || "[]");
+    const stored = JSON.parse(window.localStorage.getItem(favoriteStorageKey()) || "[]");
     if (!Array.isArray(stored)) return [];
     return stored.filter((code) => stations.some((station) => station.code === code));
   } catch {
@@ -252,7 +351,7 @@ function loadFavoriteStations() {
 }
 
 function saveFavoriteStations() {
-  window.localStorage.setItem("metro-favorite-stations", JSON.stringify(favoriteStations));
+  window.localStorage.setItem(favoriteStorageKey(), JSON.stringify(favoriteStations));
 }
 
 function renderFavorites() {
@@ -405,7 +504,7 @@ function renderSelectedLines(station) {
 }
 
 function mapQuery(station) {
-  return `Metro ${station.name} Lisboa`;
+  return `${activeNetwork.mapPrefix} ${station.name}`;
 }
 
 function findStation(value) {
@@ -493,6 +592,7 @@ function normalizeLine(value) {
   if (["az", "azul", "blue"].includes(text)) return "Azul";
   if (["vd", "vr", "verde", "green"].includes(text)) return "Verde";
   if (["vm", "vermelha", "red"].includes(text)) return "Vermelha";
+  if (["a", "b", "bx", "c", "d", "e", "f"].includes(text)) return text === "bx" ? "Bx" : text.toUpperCase();
 
   return Object.keys(lineClass).find((line) => normalizeText(line) === text) || null;
 }
@@ -743,8 +843,16 @@ async function loadStation() {
   renderSelectedLines(selectedStation);
   setNotice("");
 
+  if (activeNetwork.dataMode === "estimated") {
+    renderTrains([]);
+    setUpdated("estimated");
+    setNotice("O Metro do Porto está a usar horários estimados a partir de dados GTFS. Quando houver uma instância pública de tempo real, a app pode ligar a essa API.");
+    reloadButton.disabled = false;
+    return;
+  }
+
   try {
-    const response = await fetch(`/api/waiting/${selectedStation.code}`);
+    const response = await fetch(activeNetwork.waitingPath(selectedStation.code));
     const data = await response.json();
 
     if (!response.ok) {
@@ -766,6 +874,27 @@ async function loadStation() {
 }
 
 async function loadLineStatus() {
+  if (!activeNetwork) return;
+
+  if (activeNetwork.dataMode === "estimated") {
+    lineStatus.innerHTML = activeNetwork.statusLines
+      .map((line) => `
+        <div class="status-card">
+          <div class="status-top">
+            <span class="selected-line ${lineClass[line] || ""}"></span>
+            <span class="status-code">Linha ${line}</span>
+          </div>
+          <div class="status-state">
+            <span class="status-led"></span>
+            <strong>Estimado</strong>
+          </div>
+          <span class="status-note">dados GTFS locais</span>
+        </div>
+      `)
+      .join("");
+    return;
+  }
+
   try {
     const response = await fetch("/api/status");
     const data = await response.json();
@@ -911,9 +1040,10 @@ favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");
   if (button) selectStation(button.dataset.station);
 });
+networkOptions.forEach((button) => {
+  button.addEventListener("click", () => selectNetwork(button.dataset.network));
+});
+networkSwitch.addEventListener("click", showNetworkChoice);
 
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
-renderStationOptions();
-renderFavorites();
-loadLineStatus();
 window.setInterval(loadLineStatus, 60000);

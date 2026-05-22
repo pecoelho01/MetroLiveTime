@@ -12,7 +12,24 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="shell">
+    <section id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
+      <div class="network-choice__inner">
+        <p class="eyebrow">MetroLiveTime</p>
+        <h1 id="networkChoiceTitle">Escolhe a rede</h1>
+        <div class="network-options">
+          <button class="network-option" type="button" data-network="lisbon">
+            <strong>Metro de Lisboa</strong>
+            <span>Tempos reais e estimativas</span>
+          </button>
+          <button class="network-option" type="button" data-network="porto">
+            <strong>Metro do Porto</strong>
+            <span>Horários estimados por GTFS</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main id="appShell" class="shell" hidden>
       <nav class="main-menu" aria-label="Menu principal">
         <button class="menu-item active" type="button" data-view="homeView" aria-current="page">Início</button>
         <button class="menu-item" type="button" data-view="linesView">Linhas</button>
@@ -23,11 +40,12 @@
         <div class="picker">
         <div class="topbar">
           <div>
-            <p class="eyebrow">Metro de Lisboa</p>
+            <p id="networkEyebrow" class="eyebrow">Metro de Lisboa</p>
             <h1>Próximos metros</h1>
           </div>
           <div class="top-actions">
             <button id="themeToggle" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
+            <button id="networkSwitch" class="switch-button" type="button">Trocar rede</button>
             <div class="refresh">
               <span id="syncDot" class="dot"></span>
               <span id="lastUpdated">A iniciar</span>
@@ -99,8 +117,8 @@
           <div class="about-copy">
             <p><strong>Criado por Pedro Coelho</strong></p>
             <p><a href="https://github.com/pecoelhoo" target="_blank" rel="noreferrer">github.com/pecoelhoo</a></p>
-            <p>Este site foi criado para consultar rapidamente os próximos metros em Lisboa, com uma interface simples e focada no essencial.</p>
-            <p>Projeto independente, usando dados disponibilizados pela API do Metropolitano de Lisboa.</p>
+            <p>Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.</p>
+            <p>Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.</p>
             <div class="feedback-box">
               <p><strong>Feedback</strong></p>
               <p>Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.</p>
@@ -120,6 +138,7 @@
       </div>
     </div>
 
+    <script src="/porto-data.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

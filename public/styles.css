@@ -71,6 +71,61 @@ a {
   font: inherit;
 }
 
+.network-choice {
+  align-items: center;
+  display: flex;
+  min-height: 100vh;
+  padding: 18px;
+}
+
+.network-choice[hidden] {
+  display: none;
+}
+
+.network-choice__inner {
+  margin: 0 auto;
+  max-width: 720px;
+  width: 100%;
+}
+
+.network-options {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+
+.network-option {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+  min-height: 136px;
+  padding: 18px;
+  text-align: left;
+}
+
+.network-option:hover {
+  border-color: var(--line-strong);
+}
+
+.network-option strong {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.network-option span {
+  align-self: end;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 .shell {
   align-content: start;
   display: grid;
@@ -79,6 +134,10 @@ a {
   max-width: 720px;
   min-height: 100vh;
   padding: 28px 14px;
+}
+
+.shell[hidden] {
+  display: none;
 }
 
 .main-menu {
@@ -167,6 +226,22 @@ a {
 }
 
 .icon-button:hover {
+  border-color: var(--line-strong);
+}
+
+.switch-button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  min-height: 30px;
+  padding: 0 9px;
+  text-transform: uppercase;
+}
+
+.switch-button:hover {
   border-color: var(--line-strong);
 }
 
@@ -696,6 +771,30 @@ h2 {
   background: var(--red);
 }
 
+.porto-a {
+  background: #199fda;
+}
+
+.porto-b {
+  background: #c63920;
+}
+
+.porto-c {
+  background: #a3be31;
+}
+
+.porto-d {
+  background: #ebbc14;
+}
+
+.porto-e {
+  background: #736eb0;
+}
+
+.porto-f {
+  background: #ee731c;
+}
+
 .about-copy {
   color: var(--muted);
   display: grid;
@@ -814,6 +913,10 @@ h2 {
 }
 
 @media (max-width: 760px) {
+  .network-options {
+    grid-template-columns: 1fr;
+  }
+
   .shell {
     padding: 10px;
   }
