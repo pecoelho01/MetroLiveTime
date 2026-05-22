@@ -571,6 +571,36 @@ h2 {
   text-decoration-color: var(--ink);
 }
 
+.feedback-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 14px;
+}
+
+.feedback-link {
+  align-items: center;
+  background: var(--active);
+  border: 1px solid var(--active);
+  color: #ffffff !important;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  text-decoration: none !important;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.feedback-link:hover {
+  background: #243036;
+  border-color: #243036;
+}
+
 .service-alert {
   align-items: center;
   background: rgba(11, 18, 21, 0.28);
