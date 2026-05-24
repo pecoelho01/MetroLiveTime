@@ -1,0 +1,25 @@
+{
+  "name": "MetroLiveTime",
+  "short_name": "MetroLive",
+  "description": "Tempos do Metro de Lisboa e Porto.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafb",
+  "theme_color": "#101416",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Abrir MetroLiveTime",
+      "short_name": "Metro",
+      "url": "/"
+    }
+  ]
+}

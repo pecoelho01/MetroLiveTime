@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101416" />
+    <title>MetroLiveTime Widget</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="widget-body">
+    <main class="widget-shell">
+      <section class="widget-panel">
+        <div class="widget-top">
+          <div>
+            <p id="widgetNetwork" class="eyebrow">MetroLiveTime</p>
+            <h1 id="widgetStation">Estação</h1>
+          </div>
+          <button id="widgetRefresh" class="icon-button" type="button" aria-label="Atualizar" title="Atualizar">↻</button>
+        </div>
+        <div class="refresh widget-refresh-state">
+          <span id="widgetSyncDot" class="dot"></span>
+          <span id="widgetUpdated">A iniciar</span>
+        </div>
+        <div id="widgetNotice" class="notice" hidden></div>
+        <div id="widgetTrains" class="trains empty">
+          <p>A carregar tempos...</p>
+        </div>
+      </section>
+    </main>
+    <script src="/porto-data.js"></script>
+    <script src="/widget.js"></script>
+  </body>
+</html>

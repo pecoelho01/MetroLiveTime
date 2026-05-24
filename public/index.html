@@ -6,6 +6,8 @@
     <meta id="themeColor" name="theme-color" content="#f8fafb" />
     <title>MetroLiveTime</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -64,6 +66,7 @@
           </select>
         </label>
         <button id="nearestButton" class="nearest-button" type="button" data-i18n="nearestButton">Usar estação mais próxima</button>
+        <button id="createWidgetButton" class="secondary-action" type="button" data-i18n="createWidgetButton" disabled>Criar widget</button>
         <section id="favoritesCard" class="favorites-card" hidden>
           <div class="favorites-heading">
             <span data-i18n="favoritesTitle">Favoritos</span>
@@ -137,6 +140,23 @@
         <h2 id="serviceAlertTitle" data-i18n="serviceAlertTitle">Há linhas condicionadas</h2>
         <div id="serviceAlertBody" class="service-alert__body"></div>
         <button id="serviceAlertClose" class="service-alert__close" type="button" data-i18n="understoodButton">Entendi</button>
+      </div>
+    </div>
+
+    <div id="widgetDialog" class="service-alert" hidden>
+      <div class="service-alert__panel widget-dialog" role="dialog" aria-modal="true" aria-labelledby="widgetDialogTitle">
+        <p class="eyebrow" data-i18n="widgetDialogEyebrow">Widget</p>
+        <h2 id="widgetDialogTitle" data-i18n="widgetDialogTitle">Adicionar ao ecrã inicial</h2>
+        <div class="widget-dialog__body">
+          <p id="widgetDialogStation"></p>
+          <p data-i18n="widgetDialogText">Abre este painel no telemóvel e usa Partilhar > Adicionar ao ecrã principal. O painel atualiza os tempos automaticamente quando é aberto.</p>
+          <input id="widgetUrl" class="widget-url" type="text" readonly aria-label="Link do widget" />
+          <div class="widget-dialog__actions">
+            <a id="openWidgetLink" class="maps-link" href="#" target="_blank" rel="noreferrer" data-i18n="openWidgetButton">Abrir widget</a>
+            <button id="copyWidgetLink" class="secondary-action" type="button" data-i18n="copyWidgetLink">Copiar link</button>
+          </div>
+        </div>
+        <button id="widgetDialogClose" class="service-alert__close" type="button" data-i18n="understoodButton">Entendi</button>
       </div>
     </div>
 

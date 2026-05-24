@@ -397,6 +397,33 @@ h2 {
   opacity: 0.68;
 }
 
+.secondary-action {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 40px;
+  padding: 0 13px;
+  text-transform: uppercase;
+}
+
+.secondary-action:hover:not(:disabled) {
+  border-color: var(--active);
+}
+
+.secondary-action:disabled {
+  color: var(--subtle);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+#createWidgetButton {
+  margin-top: 8px;
+  width: 100%;
+}
+
 .favorites-card {
   border: 1px solid var(--line);
   display: grid;
@@ -936,6 +963,82 @@ h2 {
   width: 100%;
 }
 
+.widget-dialog__body {
+  color: var(--muted);
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.widget-dialog__body p {
+  margin: 0;
+}
+
+.widget-url {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 12px;
+  min-height: 42px;
+  padding: 0 11px;
+  width: 100%;
+}
+
+.widget-dialog__actions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.widget-body {
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+.widget-shell {
+  margin: 0 auto;
+  max-width: 440px;
+  min-height: 100vh;
+  padding: 12px;
+}
+
+.widget-panel {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  min-height: calc(100vh - 24px);
+  padding: 18px;
+}
+
+.widget-top {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-bottom: 14px;
+}
+
+.widget-top h1 {
+  font-size: clamp(28px, 10vw, 42px);
+}
+
+.widget-refresh-state {
+  margin: 12px 0;
+  width: fit-content;
+}
+
+.widget-trains .direction-header {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.widget-trains .direction-title {
+  min-width: 0;
+}
+
 @media (max-width: 760px) {
   .network-options {
     grid-template-columns: 1fr;
@@ -966,6 +1069,10 @@ h2 {
   }
 
   .line-status {
+    grid-template-columns: 1fr;
+  }
+
+  .widget-dialog__actions {
     grid-template-columns: 1fr;
   }
 }

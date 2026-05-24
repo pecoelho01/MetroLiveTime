@@ -268,12 +268,19 @@ const locationMap = document.querySelector("#locationMap");
 const openMapsLink = document.querySelector("#openMapsLink");
 const themeToggle = document.querySelector("#themeToggle");
 const nearestButton = document.querySelector("#nearestButton");
+const createWidgetButton = document.querySelector("#createWidgetButton");
 const themeColor = document.querySelector("#themeColor");
 const favoritesCard = document.querySelector("#favoritesCard");
 const favoriteToggle = document.querySelector("#favoriteToggle");
 const favoritesList = document.querySelector("#favoritesList");
 const languageToggle = document.querySelector("#languageToggle");
 const languageToggleChoice = document.querySelector("#languageToggleChoice");
+const widgetDialog = document.querySelector("#widgetDialog");
+const widgetDialogStation = document.querySelector("#widgetDialogStation");
+const widgetUrl = document.querySelector("#widgetUrl");
+const openWidgetLink = document.querySelector("#openWidgetLink");
+const copyWidgetLink = document.querySelector("#copyWidgetLink");
+const widgetDialogClose = document.querySelector("#widgetDialogClose");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -291,7 +298,9 @@ const translations = {
     addFavoriteAria: "Adicionar estação aos favoritos",
     apiFallbackNotice: "Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.",
     chooseStation: "Escolher estação",
+    copyWidgetLink: "Copiar link",
     createdBy: "Criado por Pedro Coelho",
+    createWidgetButton: "Criar widget",
     creatorTitle: "Criador do site",
     dataRealtime: "Dados em tempo real",
     destination: "Destino",
@@ -330,6 +339,7 @@ const translations = {
     noRealtimeData: "Sem dados reais",
     now: "Agora",
     openMaps: "Abrir no Google Maps",
+    openWidgetButton: "Abrir widget",
     openStationMaps: ({ name }) => `Abrir ${name} no Google Maps`,
     operational: "Operacional",
     portoEstimatedNotice: "O Metro do Porto está a usar horários estimados a partir de dados GTFS. Quando houver uma instância pública de tempo real, a app pode ligar a essa API.",
@@ -341,6 +351,8 @@ const translations = {
     refreshButton: "Atualizar",
     serviceAlertEyebrow: "Aviso de circulação",
     serviceAlertTitle: "Há linhas condicionadas",
+    statusDelayed: "Circulação com atrasos",
+    statusInterrupted: "Circulação interrompida",
     stationLabel: "Estação",
     stationPlaceholder: "Pesquisar ou escolher estação",
     statusAttention: "atenção à circulação",
@@ -350,6 +362,11 @@ const translations = {
     third: "A seguir",
     updatedAt: ({ time }) => `Atualizado ${time}`,
     understoodButton: "Entendi",
+    widgetCopied: "Link copiado",
+    widgetDialogEyebrow: "Widget",
+    widgetDialogStation: ({ network, station }) => `${network} · ${station}`,
+    widgetDialogText: "Abre este painel no telemóvel e usa Partilhar > Adicionar ao ecrã principal. O painel atualiza os tempos automaticamente quando é aberto.",
+    widgetDialogTitle: "Adicionar ao ecrã inicial",
   },
   en: {
     aboutMenu: "About",
@@ -359,7 +376,9 @@ const translations = {
     addFavoriteAria: "Add station to favorites",
     apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
     chooseStation: "Choose station",
+    copyWidgetLink: "Copy link",
     createdBy: "Created by Pedro Coelho",
+    createWidgetButton: "Create widget",
     creatorTitle: "Site creator",
     dataRealtime: "Real-time data",
     destination: "Destination",
@@ -398,6 +417,7 @@ const translations = {
     noRealtimeData: "No real-time data",
     now: "Now",
     openMaps: "Open in Google Maps",
+    openWidgetButton: "Open widget",
     openStationMaps: ({ name }) => `Open ${name} in Google Maps`,
     operational: "Operational",
     portoEstimatedNotice: "Metro do Porto is using estimates from local GTFS data. When a public real-time feed is available, the app can connect to that API.",
@@ -409,6 +429,8 @@ const translations = {
     refreshButton: "Refresh",
     serviceAlertEyebrow: "Service alert",
     serviceAlertTitle: "Some lines are disrupted",
+    statusDelayed: "Service with delays",
+    statusInterrupted: "Service interrupted",
     stationLabel: "Station",
     stationPlaceholder: "Search or choose station",
     statusAttention: "check service status",
@@ -418,6 +440,11 @@ const translations = {
     third: "After that",
     updatedAt: ({ time }) => `Updated ${time}`,
     understoodButton: "Got it",
+    widgetCopied: "Link copied",
+    widgetDialogEyebrow: "Widget",
+    widgetDialogStation: ({ network, station }) => `${network} · ${station}`,
+    widgetDialogText: "Open this panel on your phone and use Share > Add to Home Screen. The panel refreshes arrivals automatically when opened.",
+    widgetDialogTitle: "Add to Home Screen",
   },
 };
 
@@ -462,6 +489,7 @@ function applyTranslatedDom() {
 
   nearestButtonLabel = t("nearestButton");
   if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
+  copyWidgetLink.textContent = t("copyWidgetLink");
 }
 
 function setLanguage(language, { persist = true } = {}) {
@@ -525,6 +553,7 @@ function applyNetworkConfig(networkId) {
   stationSearch.placeholder = t("stationPlaceholder");
   stationSelect.value = "";
   locationCard.hidden = true;
+  createWidgetButton.disabled = true;
   results.classList.remove("visible");
   trains.className = "trains empty";
   trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
@@ -1152,7 +1181,13 @@ function isLineOperational(value) {
 
 function formatLineStatus(value) {
   const text = String(value || (currentLanguage === "en" ? "Unavailable" : "Indisponível")).trim();
-  return text.toLowerCase() === "ok" ? t("operational") : text;
+  const normalized = normalizeText(text);
+
+  if (normalized === "ok") return t("operational");
+  if (/interromp|interrup|suspend|parad|sem circul/.test(normalized)) return t("statusInterrupted");
+  if (/condicion|atras|perturb|problema/.test(normalized)) return t("statusDelayed");
+
+  return text;
 }
 
 function showServiceAlert(lines) {
@@ -1170,6 +1205,46 @@ function showServiceAlert(lines) {
 
 function closeServiceAlert() {
   serviceAlert.hidden = true;
+}
+
+function widgetPageUrl() {
+  const url = new URL("/widget.html", window.location.origin);
+  url.searchParams.set("network", activeNetwork.id);
+  url.searchParams.set("station", selectedStation.code);
+  url.searchParams.set("name", selectedStation.name);
+  return url.toString();
+}
+
+function openWidgetDialog() {
+  if (!selectedStation || !activeNetwork) return;
+
+  const url = widgetPageUrl();
+  widgetDialogStation.textContent = t("widgetDialogStation", {
+    network: activeNetwork.label,
+    station: selectedStation.name,
+  });
+  widgetUrl.value = url;
+  openWidgetLink.href = url;
+  copyWidgetLink.textContent = t("copyWidgetLink");
+  widgetDialog.hidden = false;
+}
+
+function closeWidgetDialog() {
+  widgetDialog.hidden = true;
+}
+
+async function copyWidgetUrl() {
+  if (!widgetUrl.value) return;
+
+  try {
+    await navigator.clipboard.writeText(widgetUrl.value);
+    copyWidgetLink.textContent = t("widgetCopied");
+    window.setTimeout(() => {
+      copyWidgetLink.textContent = t("copyWidgetLink");
+    }, 1800);
+  } catch {
+    widgetUrl.select();
+  }
 }
 
 function setLocationExpanded(expanded) {
@@ -1194,6 +1269,7 @@ function clearSelectedStation() {
   stationSelect.value = "";
   results.classList.remove("visible");
   locationCard.hidden = true;
+  createWidgetButton.disabled = true;
   locationMap.removeAttribute("src");
   openMapsLink.href = "#";
   setNotice("");
@@ -1212,6 +1288,7 @@ function selectStation(code) {
   stationSearch.value = selectedStation.name;
   stationSelect.value = selectedStation.code;
   renderFavorites();
+  createWidgetButton.disabled = false;
   updateLocation(selectedStation);
   loadStation();
 
@@ -1245,6 +1322,12 @@ serviceAlert.addEventListener("click", (event) => {
   if (event.target === serviceAlert) closeServiceAlert();
 });
 
+widgetDialogClose.addEventListener("click", closeWidgetDialog);
+
+widgetDialog.addEventListener("click", (event) => {
+  if (event.target === widgetDialog) closeWidgetDialog();
+});
+
 locationToggle.addEventListener("click", () => {
   setLocationExpanded(locationPanel.hidden);
 });
@@ -1276,6 +1359,8 @@ themeToggle.addEventListener("click", () => {
   });
 });
 nearestButton.addEventListener("click", useNearestStation);
+createWidgetButton.addEventListener("click", openWidgetDialog);
+copyWidgetLink.addEventListener("click", copyWidgetUrl);
 favoriteToggle.addEventListener("click", toggleSelectedFavorite);
 favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");
@@ -1289,3 +1374,7 @@ networkSwitch.addEventListener("click", showNetworkChoice);
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 window.setInterval(loadLineStatus, 60000);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
