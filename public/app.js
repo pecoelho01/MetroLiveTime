@@ -269,6 +269,7 @@ const openMapsLink = document.querySelector("#openMapsLink");
 const themeToggle = document.querySelector("#themeToggle");
 const nearestButton = document.querySelector("#nearestButton");
 const createWidgetButton = document.querySelector("#createWidgetButton");
+const defaultStationButton = document.querySelector("#defaultStationButton");
 const themeColor = document.querySelector("#themeColor");
 const favoritesCard = document.querySelector("#favoritesCard");
 const favoriteToggle = document.querySelector("#favoriteToggle");
@@ -281,6 +282,12 @@ const widgetUrl = document.querySelector("#widgetUrl");
 const openWidgetLink = document.querySelector("#openWidgetLink");
 const copyWidgetLink = document.querySelector("#copyWidgetLink");
 const widgetDialogClose = document.querySelector("#widgetDialogClose");
+const signedOutAccount = document.querySelector("#signedOutAccount");
+const signedInAccount = document.querySelector("#signedInAccount");
+const googleLoginButton = document.querySelector("#googleLoginButton");
+const googleLogoutButton = document.querySelector("#googleLogoutButton");
+const accountFavoritesCount = document.querySelector("#accountFavoritesCount");
+const accountDefaultStation = document.querySelector("#accountDefaultStation");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -291,6 +298,12 @@ let currentLanguage = "pt";
 
 const translations = {
   pt: {
+    accountEyebrow: "Conta",
+    accountFavoritesLabel: "Favoritos na conta",
+    accountMenu: "Conta",
+    accountSetupNote: "A autenticação real precisa de um Google Client ID antes de ir para produção.",
+    accountText: "Entra com a tua conta Google para guardar favoritos e abrir automaticamente a tua estação habitual.",
+    accountTitle: "Entrar no MetroLiveTime",
     aboutMenu: "Sobre",
     aboutText1: "Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.",
     aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
@@ -305,6 +318,10 @@ const translations = {
     dataRealtime: "Dados em tempo real",
     destination: "Destino",
     direction: "Sentido",
+    defaultStationButton: "Definir estação habitual",
+    defaultStationEmpty: "Ainda não definida",
+    defaultStationLabel: "Estação habitual",
+    defaultStationSaved: ({ name }) => `${name} definida como estação habitual.`,
     emptyNoTimes: "Sem tempos disponíveis para esta estação neste momento.",
     emptySelectStation: "Seleciona uma estação para veres os próximos comboios por destino.",
     estimated: "Estimado",
@@ -316,6 +333,9 @@ const translations = {
     feedbackText: "Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.",
     feedbackTitle: "Feedback",
     following: "Seguinte",
+    googleAccountName: "Conta Google",
+    googleAccountStatus: "Sessão iniciada neste dispositivo",
+    googleLoginButton: "Continuar com Google",
     homeMenu: "Início",
     homeTitle: "Próximos metros",
     languageAria: "Mudar para inglês",
@@ -329,6 +349,7 @@ const translations = {
     locationSearching: "A procurar...",
     locationTitle: "Localização",
     locationUnavailable: "Localização indisponível",
+    logoutButton: "Terminar sessão",
     mainMenuAria: "Menu principal",
     mapTitle: "Mapa da estação selecionada",
     nearestButton: "Usar estação mais próxima",
@@ -369,6 +390,12 @@ const translations = {
     widgetDialogTitle: "Adicionar ao ecrã inicial",
   },
   en: {
+    accountEyebrow: "Account",
+    accountFavoritesLabel: "Account favorites",
+    accountMenu: "Account",
+    accountSetupNote: "Real authentication needs a Google Client ID before production.",
+    accountText: "Sign in with your Google account to save favorites and automatically open your usual station.",
+    accountTitle: "Sign in to MetroLiveTime",
     aboutMenu: "About",
     aboutText1: "This site was created to quickly check the next metro arrivals in Lisbon and Porto, with a simple interface focused on what matters.",
     aboutText2: "Independent project using data made available by operator APIs and open sources.",
@@ -383,6 +410,10 @@ const translations = {
     dataRealtime: "Real-time data",
     destination: "Destination",
     direction: "Direction",
+    defaultStationButton: "Set usual station",
+    defaultStationEmpty: "Not set yet",
+    defaultStationLabel: "Usual station",
+    defaultStationSaved: ({ name }) => `${name} set as your usual station.`,
     emptyNoTimes: "No arrivals are available for this station right now.",
     emptySelectStation: "Select a station to see the next trains by destination.",
     estimated: "Estimated",
@@ -394,6 +425,9 @@ const translations = {
     feedbackText: "Found a problem or have a suggestion? Send me a message to help improve the site.",
     feedbackTitle: "Feedback",
     following: "Following",
+    googleAccountName: "Google account",
+    googleAccountStatus: "Signed in on this device",
+    googleLoginButton: "Continue with Google",
     homeMenu: "Home",
     homeTitle: "Next metros",
     languageAria: "Switch to Portuguese",
@@ -407,6 +441,7 @@ const translations = {
     locationSearching: "Searching...",
     locationTitle: "Location",
     locationUnavailable: "Location unavailable",
+    logoutButton: "Sign out",
     mainMenuAria: "Main menu",
     mapTitle: "Selected station map",
     nearestButton: "Use nearest station",
@@ -501,6 +536,7 @@ function setLanguage(language, { persist = true } = {}) {
   if (activeNetwork) {
     renderStationOptions();
     renderFavorites();
+    renderAccountState();
     loadLineStatus();
   }
 
@@ -513,6 +549,42 @@ function setLanguage(language, { persist = true } = {}) {
   }
 }
 
+function isGoogleAccountConnected() {
+  return window.localStorage.getItem("metro-google-account") === "connected";
+}
+
+function renderAccountState() {
+  const connected = isGoogleAccountConnected();
+  signedOutAccount.hidden = connected;
+  signedInAccount.hidden = !connected;
+
+  const accountFavorites = activeNetwork ? loadAccountFavoriteStations(activeNetwork.id) : [];
+  accountFavoritesCount.textContent = String(accountFavorites.length);
+  accountDefaultStation.textContent = defaultStationName() || t("defaultStationEmpty");
+}
+
+function connectGoogleAccount() {
+  window.localStorage.setItem("metro-google-account", "connected");
+  if (activeNetwork) {
+    mergeLocalFavoritesIntoAccount(activeNetwork.id);
+    favoriteStations = loadFavoriteStations();
+    renderFavorites();
+    defaultStationButton.disabled = !selectedStation;
+    selectDefaultStation();
+  }
+  renderAccountState();
+}
+
+function disconnectGoogleAccount() {
+  window.localStorage.removeItem("metro-google-account");
+  if (activeNetwork) {
+    favoriteStations = loadFavoriteStations();
+    renderFavorites();
+    defaultStationButton.disabled = true;
+  }
+  renderAccountState();
+}
+
 function resetSelectionText() {
   selectedLine.textContent = "";
   selectedLine.setAttribute("aria-label", t("chooseStation"));
@@ -523,7 +595,67 @@ function resetSelectionText() {
 }
 
 function favoriteStorageKey() {
-  return `metro-favorite-stations-${activeNetwork?.id || "lisbon"}`;
+  return isGoogleAccountConnected()
+    ? accountFavoriteStorageKey(activeNetwork?.id || "lisbon")
+    : localFavoriteStorageKey(activeNetwork?.id || "lisbon");
+}
+
+function localFavoriteStorageKey(networkId) {
+  return `metro-favorite-stations-${networkId}`;
+}
+
+function accountFavoriteStorageKey(networkId) {
+  return `metro-account-favorite-stations-${networkId}`;
+}
+
+function defaultStationStorageKey(networkId = activeNetwork?.id || "lisbon") {
+  return `metro-account-default-station-${networkId}`;
+}
+
+function loadFavoriteCodes(key, availableStations = stations) {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(key) || "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((code) => availableStations.some((station) => station.code === code));
+  } catch {
+    return [];
+  }
+}
+
+function loadAccountFavoriteStations(networkId) {
+  const config = networkConfigs[networkId] || networkConfigs.lisbon;
+  return loadFavoriteCodes(accountFavoriteStorageKey(networkId), config.stations);
+}
+
+function mergeLocalFavoritesIntoAccount(networkId) {
+  const config = networkConfigs[networkId] || networkConfigs.lisbon;
+  const localFavorites = loadFavoriteCodes(localFavoriteStorageKey(networkId), config.stations);
+  const accountFavorites = loadFavoriteCodes(accountFavoriteStorageKey(networkId), config.stations);
+  const merged = [...new Set([...accountFavorites, ...localFavorites])];
+  window.localStorage.setItem(accountFavoriteStorageKey(networkId), JSON.stringify(merged));
+}
+
+function defaultStationName() {
+  if (!activeNetwork) return "";
+  const code = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
+  return stations.find((station) => station.code === code)?.name || "";
+}
+
+function selectDefaultStation() {
+  if (!isGoogleAccountConnected() || !activeNetwork) return;
+
+  const defaultStationCode = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
+  if (defaultStationCode && stations.some((station) => station.code === defaultStationCode)) {
+    selectStation(defaultStationCode);
+  }
+}
+
+function saveDefaultStation() {
+  if (!selectedStation || !activeNetwork || !isGoogleAccountConnected()) return;
+
+  window.localStorage.setItem(defaultStationStorageKey(activeNetwork.id), selectedStation.code);
+  setNotice(t("defaultStationSaved", { name: selectedStation.name }));
+  renderAccountState();
 }
 
 function applyNetworkConfig(networkId) {
@@ -554,6 +686,7 @@ function applyNetworkConfig(networkId) {
   stationSelect.value = "";
   locationCard.hidden = true;
   createWidgetButton.disabled = true;
+  defaultStationButton.disabled = true;
   results.classList.remove("visible");
   trains.className = "trains empty";
   trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
@@ -562,6 +695,7 @@ function applyNetworkConfig(networkId) {
   lastUpdated.textContent = t("chooseStation");
   renderStationOptions();
   renderFavorites();
+  renderAccountState();
   loadLineStatus();
 }
 
@@ -570,6 +704,7 @@ function selectNetwork(networkId) {
   networkChoice.hidden = true;
   appShell.hidden = false;
   activateView("homeView");
+  selectDefaultStation();
 }
 
 function showNetworkChoice() {
@@ -578,17 +713,12 @@ function showNetworkChoice() {
 }
 
 function loadFavoriteStations() {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(favoriteStorageKey()) || "[]");
-    if (!Array.isArray(stored)) return [];
-    return stored.filter((code) => stations.some((station) => station.code === code));
-  } catch {
-    return [];
-  }
+  return loadFavoriteCodes(favoriteStorageKey());
 }
 
 function saveFavoriteStations() {
   window.localStorage.setItem(favoriteStorageKey(), JSON.stringify(favoriteStations));
+  renderAccountState();
 }
 
 function renderFavorites() {
@@ -1270,10 +1400,12 @@ function clearSelectedStation() {
   results.classList.remove("visible");
   locationCard.hidden = true;
   createWidgetButton.disabled = true;
+  defaultStationButton.disabled = true;
   locationMap.removeAttribute("src");
   openMapsLink.href = "#";
   setNotice("");
   renderFavorites();
+  renderAccountState();
   syncDot.classList.remove("ok", "estimated");
   resetSelectionText();
 
@@ -1289,6 +1421,7 @@ function selectStation(code) {
   stationSelect.value = selectedStation.code;
   renderFavorites();
   createWidgetButton.disabled = false;
+  defaultStationButton.disabled = !isGoogleAccountConnected();
   updateLocation(selectedStation);
   loadStation();
 
@@ -1360,12 +1493,15 @@ themeToggle.addEventListener("click", () => {
 });
 nearestButton.addEventListener("click", useNearestStation);
 createWidgetButton.addEventListener("click", openWidgetDialog);
+defaultStationButton.addEventListener("click", saveDefaultStation);
 copyWidgetLink.addEventListener("click", copyWidgetUrl);
 favoriteToggle.addEventListener("click", toggleSelectedFavorite);
 favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");
   if (button) selectStation(button.dataset.station);
 });
+googleLoginButton.addEventListener("click", connectGoogleAccount);
+googleLogoutButton.addEventListener("click", disconnectGoogleAccount);
 networkOptions.forEach((button) => {
   button.addEventListener("click", () => selectNetwork(button.dataset.network));
 });
@@ -1373,6 +1509,7 @@ networkSwitch.addEventListener("click", showNetworkChoice);
 
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
+renderAccountState();
 window.setInterval(loadLineStatus, 60000);
 
 if ("serviceWorker" in navigator) {

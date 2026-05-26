@@ -36,6 +36,7 @@
       <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
         <button class="menu-item active" type="button" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</button>
         <button class="menu-item" type="button" data-view="linesView" data-i18n="linesMenu">Linhas</button>
+        <button class="menu-item" type="button" data-view="accountView" data-i18n="accountMenu">Conta</button>
         <button class="menu-item" type="button" data-view="aboutView" data-i18n="aboutMenu">Sobre</button>
       </nav>
 
@@ -67,6 +68,7 @@
         </label>
         <button id="nearestButton" class="nearest-button" type="button" data-i18n="nearestButton">Usar estação mais próxima</button>
         <button id="createWidgetButton" class="secondary-action" type="button" data-i18n="createWidgetButton" disabled>Criar widget</button>
+        <button id="defaultStationButton" class="secondary-action" type="button" data-i18n="defaultStationButton" disabled>Definir estação habitual</button>
         <section id="favoritesCard" class="favorites-card" hidden>
           <div class="favorites-heading">
             <span data-i18n="favoritesTitle">Favoritos</span>
@@ -110,6 +112,45 @@
             <h2 data-i18n="linesTitle">Linhas</h2>
           </div>
           <div id="lineStatus" class="line-status"></div>
+        </section>
+      </section>
+
+      <section id="accountView" class="view">
+        <section class="results visible">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="accountEyebrow">Conta</p>
+            <h2 data-i18n="accountTitle">Entrar no MetroLiveTime</h2>
+          </div>
+          <div class="account-panel">
+            <div id="signedOutAccount" class="account-state">
+              <p data-i18n="accountText">Entra com a tua conta Google para manter as tuas preferências disponíveis quando a sincronização estiver ativa.</p>
+              <button id="googleLoginButton" class="google-login" type="button">
+                <span class="google-mark" aria-hidden="true">G</span>
+                <span data-i18n="googleLoginButton">Continuar com Google</span>
+              </button>
+              <p class="account-note" data-i18n="accountSetupNote">A autenticação real precisa de um Google Client ID antes de ir para produção.</p>
+            </div>
+            <div id="signedInAccount" class="account-state" hidden>
+              <div class="account-profile">
+                <span class="account-avatar" aria-hidden="true">G</span>
+                <div>
+                  <strong data-i18n="googleAccountName">Conta Google</strong>
+                  <span data-i18n="googleAccountStatus">Sessão iniciada neste dispositivo</span>
+                </div>
+              </div>
+              <div class="account-summary">
+                <div>
+                  <span data-i18n="accountFavoritesLabel">Favoritos na conta</span>
+                  <strong id="accountFavoritesCount">0</strong>
+                </div>
+                <div>
+                  <span data-i18n="defaultStationLabel">Estação habitual</span>
+                  <strong id="accountDefaultStation" data-i18n="defaultStationEmpty">Ainda não definida</strong>
+                </div>
+              </div>
+              <button id="googleLogoutButton" class="secondary-action" type="button" data-i18n="logoutButton">Terminar sessão</button>
+            </div>
+          </div>
         </section>
       </section>
 

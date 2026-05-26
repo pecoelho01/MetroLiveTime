@@ -145,7 +145,7 @@ a {
   background: var(--chrome);
   border: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .menu-item {
@@ -420,6 +420,11 @@ h2 {
 }
 
 #createWidgetButton {
+  margin-top: 8px;
+  width: 100%;
+}
+
+#defaultStationButton {
   margin-top: 8px;
   width: 100%;
 }
@@ -871,6 +876,134 @@ h2 {
   text-decoration-color: var(--ink);
 }
 
+.account-panel {
+  color: var(--muted);
+  display: grid;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.account-state {
+  display: grid;
+  gap: 14px;
+}
+
+.account-state[hidden] {
+  display: none;
+}
+
+.account-state p {
+  margin: 0;
+}
+
+.google-login {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 800;
+  gap: 10px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 15px;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.google-login:hover {
+  border-color: var(--active);
+}
+
+.google-mark,
+.account-avatar {
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  color: #4285f4;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  height: 24px;
+  justify-content: center;
+  line-height: 1;
+  width: 24px;
+}
+
+.account-note {
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-profile {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+}
+
+.account-profile strong,
+.account-profile span {
+  display: block;
+}
+
+.account-profile strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.account-profile span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.account-summary {
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 0;
+}
+
+.account-summary > div {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 10px 12px;
+}
+
+.account-summary > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.account-summary span {
+  color: var(--subtle);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.account-summary strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+}
+
 .feedback-box {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -1078,6 +1211,23 @@ h2 {
 }
 
 @media (max-width: 520px) {
+  .main-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .menu-item:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .menu-item:nth-child(4) {
+    border-top: 1px solid var(--line);
+  }
+
+  .google-login {
+    width: 100%;
+  }
+
   .train-row {
     grid-template-columns: 1fr auto;
   }
