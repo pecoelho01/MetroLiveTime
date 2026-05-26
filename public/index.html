@@ -128,7 +128,8 @@
                 <span class="google-mark" aria-hidden="true">G</span>
                 <span data-i18n="googleLoginButton">Continuar com Google</span>
               </button>
-              <p class="account-note" data-i18n="accountSetupNote">A autenticação real precisa de um Google Client ID antes de ir para produção.</p>
+              <div id="googleButtonMount" class="google-button-mount" aria-hidden="true"></div>
+              <p id="googleLoginStatus" class="account-note" data-i18n="googleLoginReady">Usa a janela segura da Google para iniciar sessão.</p>
             </div>
             <div id="signedInAccount" class="account-state" hidden>
               <div class="account-profile">
@@ -202,6 +203,7 @@
     </div>
 
     <script src="/porto-data.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="/app.js"></script>
   </body>
 </html>

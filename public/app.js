@@ -286,6 +286,8 @@ const signedOutAccount = document.querySelector("#signedOutAccount");
 const signedInAccount = document.querySelector("#signedInAccount");
 const googleLoginButton = document.querySelector("#googleLoginButton");
 const googleLogoutButton = document.querySelector("#googleLogoutButton");
+const googleButtonMount = document.querySelector("#googleButtonMount");
+const googleLoginStatus = document.querySelector("#googleLoginStatus");
 const accountFavoritesCount = document.querySelector("#accountFavoritesCount");
 const accountDefaultStation = document.querySelector("#accountDefaultStation");
 
@@ -295,13 +297,13 @@ let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
 let currentLanguage = "pt";
+const GOOGLE_CLIENT_ID = "824521911571-liuq87ovap600trfne8f7nc5pbdettrf.apps.googleusercontent.com";
 
 const translations = {
   pt: {
     accountEyebrow: "Conta",
     accountFavoritesLabel: "Favoritos na conta",
     accountMenu: "Conta",
-    accountSetupNote: "A autenticação real precisa de um Google Client ID antes de ir para produção.",
     accountText: "Entra com a tua conta Google para guardar favoritos e abrir automaticamente a tua estação habitual.",
     accountTitle: "Entrar no MetroLiveTime",
     aboutMenu: "Sobre",
@@ -336,6 +338,9 @@ const translations = {
     googleAccountName: "Conta Google",
     googleAccountStatus: "Sessão iniciada neste dispositivo",
     googleLoginButton: "Continuar com Google",
+    googleLoginLoading: "A carregar login Google...",
+    googleLoginReady: "Usa a janela segura da Google para iniciar sessão.",
+    googleLoginUnavailable: "Não foi possível carregar o login Google. Confirma as origens autorizadas no Google Cloud.",
     homeMenu: "Início",
     homeTitle: "Próximos metros",
     languageAria: "Mudar para inglês",
@@ -393,7 +398,6 @@ const translations = {
     accountEyebrow: "Account",
     accountFavoritesLabel: "Account favorites",
     accountMenu: "Account",
-    accountSetupNote: "Real authentication needs a Google Client ID before production.",
     accountText: "Sign in with your Google account to save favorites and automatically open your usual station.",
     accountTitle: "Sign in to MetroLiveTime",
     aboutMenu: "About",
@@ -428,6 +432,9 @@ const translations = {
     googleAccountName: "Google account",
     googleAccountStatus: "Signed in on this device",
     googleLoginButton: "Continue with Google",
+    googleLoginLoading: "Loading Google sign-in...",
+    googleLoginReady: "Use Google's secure window to sign in.",
+    googleLoginUnavailable: "Google sign-in could not be loaded. Check the authorized origins in Google Cloud.",
     homeMenu: "Home",
     homeTitle: "Next metros",
     languageAria: "Switch to Portuguese",
@@ -525,6 +532,9 @@ function applyTranslatedDom() {
   nearestButtonLabel = t("nearestButton");
   if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
   copyWidgetLink.textContent = t("copyWidgetLink");
+  if (!isGoogleAccountConnected() && googleLoginStatus) {
+    googleLoginStatus.textContent = window.google?.accounts?.id ? t("googleLoginReady") : t("googleLoginLoading");
+  }
 }
 
 function setLanguage(language, { persist = true } = {}) {
@@ -553,18 +563,48 @@ function isGoogleAccountConnected() {
   return window.localStorage.getItem("metro-google-account") === "connected";
 }
 
+function googleAccountProfile() {
+  try {
+    return JSON.parse(window.localStorage.getItem("metro-google-profile") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function parseJwtPayload(token) {
+  const payload = token.split(".")[1];
+  if (!payload) return {};
+
+  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const json = decodeURIComponent(atob(base64)
+    .split("")
+    .map((char) => `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`)
+    .join(""));
+  return JSON.parse(json);
+}
+
 function renderAccountState() {
   const connected = isGoogleAccountConnected();
+  const profile = googleAccountProfile();
   signedOutAccount.hidden = connected;
   signedInAccount.hidden = !connected;
 
+  signedInAccount.querySelector("strong").textContent = profile.name || t("googleAccountName");
+  signedInAccount.querySelector(".account-profile span:last-child").textContent = profile.email || t("googleAccountStatus");
   const accountFavorites = activeNetwork ? loadAccountFavoriteStations(activeNetwork.id) : [];
   accountFavoritesCount.textContent = String(accountFavorites.length);
   accountDefaultStation.textContent = defaultStationName() || t("defaultStationEmpty");
 }
 
-function connectGoogleAccount() {
+function completeGoogleSignIn(profile = {}) {
   window.localStorage.setItem("metro-google-account", "connected");
+  window.localStorage.setItem("metro-google-profile", JSON.stringify({
+    email: profile.email || "",
+    name: profile.name || "",
+    picture: profile.picture || "",
+    sub: profile.sub || "",
+  }));
+
   if (activeNetwork) {
     mergeLocalFavoritesIntoAccount(activeNetwork.id);
     favoriteStations = loadFavoriteStations();
@@ -575,14 +615,57 @@ function connectGoogleAccount() {
   renderAccountState();
 }
 
+function handleGoogleCredential(response) {
+  if (!response?.credential) return;
+  completeGoogleSignIn(parseJwtPayload(response.credential));
+}
+
+function connectGoogleAccount() {
+  if (!window.google?.accounts?.id) {
+    googleLoginStatus.textContent = t("googleLoginUnavailable");
+    return;
+  }
+
+  googleLoginStatus.textContent = t("googleLoginLoading");
+  window.google.accounts.id.prompt((notification) => {
+    if (notification.isNotDisplayed?.() || notification.isSkippedMoment?.()) {
+      googleLoginStatus.textContent = t("googleLoginReady");
+    }
+  });
+}
+
 function disconnectGoogleAccount() {
   window.localStorage.removeItem("metro-google-account");
+  window.localStorage.removeItem("metro-google-profile");
+  window.google?.accounts?.id?.disableAutoSelect();
   if (activeNetwork) {
     favoriteStations = loadFavoriteStations();
     renderFavorites();
     defaultStationButton.disabled = true;
   }
   renderAccountState();
+}
+
+function initializeGoogleSignIn() {
+  if (!window.google?.accounts?.id) {
+    googleLoginStatus.textContent = t("googleLoginUnavailable");
+    return;
+  }
+
+  window.google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: handleGoogleCredential,
+    cancel_on_tap_outside: true,
+  });
+  window.google.accounts.id.renderButton(googleButtonMount, {
+    locale: currentLanguage === "en" ? "en" : "pt-PT",
+    shape: "rectangular",
+    size: "large",
+    text: "continue_with",
+    theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
+    width: 260,
+  });
+  googleLoginStatus.textContent = t("googleLoginReady");
 }
 
 function resetSelectionText() {
@@ -1510,6 +1593,7 @@ networkSwitch.addEventListener("click", showNetworkChoice);
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 renderAccountState();
+window.addEventListener("load", initializeGoogleSignIn);
 window.setInterval(loadLineStatus, 60000);
 
 if ("serviceWorker" in navigator) {
