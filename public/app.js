@@ -296,7 +296,7 @@ let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
 let currentLanguage = "pt";
-const GOOGLE_CLIENT_ID = "824521911571-liuq87ovap600trfne8f7nc5pbdettrf.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "824521911571-liuq87ovap600trfne8f7nc5pbdetrtf.apps.googleusercontent.com";
 
 const translations = {
   pt: {
