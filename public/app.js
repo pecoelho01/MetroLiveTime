@@ -284,7 +284,6 @@ const copyWidgetLink = document.querySelector("#copyWidgetLink");
 const widgetDialogClose = document.querySelector("#widgetDialogClose");
 const signedOutAccount = document.querySelector("#signedOutAccount");
 const signedInAccount = document.querySelector("#signedInAccount");
-const googleLoginButton = document.querySelector("#googleLoginButton");
 const googleLogoutButton = document.querySelector("#googleLogoutButton");
 const googleButtonMount = document.querySelector("#googleButtonMount");
 const googleLoginStatus = document.querySelector("#googleLoginStatus");
@@ -337,7 +336,6 @@ const translations = {
     following: "Seguinte",
     googleAccountName: "Conta Google",
     googleAccountStatus: "Sessão iniciada neste dispositivo",
-    googleLoginButton: "Continuar com Google",
     googleLoginLoading: "A carregar login Google...",
     googleLoginReady: "Usa a janela segura da Google para iniciar sessão.",
     googleLoginUnavailable: "Não foi possível carregar o login Google. Confirma as origens autorizadas no Google Cloud.",
@@ -431,7 +429,6 @@ const translations = {
     following: "Following",
     googleAccountName: "Google account",
     googleAccountStatus: "Signed in on this device",
-    googleLoginButton: "Continue with Google",
     googleLoginLoading: "Loading Google sign-in...",
     googleLoginReady: "Use Google's secure window to sign in.",
     googleLoginUnavailable: "Google sign-in could not be loaded. Check the authorized origins in Google Cloud.",
@@ -618,20 +615,6 @@ function completeGoogleSignIn(profile = {}) {
 function handleGoogleCredential(response) {
   if (!response?.credential) return;
   completeGoogleSignIn(parseJwtPayload(response.credential));
-}
-
-function connectGoogleAccount() {
-  if (!window.google?.accounts?.id) {
-    googleLoginStatus.textContent = t("googleLoginUnavailable");
-    return;
-  }
-
-  googleLoginStatus.textContent = t("googleLoginLoading");
-  window.google.accounts.id.prompt((notification) => {
-    if (notification.isNotDisplayed?.() || notification.isSkippedMoment?.()) {
-      googleLoginStatus.textContent = t("googleLoginReady");
-    }
-  });
 }
 
 function disconnectGoogleAccount() {
@@ -1583,7 +1566,6 @@ favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");
   if (button) selectStation(button.dataset.station);
 });
-googleLoginButton.addEventListener("click", connectGoogleAccount);
 googleLogoutButton.addEventListener("click", disconnectGoogleAccount);
 networkOptions.forEach((button) => {
   button.addEventListener("click", () => selectNetwork(button.dataset.network));

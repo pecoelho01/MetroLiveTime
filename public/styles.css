@@ -898,27 +898,6 @@ h2 {
   margin: 0;
 }
 
-.google-login {
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 13px;
-  font-weight: 800;
-  gap: 10px;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 15px;
-  text-transform: uppercase;
-  width: fit-content;
-}
-
-.google-login:hover {
-  border-color: var(--active);
-}
-
 .google-button-mount {
   min-height: 40px;
 }
@@ -927,7 +906,6 @@ h2 {
   display: none;
 }
 
-.google-mark,
 .account-avatar {
   align-items: center;
   background: #ffffff;
@@ -1230,10 +1208,6 @@ h2 {
 
   .menu-item:nth-child(4) {
     border-top: 1px solid var(--line);
-  }
-
-  .google-login {
-    width: 100%;
   }
 
   .train-row {
