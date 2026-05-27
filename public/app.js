@@ -282,13 +282,6 @@ const widgetUrl = document.querySelector("#widgetUrl");
 const openWidgetLink = document.querySelector("#openWidgetLink");
 const copyWidgetLink = document.querySelector("#copyWidgetLink");
 const widgetDialogClose = document.querySelector("#widgetDialogClose");
-const signedOutAccount = document.querySelector("#signedOutAccount");
-const signedInAccount = document.querySelector("#signedInAccount");
-const googleLogoutButton = document.querySelector("#googleLogoutButton");
-const googleButtonMount = document.querySelector("#googleButtonMount");
-const googleLoginStatus = document.querySelector("#googleLoginStatus");
-const accountFavoritesCount = document.querySelector("#accountFavoritesCount");
-const accountDefaultStation = document.querySelector("#accountDefaultStation");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -296,23 +289,9 @@ let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
 let currentLanguage = "pt";
-let googleAccessToken = "";
-let googleTokenClient = null;
-let googlePrefsFileId = "";
-let googleSyncStatus = "";
-let googleSyncQueue = Promise.resolve();
-const GOOGLE_CLIENT_ID = "824521911571-liuq87ovap600trfne8f7nc5pbdetrtf.apps.googleusercontent.com";
-const GOOGLE_DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-const GOOGLE_PREFS_FILE_NAME = "metrolivetime-preferences.json";
-const GOOGLE_PREFS_FILE_MIME = "application/json";
 
 const translations = {
   pt: {
-    accountEyebrow: "Conta",
-    accountFavoritesLabel: "Favoritos na conta",
-    accountMenu: "Conta",
-    accountText: "Entra com a tua conta Google para guardar favoritos e abrir automaticamente a tua estação habitual.",
-    accountTitle: "Entrar no MetroLiveTime",
     aboutMenu: "Sobre",
     aboutText1: "Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.",
     aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
@@ -342,14 +321,6 @@ const translations = {
     feedbackText: "Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.",
     feedbackTitle: "Feedback",
     following: "Seguinte",
-    googleAccountName: "Conta Google",
-    googleAccountStatus: "Sessão iniciada neste dispositivo",
-    googleLoginLoading: "A carregar login Google...",
-    googleLoginReady: "Usa a janela segura da Google para iniciar sessão.",
-    googleLoginUnavailable: "Não foi possível carregar o login Google. Confirma as origens autorizadas no Google Cloud.",
-    googleSyncActive: "Preferências sincronizadas com Google Drive",
-    googleSyncLoading: "A sincronizar preferências...",
-    googleSyncUnavailable: "Sessão iniciada. Sincronização Google indisponível neste momento.",
     homeMenu: "Início",
     homeTitle: "Próximos metros",
     languageAria: "Mudar para inglês",
@@ -404,11 +375,6 @@ const translations = {
     widgetDialogTitle: "Adicionar ao ecrã inicial",
   },
   en: {
-    accountEyebrow: "Account",
-    accountFavoritesLabel: "Account favorites",
-    accountMenu: "Account",
-    accountText: "Sign in with your Google account to save favorites and automatically open your usual station.",
-    accountTitle: "Sign in to MetroLiveTime",
     aboutMenu: "About",
     aboutText1: "This site was created to quickly check the next metro arrivals in Lisbon and Porto, with a simple interface focused on what matters.",
     aboutText2: "Independent project using data made available by operator APIs and open sources.",
@@ -438,14 +404,6 @@ const translations = {
     feedbackText: "Found a problem or have a suggestion? Send me a message to help improve the site.",
     feedbackTitle: "Feedback",
     following: "Following",
-    googleAccountName: "Google account",
-    googleAccountStatus: "Signed in on this device",
-    googleLoginLoading: "Loading Google sign-in...",
-    googleLoginReady: "Use Google's secure window to sign in.",
-    googleLoginUnavailable: "Google sign-in could not be loaded. Check the authorized origins in Google Cloud.",
-    googleSyncActive: "Preferences synced with Google Drive",
-    googleSyncLoading: "Syncing preferences...",
-    googleSyncUnavailable: "Signed in. Google sync is unavailable right now.",
     homeMenu: "Home",
     homeTitle: "Next metros",
     languageAria: "Switch to Portuguese",
@@ -543,9 +501,6 @@ function applyTranslatedDom() {
   nearestButtonLabel = t("nearestButton");
   if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
   copyWidgetLink.textContent = t("copyWidgetLink");
-  if (!isGoogleAccountConnected() && googleLoginStatus) {
-    googleLoginStatus.textContent = window.google?.accounts?.id ? t("googleLoginReady") : t("googleLoginLoading");
-  }
 }
 
 function setLanguage(language, { persist = true } = {}) {
@@ -557,7 +512,6 @@ function setLanguage(language, { persist = true } = {}) {
   if (activeNetwork) {
     renderStationOptions();
     renderFavorites();
-    renderAccountState();
     loadLineStatus();
   }
 
@@ -570,350 +524,9 @@ function setLanguage(language, { persist = true } = {}) {
   }
 }
 
-function isGoogleAccountConnected() {
-  return window.localStorage.getItem("metro-google-account") === "connected";
-}
-
-function googleAccountProfile() {
-  try {
-    return JSON.parse(window.localStorage.getItem("metro-google-profile") || "{}");
-  } catch {
-    return {};
-  }
-}
-
-function setGoogleSyncStatus(statusKey) {
-  googleSyncStatus = statusKey;
-  renderAccountState();
-}
-
 function validStationCode(networkId, code) {
   const config = networkConfigs[networkId] || networkConfigs.lisbon;
   return Boolean(code && config.stations.some((station) => station.code === code));
-}
-
-function validFavoriteCodes(networkId, codes) {
-  const config = networkConfigs[networkId] || networkConfigs.lisbon;
-  if (!Array.isArray(codes)) return [];
-  return [...new Set(codes)].filter((code) => config.stations.some((station) => station.code === code));
-}
-
-function readLocalNetworkPreferences(networkId) {
-  const favorites = loadFavoriteCodes(accountFavoriteStorageKey(networkId), networkConfigs[networkId].stations);
-  const defaultStation = window.localStorage.getItem(defaultStationStorageKey(networkId)) || "";
-
-  return {
-    favorites: validFavoriteCodes(networkId, favorites),
-    defaultStation: validStationCode(networkId, defaultStation) ? defaultStation : "",
-  };
-}
-
-function readLocalPreferences() {
-  return Object.fromEntries(
-    Object.keys(networkConfigs).map((networkId) => [networkId, readLocalNetworkPreferences(networkId)]),
-  );
-}
-
-function normalizeRemotePreferences(remote = {}) {
-  const remoteNetworks = remote.networks && typeof remote.networks === "object" ? remote.networks : {};
-
-  return Object.fromEntries(
-    Object.keys(networkConfigs).map((networkId) => {
-      const networkPrefs = remoteNetworks[networkId] || {};
-      return [networkId, {
-        favorites: validFavoriteCodes(networkId, networkPrefs.favorites),
-        defaultStation: validStationCode(networkId, networkPrefs.defaultStation) ? networkPrefs.defaultStation : "",
-      }];
-    }),
-  );
-}
-
-function hasRemotePreferencesFile(remote) {
-  return Boolean(remote?.networks && typeof remote.networks === "object");
-}
-
-function cachePreferences(preferences) {
-  Object.entries(preferences).forEach(([networkId, networkPrefs]) => {
-    window.localStorage.setItem(
-      accountFavoriteStorageKey(networkId),
-      JSON.stringify(validFavoriteCodes(networkId, networkPrefs.favorites)),
-    );
-
-    if (validStationCode(networkId, networkPrefs.defaultStation)) {
-      window.localStorage.setItem(defaultStationStorageKey(networkId), networkPrefs.defaultStation);
-    } else {
-      window.localStorage.removeItem(defaultStationStorageKey(networkId));
-    }
-  });
-
-  if (activeNetwork) {
-    favoriteStations = loadFavoriteStations();
-    renderFavorites();
-    renderAccountState();
-  }
-}
-
-function preferencesPayload(preferences = readLocalPreferences()) {
-  return {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    networks: preferences,
-  };
-}
-
-function requestGoogleDriveToken(prompt = "") {
-  return new Promise((resolve, reject) => {
-    if (!window.google?.accounts?.oauth2) {
-      reject(new Error("google_oauth_unavailable"));
-      return;
-    }
-
-    if (!googleTokenClient) {
-      googleTokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
-        scope: GOOGLE_DRIVE_APPDATA_SCOPE,
-        callback: (response) => {
-          if (response?.access_token) {
-            googleAccessToken = response.access_token;
-            resolve(googleAccessToken);
-          } else {
-            reject(new Error(response?.error || "google_token_unavailable"));
-          }
-        },
-      });
-    } else {
-      googleTokenClient.callback = (response) => {
-        if (response?.access_token) {
-          googleAccessToken = response.access_token;
-          resolve(googleAccessToken);
-        } else {
-          reject(new Error(response?.error || "google_token_unavailable"));
-        }
-      };
-    }
-
-    googleTokenClient.requestAccessToken({ prompt });
-  });
-}
-
-async function googleDriveFetch(url, options = {}) {
-  if (!googleAccessToken) await requestGoogleDriveToken();
-
-  let response = await fetch(url, {
-    ...options,
-    headers: {
-      ...(options.headers || {}),
-      Authorization: `Bearer ${googleAccessToken}`,
-    },
-  });
-
-  if (response.status === 401) {
-    googleAccessToken = "";
-    await requestGoogleDriveToken();
-    response = await fetch(url, {
-      ...options,
-      headers: {
-        ...(options.headers || {}),
-        Authorization: `Bearer ${googleAccessToken}`,
-      },
-    });
-  }
-
-  if (!response.ok) throw new Error(`google_drive_${response.status}`);
-  return response;
-}
-
-async function findGooglePreferencesFile() {
-  if (googlePrefsFileId) return googlePrefsFileId;
-
-  const query = encodeURIComponent(`name='${GOOGLE_PREFS_FILE_NAME}' and 'appDataFolder' in parents and trashed=false`);
-  const response = await googleDriveFetch(
-    `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=1`,
-  );
-  const data = await response.json();
-  googlePrefsFileId = data.files?.[0]?.id || "";
-  return googlePrefsFileId;
-}
-
-async function readGooglePreferences() {
-  const fileId = await findGooglePreferencesFile();
-  if (!fileId) return {};
-
-  const response = await googleDriveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
-  try {
-    return await response.json();
-  } catch {
-    return {};
-  }
-}
-
-async function writeGooglePreferences(preferences) {
-  const fileId = await findGooglePreferencesFile();
-  const body = JSON.stringify(preferencesPayload(preferences));
-
-  if (fileId) {
-    await googleDriveFetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
-      method: "PATCH",
-      headers: { "Content-Type": GOOGLE_PREFS_FILE_MIME },
-      body,
-    });
-    return;
-  }
-
-  const boundary = `metro_live_time_${Date.now()}`;
-  const multipartBody = [
-    `--${boundary}`,
-    `Content-Type: application/json; charset=UTF-8`,
-    "",
-    JSON.stringify({
-      name: GOOGLE_PREFS_FILE_NAME,
-      parents: ["appDataFolder"],
-      mimeType: GOOGLE_PREFS_FILE_MIME,
-    }),
-    `--${boundary}`,
-    `Content-Type: ${GOOGLE_PREFS_FILE_MIME}`,
-    "",
-    body,
-    `--${boundary}--`,
-    "",
-  ].join("\r\n");
-
-  const response = await googleDriveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-    method: "POST",
-    headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
-    body: multipartBody,
-  });
-  const created = await response.json();
-  googlePrefsFileId = created.id || "";
-}
-
-async function syncPreferencesFromGoogle() {
-  if (!isGoogleAccountConnected()) return;
-
-  setGoogleSyncStatus("googleSyncLoading");
-  try {
-    await requestGoogleDriveToken();
-    const remotePayload = await readGooglePreferences();
-    const syncedPreferences = hasRemotePreferencesFile(remotePayload)
-      ? normalizeRemotePreferences(remotePayload)
-      : readLocalPreferences();
-    cachePreferences(syncedPreferences);
-    await writeGooglePreferences(syncedPreferences);
-    setGoogleSyncStatus("googleSyncActive");
-    selectDefaultStation();
-  } catch {
-    setGoogleSyncStatus("googleSyncUnavailable");
-  }
-}
-
-function queueGooglePreferencesSave() {
-  if (!isGoogleAccountConnected()) return;
-
-  googleSyncQueue = googleSyncQueue
-    .catch(() => {})
-    .then(async () => {
-      try {
-        await requestGoogleDriveToken();
-        await writeGooglePreferences(readLocalPreferences());
-        setGoogleSyncStatus("googleSyncActive");
-      } catch {
-        setGoogleSyncStatus("googleSyncUnavailable");
-      }
-    });
-}
-
-function parseJwtPayload(token) {
-  const payload = token.split(".")[1];
-  if (!payload) return {};
-
-  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-  const json = decodeURIComponent(atob(base64)
-    .split("")
-    .map((char) => `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`)
-    .join(""));
-  return JSON.parse(json);
-}
-
-function renderAccountState() {
-  const connected = isGoogleAccountConnected();
-  const profile = googleAccountProfile();
-  signedOutAccount.hidden = connected;
-  signedInAccount.hidden = !connected;
-
-  signedInAccount.querySelector("strong").textContent = profile.name || t("googleAccountName");
-  signedInAccount.querySelector(".account-profile span:last-child").textContent = googleSyncStatus
-    ? t(googleSyncStatus)
-    : profile.email || t("googleAccountStatus");
-  const accountFavorites = activeNetwork ? loadAccountFavoriteStations(activeNetwork.id) : [];
-  accountFavoritesCount.textContent = String(accountFavorites.length);
-  accountDefaultStation.textContent = defaultStationName() || t("defaultStationEmpty");
-}
-
-async function completeGoogleSignIn(profile = {}) {
-  window.localStorage.setItem("metro-google-account", "connected");
-  window.localStorage.setItem("metro-google-profile", JSON.stringify({
-    email: profile.email || "",
-    name: profile.name || "",
-    picture: profile.picture || "",
-    sub: profile.sub || "",
-  }));
-
-  if (activeNetwork) {
-    favoriteStations = loadFavoriteStations();
-    renderFavorites();
-    defaultStationButton.disabled = !selectedStation;
-    selectDefaultStation();
-  }
-  renderAccountState();
-  await syncPreferencesFromGoogle();
-}
-
-function handleGoogleCredential(response) {
-  if (!response?.credential) return;
-  completeGoogleSignIn(parseJwtPayload(response.credential));
-}
-
-function disconnectGoogleAccount() {
-  window.localStorage.removeItem("metro-google-account");
-  window.localStorage.removeItem("metro-google-profile");
-  const tokenToRevoke = googleAccessToken;
-  googleAccessToken = "";
-  googlePrefsFileId = "";
-  googleSyncStatus = "";
-  window.google?.accounts?.id?.disableAutoSelect();
-  if (tokenToRevoke) window.google?.accounts?.oauth2?.revoke?.(tokenToRevoke, () => {});
-  if (activeNetwork) {
-    favoriteStations = loadFavoriteStations();
-    renderFavorites();
-    defaultStationButton.disabled = true;
-  }
-  renderAccountState();
-}
-
-function initializeGoogleSignIn() {
-  if (!window.google?.accounts?.id) {
-    googleLoginStatus.textContent = t("googleLoginUnavailable");
-    return;
-  }
-
-  window.google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: handleGoogleCredential,
-    cancel_on_tap_outside: true,
-  });
-  window.google.accounts.id.renderButton(googleButtonMount, {
-    locale: currentLanguage === "en" ? "en" : "pt-PT",
-    shape: "rectangular",
-    size: "large",
-    text: "continue_with",
-    theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
-    width: 260,
-  });
-  googleLoginStatus.textContent = t("googleLoginReady");
-
-  if (isGoogleAccountConnected()) {
-    syncPreferencesFromGoogle();
-  }
 }
 
 function resetSelectionText() {
@@ -926,21 +539,15 @@ function resetSelectionText() {
 }
 
 function favoriteStorageKey() {
-  return isGoogleAccountConnected()
-    ? accountFavoriteStorageKey(activeNetwork?.id || "lisbon")
-    : localFavoriteStorageKey(activeNetwork?.id || "lisbon");
+  return localFavoriteStorageKey(activeNetwork?.id || "lisbon");
 }
 
 function localFavoriteStorageKey(networkId) {
   return `metro-favorite-stations-${networkId}`;
 }
 
-function accountFavoriteStorageKey(networkId) {
-  return `metro-account-favorite-stations-${networkId}`;
-}
-
 function defaultStationStorageKey(networkId = activeNetwork?.id || "lisbon") {
-  return `metro-account-default-station-${networkId}`;
+  return `metro-default-station-${networkId}`;
 }
 
 function loadFavoriteCodes(key, availableStations = stations) {
@@ -953,11 +560,6 @@ function loadFavoriteCodes(key, availableStations = stations) {
   }
 }
 
-function loadAccountFavoriteStations(networkId) {
-  const config = networkConfigs[networkId] || networkConfigs.lisbon;
-  return loadFavoriteCodes(accountFavoriteStorageKey(networkId), config.stations);
-}
-
 function defaultStationName() {
   if (!activeNetwork) return "";
   const code = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
@@ -965,7 +567,7 @@ function defaultStationName() {
 }
 
 function selectDefaultStation() {
-  if (!isGoogleAccountConnected() || !activeNetwork) return;
+  if (!activeNetwork) return;
 
   const defaultStationCode = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
   if (defaultStationCode && stations.some((station) => station.code === defaultStationCode)) {
@@ -974,12 +576,10 @@ function selectDefaultStation() {
 }
 
 function saveDefaultStation() {
-  if (!selectedStation || !activeNetwork || !isGoogleAccountConnected()) return;
+  if (!selectedStation || !activeNetwork) return;
 
   window.localStorage.setItem(defaultStationStorageKey(activeNetwork.id), selectedStation.code);
   setNotice(t("defaultStationSaved", { name: selectedStation.name }));
-  renderAccountState();
-  queueGooglePreferencesSave();
 }
 
 function applyNetworkConfig(networkId) {
@@ -1019,7 +619,6 @@ function applyNetworkConfig(networkId) {
   lastUpdated.textContent = t("chooseStation");
   renderStationOptions();
   renderFavorites();
-  renderAccountState();
   loadLineStatus();
 }
 
@@ -1042,8 +641,6 @@ function loadFavoriteStations() {
 
 function saveFavoriteStations() {
   window.localStorage.setItem(favoriteStorageKey(), JSON.stringify(favoriteStations));
-  renderAccountState();
-  queueGooglePreferencesSave();
 }
 
 function renderFavorites() {
@@ -1730,7 +1327,6 @@ function clearSelectedStation() {
   openMapsLink.href = "#";
   setNotice("");
   renderFavorites();
-  renderAccountState();
   syncDot.classList.remove("ok", "estimated");
   resetSelectionText();
 
@@ -1746,7 +1342,7 @@ function selectStation(code) {
   stationSelect.value = selectedStation.code;
   renderFavorites();
   createWidgetButton.disabled = false;
-  defaultStationButton.disabled = !isGoogleAccountConnected();
+  defaultStationButton.disabled = false;
   updateLocation(selectedStation);
   loadStation();
 
@@ -1825,7 +1421,6 @@ favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");
   if (button) selectStation(button.dataset.station);
 });
-googleLogoutButton.addEventListener("click", disconnectGoogleAccount);
 networkOptions.forEach((button) => {
   button.addEventListener("click", () => selectNetwork(button.dataset.network));
 });
@@ -1833,8 +1428,6 @@ networkSwitch.addEventListener("click", showNetworkChoice);
 
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
-renderAccountState();
-window.addEventListener("load", initializeGoogleSignIn);
 window.setInterval(loadLineStatus, 60000);
 
 if ("serviceWorker" in navigator) {

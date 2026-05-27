@@ -1,4 +1,4 @@
-const CACHE_NAME = "metro-live-time-v7";
+const CACHE_NAME = "metro-live-time-v8";
 const APP_SHELL = [
   "/",
   "/index.html",

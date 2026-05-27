@@ -36,7 +36,6 @@
       <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
         <button class="menu-item active" type="button" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</button>
         <button class="menu-item" type="button" data-view="linesView" data-i18n="linesMenu">Linhas</button>
-        <button class="menu-item" type="button" data-view="accountView" data-i18n="accountMenu">Conta</button>
         <button class="menu-item" type="button" data-view="aboutView" data-i18n="aboutMenu">Sobre</button>
       </nav>
 
@@ -115,42 +114,6 @@
         </section>
       </section>
 
-      <section id="accountView" class="view">
-        <section class="results visible">
-          <div class="section-heading">
-            <p class="eyebrow" data-i18n="accountEyebrow">Conta</p>
-            <h2 data-i18n="accountTitle">Entrar no MetroLiveTime</h2>
-          </div>
-          <div class="account-panel">
-            <div id="signedOutAccount" class="account-state">
-              <p data-i18n="accountText">Entra com a tua conta Google para manter as tuas preferências disponíveis quando a sincronização estiver ativa.</p>
-              <div id="googleButtonMount" class="google-button-mount"></div>
-              <p id="googleLoginStatus" class="account-note" data-i18n="googleLoginReady">Usa a janela segura da Google para iniciar sessão.</p>
-            </div>
-            <div id="signedInAccount" class="account-state" hidden>
-              <div class="account-profile">
-                <span class="account-avatar" aria-hidden="true">G</span>
-                <div>
-                  <strong data-i18n="googleAccountName">Conta Google</strong>
-                  <span data-i18n="googleAccountStatus">Sessão iniciada neste dispositivo</span>
-                </div>
-              </div>
-              <div class="account-summary">
-                <div>
-                  <span data-i18n="accountFavoritesLabel">Favoritos na conta</span>
-                  <strong id="accountFavoritesCount">0</strong>
-                </div>
-                <div>
-                  <span data-i18n="defaultStationLabel">Estação habitual</span>
-                  <strong id="accountDefaultStation" data-i18n="defaultStationEmpty">Ainda não definida</strong>
-                </div>
-              </div>
-              <button id="googleLogoutButton" class="secondary-action" type="button" data-i18n="logoutButton">Terminar sessão</button>
-            </div>
-          </div>
-        </section>
-      </section>
-
       <section id="aboutView" class="view">
         <section class="results visible">
           <div class="section-heading">
@@ -199,7 +162,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="/app.js"></script>
+    <script src="/app.js?v=8"></script>
   </body>
 </html>
