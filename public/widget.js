@@ -195,6 +195,7 @@ function expandTrainItem(item) {
     return apiPredictions
       .map((value) => ({
         destination: String(destination),
+        destinationCode: String(destinationCode || ""),
         line: String(line),
         seconds: parseArrivalSeconds(value),
         time: formatApiTimestamp(getField(item, ["hora"])),
@@ -208,6 +209,7 @@ function expandTrainItem(item) {
 
   return [{
     destination: String(destination),
+    destinationCode: String(destinationCode || ""),
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
@@ -220,15 +222,31 @@ function minutesSinceServiceDay(date) {
   return minutes < 3 * 60 ? minutes + 24 * 60 : minutes;
 }
 
+function isReachableDirection(line, originStationCode, destinationCode) {
+  const route = portoData.lineRoutes?.[line] || [];
+  const stationIndex = route.indexOf(originStationCode);
+  const destinationIndex = route.indexOf(destinationCode);
+
+  if (!line || !originStationCode || !destinationCode) return true;
+  if (!route.length || stationIndex < 0 || destinationIndex < 0) return true;
+  if (stationIndex === destinationIndex) return false;
+
+  const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
+
+  if (destinationIndex > originIndex && stationIndex > destinationIndex) return false;
+  if (destinationIndex < originIndex && stationIndex < destinationIndex) return false;
+
+  return true;
+}
+
 function estimatePortoArrivals(line, destinationCode, now = new Date()) {
   const route = portoData.lineRoutes?.[line] || [];
   const stationIndex = route.indexOf(stationCode);
   const destinationIndex = route.indexOf(destinationCode);
   const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
 
-  if (stationIndex < 0 || destinationIndex < 0 || stationIndex === destinationIndex) return [];
-  if (destinationIndex > originIndex && stationIndex > destinationIndex) return [];
-  if (destinationIndex < originIndex && stationIndex < destinationIndex) return [];
+  if (!isReachableDirection(line, stationCode, destinationCode)) return [];
+  if (stationIndex < 0 || destinationIndex < 0) return [];
 
   const headwaySeconds = (portoData.lineHeadwayMinutes?.[line] || 9) * 60;
   const offsetSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
@@ -256,7 +274,7 @@ function portoEstimates() {
 
   return station.lines.flatMap((line) => {
     return (portoData.lineTerminals?.[line] || [])
-      .filter((destinationCode) => destinationCode !== stationCode)
+      .filter((destinationCode) => isReachableDirection(line, stationCode, destinationCode))
       .flatMap((destinationCode) => estimatePortoArrivals(line, destinationCode));
   });
 }
@@ -264,7 +282,9 @@ function portoEstimates() {
 function groupTrains(items) {
   const groups = new Map();
 
-  items.forEach((train) => {
+  items
+    .filter((train) => isReachableDirection(train.line, stationCode, train.destinationCode))
+    .forEach((train) => {
     const key = `${train.line} ${train.destination}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(train);

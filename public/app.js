@@ -901,6 +901,7 @@ function expandTrainItem(item) {
     return apiPredictions
       .map(([key, value]) => ({
         destination: String(destination),
+        destinationCode: String(destinationCode || ""),
         line: String(line),
         seconds: parseArrivalSeconds(value),
         minutes: null,
@@ -917,6 +918,7 @@ function expandTrainItem(item) {
   if (predictionEntries.length > 1) {
     return predictionEntries.map(([key, value]) => ({
       destination: String(destination),
+      destinationCode: String(destinationCode || ""),
       line: String(line),
       minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
       time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
@@ -930,6 +932,7 @@ function expandTrainItem(item) {
 
   return [{
     destination: String(destination),
+    destinationCode: String(destinationCode || ""),
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
@@ -943,15 +946,31 @@ function minutesSinceServiceDay(date) {
   return minutes < 3 * 60 ? minutes + 24 * 60 : minutes;
 }
 
+function isReachableDirection(line, stationCode, destinationCode) {
+  const route = lineRoutes[line] || [];
+  const stationIndex = route.indexOf(stationCode);
+  const destinationIndex = route.indexOf(destinationCode);
+
+  if (!line || !stationCode || !destinationCode) return true;
+  if (!route.length || stationIndex < 0 || destinationIndex < 0) return true;
+  if (stationIndex === destinationIndex) return false;
+
+  const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
+
+  if (destinationIndex > originIndex && stationIndex > destinationIndex) return false;
+  if (destinationIndex < originIndex && stationIndex < destinationIndex) return false;
+
+  return true;
+}
+
 function estimateArrivals(line, stationCode, destinationCode, now = new Date()) {
   const route = lineRoutes[line] || [];
   const stationIndex = route.indexOf(stationCode);
   const destinationIndex = route.indexOf(destinationCode);
   const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
 
-  if (stationIndex < 0 || destinationIndex < 0 || stationIndex === destinationIndex) return [];
-  if (destinationIndex > originIndex && stationIndex > destinationIndex) return [];
-  if (destinationIndex < originIndex && stationIndex < destinationIndex) return [];
+  if (!isReachableDirection(line, stationCode, destinationCode)) return [];
+  if (stationIndex < 0 || destinationIndex < 0) return [];
 
   const headwaySeconds = (lineHeadwayMinutes[line] || 9) * 60;
   const offsetSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
@@ -985,7 +1004,7 @@ function estimatedTrainsForMissingGroups(groups) {
 
   return selectedStation.lines.flatMap((line) => {
     return (lineTerminals[line] || [])
-      .filter((destinationCode) => destinationCode !== selectedStation.code)
+      .filter((destinationCode) => isReachableDirection(line, selectedStation.code, destinationCode))
       .flatMap((destinationCode) => {
         const destination = destinationLabel(destinationCode);
         if (existingKeys.has(`${line} ${normalizeText(destination)}`)) return [];
@@ -997,7 +1016,9 @@ function estimatedTrainsForMissingGroups(groups) {
 function groupByDestination(items, { includeEstimates = true } = {}) {
   const groups = new Map();
 
-  const liveTrains = items.flatMap(expandTrainItem);
+  const liveTrains = items
+    .flatMap(expandTrainItem)
+    .filter((train) => isReachableDirection(train.line, selectedStation?.code, train.destinationCode));
   liveTrains.forEach((train) => {
     const key = `${train.line} ${train.destination}`;
     if (!groups.has(key)) groups.set(key, []);
