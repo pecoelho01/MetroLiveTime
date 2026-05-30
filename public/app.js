@@ -863,6 +863,18 @@ function destinationLabel(value) {
   return destinationNames[key] || stationNamesByCode[key] || (key ? `${t("destination")} ${key}` : t("destination"));
 }
 
+function resolveDestinationCode(value) {
+  const key = String(value || "").trim();
+  if (!key) return "";
+  if (stationNamesByCode[key]) return key;
+
+  const label = destinationLabel(key);
+  const normalizedValues = [key, label].map(normalizeText);
+  const station = stations.find((item) => normalizedValues.includes(normalizeText(item.name)));
+
+  return station?.code || key;
+}
+
 function normalizeLine(value) {
   const text = normalizeText(String(value || ""));
 
@@ -887,10 +899,11 @@ function lineFromDestination(value, station, apiLine) {
 }
 
 function expandTrainItem(item) {
-  const destinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
-  const destination = destinationLabel(destinationCode);
+  const rawDestinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
+  const destinationCode = resolveDestinationCode(rawDestinationCode);
+  const destination = destinationLabel(rawDestinationCode);
   const apiLine = getField(item, ["linha", "line"]);
-  const line = lineFromDestination(destinationCode, selectedStation, apiLine);
+  const line = lineFromDestination(rawDestinationCode, selectedStation, apiLine);
   const apiPredictions = [
     ["tempoChegada1", getField(item, ["tempochegada1"])],
     ["tempoChegada2", getField(item, ["tempochegada2"])],
@@ -901,7 +914,7 @@ function expandTrainItem(item) {
     return apiPredictions
       .map(([key, value]) => ({
         destination: String(destination),
-        destinationCode: String(destinationCode || ""),
+        destinationCode: String(destinationCode),
         line: String(line),
         seconds: parseArrivalSeconds(value),
         minutes: null,
@@ -918,7 +931,7 @@ function expandTrainItem(item) {
   if (predictionEntries.length > 1) {
     return predictionEntries.map(([key, value]) => ({
       destination: String(destination),
-      destinationCode: String(destinationCode || ""),
+      destinationCode: String(destinationCode),
       line: String(line),
       minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
       time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
@@ -932,7 +945,7 @@ function expandTrainItem(item) {
 
   return [{
     destination: String(destination),
-    destinationCode: String(destinationCode || ""),
+    destinationCode: String(destinationCode),
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,

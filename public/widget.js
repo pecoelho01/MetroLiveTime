@@ -160,6 +160,18 @@ function destinationLabel(value) {
   return destinationNames[key] || portoName || (key ? `Destino ${key}` : "Destino");
 }
 
+function resolveDestinationCode(value) {
+  const key = String(value || "").trim();
+  if (!key) return "";
+  if (portoData.stations?.some((station) => station.code === key)) return key;
+
+  const label = destinationLabel(key);
+  const normalizedValues = [key, label].map(normalizeText);
+  const station = portoData.stations?.find((item) => normalizedValues.includes(normalizeText(item.name)));
+
+  return station?.code || key;
+}
+
 function normalizeLine(value) {
   const text = normalizeText(String(value || ""));
 
@@ -182,9 +194,10 @@ function lineFromDestination(value, apiLine) {
 }
 
 function expandTrainItem(item) {
-  const destinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
-  const destination = destinationLabel(destinationCode);
-  const line = lineFromDestination(destinationCode, getField(item, ["linha", "line"]));
+  const rawDestinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
+  const destinationCode = resolveDestinationCode(rawDestinationCode);
+  const destination = destinationLabel(rawDestinationCode);
+  const line = lineFromDestination(rawDestinationCode, getField(item, ["linha", "line"]));
   const apiPredictions = [
     getField(item, ["tempochegada1"]),
     getField(item, ["tempochegada2"]),
@@ -195,7 +208,7 @@ function expandTrainItem(item) {
     return apiPredictions
       .map((value) => ({
         destination: String(destination),
-        destinationCode: String(destinationCode || ""),
+        destinationCode: String(destinationCode),
         line: String(line),
         seconds: parseArrivalSeconds(value),
         time: formatApiTimestamp(getField(item, ["hora"])),
@@ -209,7 +222,7 @@ function expandTrainItem(item) {
 
   return [{
     destination: String(destination),
-    destinationCode: String(destinationCode || ""),
+    destinationCode: String(destinationCode),
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
