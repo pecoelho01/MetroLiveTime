@@ -488,7 +488,8 @@ function applyTranslatedDom() {
 
   [languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
     if (!button) return;
-    button.textContent = t("languageButton");
+    button.dataset.language = currentLanguage;
+    button.innerHTML = "<span>PT</span><span>EN</span>";
     button.setAttribute("aria-label", t("languageAria"));
     button.title = t("languageAria");
   });
