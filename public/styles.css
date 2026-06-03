@@ -148,6 +148,15 @@ a {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.shell.outage-mode {
+  max-width: 920px;
+  padding-top: 52px;
+}
+
+.shell.outage-mode .main-menu {
+  display: none;
+}
+
 .menu-item {
   background: transparent;
   border: 0;
@@ -567,6 +576,44 @@ h2 {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.outage-view.active {
+  display: block;
+}
+
+.outage-panel {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  padding: 24px;
+}
+
+.outage-topbar {
+  margin-bottom: 18px;
+}
+
+.outage-copy {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.55;
+  margin: 0 0 20px;
+  max-width: 720px;
+}
+
+.outage-status {
+  margin-top: 12px;
+}
+
+.outage-updated {
+  border-top: 1px solid var(--line);
+  color: var(--subtle);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin: 18px 0 0;
+  padding-top: 12px;
+  text-transform: uppercase;
 }
 
 .status-card {
@@ -1167,6 +1214,10 @@ h2 {
     padding: 10px;
   }
 
+  .shell.outage-mode {
+    padding-top: 10px;
+  }
+
   .picker,
   .results {
     padding: 18px;
@@ -1189,6 +1240,10 @@ h2 {
 
   .line-status {
     grid-template-columns: 1fr;
+  }
+
+  .outage-panel {
+    padding: 18px;
   }
 
   .widget-dialog__actions {

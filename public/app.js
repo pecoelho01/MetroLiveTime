@@ -275,6 +275,11 @@ const favoriteToggle = document.querySelector("#favoriteToggle");
 const favoritesList = document.querySelector("#favoritesList");
 const languageToggle = document.querySelector("#languageToggle");
 const languageToggleChoice = document.querySelector("#languageToggleChoice");
+const languageToggleOutage = document.querySelector("#languageToggleOutage");
+const themeToggleOutage = document.querySelector("#themeToggleOutage");
+const networkSwitchOutage = document.querySelector("#networkSwitchOutage");
+const outageLineStatus = document.querySelector("#outageLineStatus");
+const outageUpdated = document.querySelector("#outageUpdated");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -290,6 +295,8 @@ const translations = {
     aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
     addFavorite: "Adicionar aos favoritos",
     addFavoriteAria: "Adicionar estação aos favoritos",
+    allLinesOutageText: "As quatro linhas do Metro de Lisboa estão fora de serviço neste momento. A pesquisa de estações fica indisponível até a circulação ser retomada.",
+    allLinesOutageTitle: "Metro de Lisboa fora de serviço",
     apiFallbackNotice: "Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.",
     chooseStation: "Escolher estação",
     createdBy: "Criado por Pedro Coelho",
@@ -365,6 +372,8 @@ const translations = {
     aboutText2: "Independent project using data made available by operator APIs and open sources.",
     addFavorite: "Add to favorites",
     addFavoriteAria: "Add station to favorites",
+    allLinesOutageText: "All four Lisbon Metro lines are currently out of service. Station search is unavailable until service resumes.",
+    allLinesOutageTitle: "Lisbon Metro out of service",
     apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
     chooseStation: "Choose station",
     createdBy: "Created by Pedro Coelho",
@@ -468,7 +477,7 @@ function applyTranslatedDom() {
     });
   });
 
-  [languageToggle, languageToggleChoice].forEach((button) => {
+  [languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
     if (!button) return;
     button.textContent = t("languageButton");
     button.setAttribute("aria-label", t("languageAria"));
@@ -573,6 +582,7 @@ function applyNetworkConfig(networkId) {
   selectedStation = null;
   serviceAlertShown = false;
   serviceAlert.hidden = true;
+  appShell.classList.remove("outage-mode");
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = null;
@@ -594,18 +604,24 @@ function applyNetworkConfig(networkId) {
   lastUpdated.textContent = t("chooseStation");
   renderStationOptions();
   renderFavorites();
-  loadLineStatus();
+  return loadLineStatus();
 }
 
-function selectNetwork(networkId) {
-  applyNetworkConfig(networkId);
+async function selectNetwork(networkId) {
+  const lineStatusLoad = applyNetworkConfig(networkId);
+  await lineStatusLoad;
+
   networkChoice.hidden = true;
   appShell.hidden = false;
+
+  if (appShell.classList.contains("outage-mode")) return;
+
   activateView("homeView");
   selectDefaultStation();
 }
 
 function showNetworkChoice() {
+  clearFullServiceOutage();
   appShell.hidden = true;
   networkChoice.hidden = false;
 }
@@ -675,13 +691,16 @@ function setTheme(theme, { persist = true } = {}) {
     if (control) control.style.colorScheme = nextTheme;
   });
   if (persist) window.localStorage.setItem("metro-theme", nextTheme);
-  themeToggle.textContent = nextTheme === "dark" ? "☀" : "☾";
   const lightLabel = currentLanguage === "en" ? "Light mode" : "Modo claro";
   const darkLabel = currentLanguage === "en" ? "Dark mode" : "Modo escuro";
-  themeToggle.title = nextTheme === "dark" ? lightLabel : darkLabel;
-  themeToggle.setAttribute("aria-label", nextTheme === "dark"
-    ? (currentLanguage === "en" ? "Enable light mode" : "Ativar modo claro")
-    : (currentLanguage === "en" ? "Enable dark mode" : "Ativar modo escuro"));
+  [themeToggle, themeToggleOutage].forEach((button) => {
+    if (!button) return;
+    button.textContent = nextTheme === "dark" ? "☀" : "☾";
+    button.title = nextTheme === "dark" ? lightLabel : darkLabel;
+    button.setAttribute("aria-label", nextTheme === "dark"
+      ? (currentLanguage === "en" ? "Enable light mode" : "Ativar modo claro")
+      : (currentLanguage === "en" ? "Enable dark mode" : "Ativar modo escuro"));
+  });
   themeColor.content = nextTheme === "dark" ? "#030507" : "#f5f7f8";
 }
 
@@ -1219,21 +1238,14 @@ async function loadLineStatus() {
     ];
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
-    lineStatus.innerHTML = lines
-      .map(([line, value]) => `
-        <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
-          <div class="status-top">
-            <span class="selected-line ${lineClass[line]}"></span>
-            <span class="status-code">${line}</span>
-          </div>
-          <div class="status-state">
-            <span class="status-led"></span>
-            <strong>${formatLineStatus(value)}</strong>
-          </div>
-          <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
-        </div>
-      `)
-      .join("");
+    renderLineStatusCards(lines, lineStatus);
+
+    if (isLisbonFullServiceOutage(lines)) {
+      showFullServiceOutage(lines);
+      return;
+    }
+
+    clearFullServiceOutage();
 
     if (!serviceAlertShown && disruptedLines.length) {
       showServiceAlert(disruptedLines);
@@ -1243,8 +1255,37 @@ async function loadLineStatus() {
   }
 }
 
+function renderLineStatusCards(lines, target) {
+  target.innerHTML = lines
+    .map(([line, value]) => `
+      <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
+        <div class="status-top">
+          <span class="selected-line ${lineClass[line]}"></span>
+          <span class="status-code">${line}</span>
+        </div>
+        <div class="status-state">
+          <span class="status-led"></span>
+          <strong>${formatLineStatus(value)}</strong>
+        </div>
+        <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
+      </div>
+    `)
+    .join("");
+}
+
 function isLineOperational(value) {
   return String(value || "").trim().toLowerCase() === "ok";
+}
+
+function isLineInterrupted(value) {
+  const normalized = normalizeText(String(value || ""));
+  return /interromp|interrup|suspend|parad|sem circul|encerr|fora de servico/.test(normalized);
+}
+
+function isLisbonFullServiceOutage(lines) {
+  return activeNetwork?.id === "lisbon"
+    && lines.length === activeNetwork.statusLines.length
+    && lines.every(([, value]) => isLineInterrupted(value));
 }
 
 function formatLineStatus(value) {
@@ -1252,10 +1293,34 @@ function formatLineStatus(value) {
   const normalized = normalizeText(text);
 
   if (normalized === "ok") return t("operational");
-  if (/interromp|interrup|suspend|parad|sem circul/.test(normalized)) return t("statusInterrupted");
+  if (isLineInterrupted(value)) return t("statusInterrupted");
   if (/condicion|atras|perturb|problema/.test(normalized)) return t("statusDelayed");
 
   return text;
+}
+
+function showFullServiceOutage(lines) {
+  serviceAlert.hidden = true;
+  serviceAlertShown = true;
+  clearSelectedStation();
+  renderLineStatusCards(lines, outageLineStatus);
+  outageUpdated.textContent = t("updatedAt", {
+    time: new Date().toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", { hour: "2-digit", minute: "2-digit" }),
+  });
+  appShell.classList.add("outage-mode");
+  activateView("outageView");
+}
+
+function clearFullServiceOutage() {
+  const wasOutageView = appShell.classList.contains("outage-mode")
+    && document.querySelector("#outageView")?.classList.contains("active");
+
+  appShell.classList.remove("outage-mode");
+
+  if (wasOutageView && !appShell.hidden) {
+    activateView("homeView");
+    selectDefaultStation();
+  }
 }
 
 function showServiceAlert(lines) {
@@ -1372,10 +1437,12 @@ stationSearch.addEventListener("keydown", (event) => {
 });
 
 reloadButton.addEventListener("click", loadStation);
-themeToggle.addEventListener("click", () => {
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+[themeToggle, themeToggleOutage].forEach((button) => {
+  button.addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
 });
-[languageToggle, languageToggleChoice].forEach((button) => {
+[languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
   button.addEventListener("click", () => {
     setLanguage(currentLanguage === "en" ? "pt" : "en");
   });
@@ -1390,7 +1457,9 @@ favoritesList.addEventListener("click", (event) => {
 networkOptions.forEach((button) => {
   button.addEventListener("click", () => selectNetwork(button.dataset.network));
 });
-networkSwitch.addEventListener("click", showNetworkChoice);
+[networkSwitch, networkSwitchOutage].forEach((button) => {
+  button.addEventListener("click", showNetworkChoice);
+});
 
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });

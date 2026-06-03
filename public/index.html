@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=16" />
+    <link rel="stylesheet" href="/styles.css?v=17" />
   </head>
   <body>
     <section id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
@@ -103,6 +103,25 @@
         </section>
       </section>
 
+      <section id="outageView" class="view outage-view" aria-live="polite">
+        <section class="outage-panel">
+          <div class="topbar outage-topbar">
+            <div>
+              <p class="eyebrow" data-i18n="serviceAlertEyebrow">Aviso de circulação</p>
+              <h1 data-i18n="allLinesOutageTitle">Metro de Lisboa fora de serviço</h1>
+            </div>
+            <div class="top-actions">
+              <button id="languageToggleOutage" class="language-toggle" type="button" aria-label="Switch language">EN</button>
+              <button id="themeToggleOutage" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
+              <button id="networkSwitchOutage" class="switch-button" type="button" data-i18n="switchNetwork">Mudar metro</button>
+            </div>
+          </div>
+          <p class="outage-copy" data-i18n="allLinesOutageText">As quatro linhas do Metro de Lisboa estão fora de serviço neste momento. A pesquisa de estações fica indisponível até a circulação ser retomada.</p>
+          <div id="outageLineStatus" class="line-status outage-status"></div>
+          <p id="outageUpdated" class="outage-updated"></p>
+        </section>
+      </section>
+
       <section id="linesView" class="view">
         <section class="results visible">
           <div class="section-heading">
@@ -144,6 +163,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=16"></script>
+    <script src="/app.js?v=17"></script>
   </body>
 </html>
