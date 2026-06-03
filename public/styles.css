@@ -665,6 +665,14 @@ h2 {
   box-shadow: 0 0 0 4px rgba(183, 121, 16, 0.12);
 }
 
+.status-detail {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: -4px 0 0;
+}
+
 .status-note {
   align-self: end;
   border-top: 1px solid var(--line);

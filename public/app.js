@@ -457,6 +457,15 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function preferredLanguage() {
   const stored = window.localStorage.getItem("metro-language");
   if (stored === "pt" || stored === "en") return stored;
@@ -1257,19 +1266,24 @@ async function loadLineStatus() {
 
 function renderLineStatusCards(lines, target) {
   target.innerHTML = lines
-    .map(([line, value]) => `
-      <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
-        <div class="status-top">
-          <span class="selected-line ${lineClass[line]}"></span>
-          <span class="status-code">${line}</span>
+    .map(([line, value]) => {
+      const reason = formatLineReason(value);
+
+      return `
+        <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
+          <div class="status-top">
+            <span class="selected-line ${lineClass[line]}"></span>
+            <span class="status-code">${escapeHtml(line)}</span>
+          </div>
+          <div class="status-state">
+            <span class="status-led"></span>
+            <strong>${escapeHtml(formatLineStatus(value))}</strong>
+          </div>
+          ${reason ? `<p class="status-detail">${escapeHtml(reason)}</p>` : ""}
+          <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
         </div>
-        <div class="status-state">
-          <span class="status-led"></span>
-          <strong>${formatLineStatus(value)}</strong>
-        </div>
-        <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
-      </div>
-    `)
+      `;
+    })
     .join("");
 }
 
@@ -1296,6 +1310,13 @@ function formatLineStatus(value) {
   if (isLineInterrupted(value)) return t("statusInterrupted");
   if (/condicion|atras|perturb|problema/.test(normalized)) return t("statusDelayed");
 
+  return text;
+}
+
+function formatLineReason(value) {
+  const text = String(value || "").trim();
+  if (!text || isLineOperational(text)) return "";
+  if (text === formatLineStatus(text)) return "";
   return text;
 }
 
