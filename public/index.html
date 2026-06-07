@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=19" />
+    <link rel="stylesheet" href="/styles.css?v=21" />
   </head>
   <body>
     <section id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
@@ -36,6 +36,7 @@
       <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
         <button class="menu-item active" type="button" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</button>
         <button class="menu-item" type="button" data-view="linesView" data-i18n="linesMenu">Linhas</button>
+        <button class="menu-item" type="button" data-view="mapView" data-i18n="mapMenu">Mapa</button>
         <button class="menu-item" type="button" data-view="aboutView" data-i18n="aboutMenu">Sobre</button>
       </nav>
 
@@ -132,6 +133,16 @@
         </section>
       </section>
 
+      <section id="mapView" class="view">
+        <section class="results visible map-results">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="networkMapEyebrow">Mapa da rede</p>
+            <h2 id="networkMapTitle" data-i18n="networkMapTitle">Mapa do metro</h2>
+          </div>
+          <div id="networkMap" class="network-map" aria-label="Mapa do metro" data-i18n-attr="aria-label:networkMapAria"></div>
+        </section>
+      </section>
+
       <section id="aboutView" class="view">
         <section class="results visible">
           <div class="section-heading">
@@ -163,6 +174,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=19"></script>
+    <script src="/app.js?v=21"></script>
   </body>
 </html>

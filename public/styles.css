@@ -145,7 +145,7 @@ a {
   background: var(--chrome);
   border: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .shell.outage-mode {
@@ -897,6 +897,132 @@ h2 {
   text-transform: uppercase;
 }
 
+.map-results {
+  overflow: hidden;
+}
+
+.network-map {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.network-map__scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+}
+
+.network-map__svg {
+  display: block;
+  min-width: 900px;
+  width: 100%;
+}
+
+.network-map__background {
+  fill: var(--surface);
+}
+
+.metro-map-line {
+  fill: none;
+  opacity: 0.92;
+  stroke: var(--line-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 7;
+}
+
+.metro-map-line.blue {
+  stroke: var(--blue);
+}
+
+.metro-map-line.yellow {
+  stroke: var(--yellow);
+}
+
+.metro-map-line.green {
+  stroke: var(--green);
+}
+
+.metro-map-line.red {
+  stroke: var(--red);
+}
+
+.metro-map-line.porto-a {
+  stroke: #199fda;
+}
+
+.metro-map-line.porto-b {
+  stroke: #c63920;
+}
+
+.metro-map-line.porto-c {
+  stroke: #a3be31;
+}
+
+.metro-map-line.porto-d {
+  stroke: #ebbc14;
+}
+
+.metro-map-line.porto-e {
+  stroke: #736eb0;
+}
+
+.metro-map-line.porto-f {
+  stroke: #ee731c;
+}
+
+.metro-map-station {
+  cursor: pointer;
+  outline: 0;
+}
+
+.metro-map-station circle {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+
+.metro-map-station.interchange circle {
+  stroke-width: 3.2;
+}
+
+.metro-map-station text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+.metro-map-station .map-hitbox {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.metro-map-station:hover circle,
+.metro-map-station:focus circle,
+.metro-map-station.active circle {
+  fill: var(--active);
+  stroke: var(--active);
+}
+
+.metro-map-station:hover text,
+.metro-map-station:focus text,
+.metro-map-station.active text {
+  fill: var(--active);
+  text-decoration: underline;
+}
+
+.map-empty {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 18px;
+  text-transform: uppercase;
+}
+
 .blue {
   background: var(--blue);
 }
@@ -1292,11 +1418,20 @@ h2 {
 
 @media (max-width: 520px) {
   .main-menu {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .train-row {
     grid-template-columns: 1fr auto;
+  }
+
+  .menu-item {
+    font-size: 10px;
+    min-height: 38px;
+  }
+
+  .network-map__svg {
+    min-width: 760px;
   }
 
 }

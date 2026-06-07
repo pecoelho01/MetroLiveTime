@@ -280,6 +280,8 @@ const themeToggleOutage = document.querySelector("#themeToggleOutage");
 const networkSwitchOutage = document.querySelector("#networkSwitchOutage");
 const outageLineStatus = document.querySelector("#outageLineStatus");
 const outageUpdated = document.querySelector("#outageUpdated");
+const networkMap = document.querySelector("#networkMap");
+const networkMapTitle = document.querySelector("#networkMapTitle");
 
 let selectedStation = null;
 let refreshTimer = null;
@@ -334,10 +336,16 @@ const translations = {
     locationUnavailable: "Localização indisponível",
     logoutButton: "Terminar sessão",
     mainMenuAria: "Menu principal",
+    mapMenu: "Mapa",
     mapTitle: "Mapa da estação selecionada",
     nearestButton: "Usar estação mais próxima",
     nearestFound: ({ name, distance }) => `Estação mais próxima: ${name}, a cerca de ${distance}.`,
     networkChoiceTitle: "Escolhe a rede",
+    networkMapAria: "Mapa do metro",
+    networkMapEmpty: "Mapa indisponível para esta rede.",
+    networkMapEyebrow: "Mapa da rede",
+    networkMapStationAria: ({ name }) => `Ver tempos de ${name}`,
+    networkMapTitle: "Mapa do metro",
     networkStatus: "Estado da rede",
     noNearestStation: "Sem estação encontrada",
     noRealtimeData: "Sem dados reais",
@@ -411,10 +419,16 @@ const translations = {
     locationUnavailable: "Location unavailable",
     logoutButton: "Sign out",
     mainMenuAria: "Main menu",
+    mapMenu: "Map",
     mapTitle: "Selected station map",
     nearestButton: "Use nearest station",
     nearestFound: ({ name, distance }) => `Nearest station: ${name}, about ${distance} away.`,
     networkChoiceTitle: "Choose network",
+    networkMapAria: "Metro map",
+    networkMapEmpty: "Map unavailable for this network.",
+    networkMapEyebrow: "Network map",
+    networkMapStationAria: ({ name }) => `View arrivals for ${name}`,
+    networkMapTitle: "Metro map",
     networkStatus: "Network status",
     noNearestStation: "No station found",
     noRealtimeData: "No real-time data",
@@ -507,6 +521,7 @@ function setLanguage(language, { persist = true } = {}) {
   if (activeNetwork) {
     renderStationOptions();
     renderFavorites();
+    renderNetworkMap();
     loadLineStatus();
   }
 
@@ -614,6 +629,7 @@ function applyNetworkConfig(networkId) {
   lastUpdated.textContent = t("chooseStation");
   renderStationOptions();
   renderFavorites();
+  renderNetworkMap();
   return loadLineStatus();
 }
 
@@ -808,6 +824,112 @@ function renderSelectedLines(station) {
   selectedLine.innerHTML = station.lines
     .map((line) => `<span class="selected-line ${lineClass[line]}" title="${line}"></span>`)
     .join("");
+}
+
+function stationPointBounds(points) {
+  return points.reduce((bounds, [, coordinates]) => {
+    const [lat, lon] = coordinates;
+    return {
+      minLat: Math.min(bounds.minLat, lat),
+      maxLat: Math.max(bounds.maxLat, lat),
+      minLon: Math.min(bounds.minLon, lon),
+      maxLon: Math.max(bounds.maxLon, lon),
+    };
+  }, {
+    minLat: Infinity,
+    maxLat: -Infinity,
+    minLon: Infinity,
+    maxLon: -Infinity,
+  });
+}
+
+function mapProjection(points) {
+  const bounds = stationPointBounds(points);
+  const lonRange = Math.max(bounds.maxLon - bounds.minLon, 0.001);
+  const latRange = Math.max(bounds.maxLat - bounds.minLat, 0.001);
+  const width = activeNetwork?.id === "porto" ? 1120 : 940;
+  const height = Math.max(560, Math.round(width * (latRange / lonRange) * 0.82));
+  const padding = 54;
+
+  return {
+    width,
+    height,
+    x: (lon) => padding + ((lon - bounds.minLon) / lonRange) * (width - padding * 2),
+    y: (lat) => padding + ((bounds.maxLat - lat) / latRange) * (height - padding * 2),
+  };
+}
+
+function renderNetworkMap() {
+  if (!networkMap || !activeNetwork) return;
+
+  networkMapTitle.textContent = `${t("networkMapTitle")} - ${activeNetwork.label}`;
+  const positionedStations = Object.entries(stationCoordinates)
+    .filter(([code]) => stations.some((station) => station.code === code));
+
+  if (!positionedStations.length) {
+    networkMap.innerHTML = `<div class="map-empty">${t("networkMapEmpty")}</div>`;
+    return;
+  }
+
+  const projection = mapProjection(positionedStations);
+  const stationLookup = new Map(stations.map((station) => [station.code, station]));
+  const centerX = projection.width / 2;
+  const centerY = projection.height / 2;
+  const routeMarkup = Object.entries(lineRoutes)
+    .map(([line, route]) => {
+      const points = route
+        .map((code) => {
+          const coordinates = stationCoordinates[code];
+          return coordinates ? `${projection.x(coordinates[1]).toFixed(1)},${projection.y(coordinates[0]).toFixed(1)}` : "";
+        })
+        .filter(Boolean)
+        .join(" ");
+
+      if (!points) return "";
+      return `<polyline class="metro-map-line ${lineClass[line] || ""}" points="${points}" />`;
+    })
+    .join("");
+
+  const stationMarkup = positionedStations
+    .map(([code, coordinates]) => {
+      const station = stationLookup.get(code);
+      if (!station) return "";
+
+      const x = projection.x(coordinates[1]);
+      const y = projection.y(coordinates[0]);
+      const labelSide = x < centerX ? "right" : "left";
+      const labelVertical = Math.abs(y - centerY) < 70 ? "middle" : y < centerY ? "top" : "bottom";
+      const textX = labelSide === "right" ? x + 9 : x - 9;
+      const textY = labelVertical === "middle" ? y + 4 : labelVertical === "top" ? y - 9 : y + 16;
+      const anchor = labelSide === "right" ? "start" : "end";
+      const labelWidth = Math.max(48, station.name.length * 7.1);
+      const labelX = anchor === "start" ? textX - 2 : textX - labelWidth + 2;
+      const labelY = textY - 14;
+      const classes = [
+        "metro-map-station",
+        selectedStation?.code === code ? "active" : "",
+        station.lines.length > 1 ? "interchange" : "",
+      ].filter(Boolean).join(" ");
+
+      return `
+        <g class="${classes}" data-map-station="${escapeHtml(code)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkMapStationAria", { name: station.name }))}">
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${station.lines.length > 1 ? 5.6 : 4.4}" />
+          <text x="${textX.toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="${anchor}">${escapeHtml(station.name)}</text>
+          <rect class="map-hitbox" x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" width="${labelWidth.toFixed(1)}" height="20" rx="3"></rect>
+        </g>
+      `;
+    })
+    .join("");
+
+  networkMap.innerHTML = `
+    <div class="network-map__scroller">
+      <svg class="network-map__svg" viewBox="0 0 ${projection.width} ${projection.height}" role="img" aria-label="${escapeHtml(t("networkMapAria"))}">
+        <rect class="network-map__background" width="${projection.width}" height="${projection.height}" rx="0"></rect>
+        <g class="metro-map-lines">${routeMarkup}</g>
+        <g class="metro-map-stations">${stationMarkup}</g>
+      </svg>
+    </div>
+  `;
 }
 
 function mapQuery(station) {
@@ -1403,6 +1525,7 @@ function selectStation(code) {
   stationSearch.value = selectedStation.name;
   stationSelect.value = selectedStation.code;
   renderFavorites();
+  renderNetworkMap();
   defaultStationButton.disabled = false;
   updateLocation(selectedStation);
   loadStation();
@@ -1429,6 +1552,25 @@ function activateView(viewId) {
 
 menuItems.forEach((item) => {
   item.addEventListener("click", () => activateView(item.dataset.view));
+});
+
+networkMap.addEventListener("click", (event) => {
+  const stationElement = event.target.closest("[data-map-station]");
+  if (!stationElement) return;
+
+  activateView("homeView");
+  selectStation(stationElement.dataset.mapStation);
+});
+
+networkMap.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const stationElement = event.target.closest("[data-map-station]");
+  if (!stationElement) return;
+
+  event.preventDefault();
+  activateView("homeView");
+  selectStation(stationElement.dataset.mapStation);
 });
 
 serviceAlertClose.addEventListener("click", closeServiceAlert);
