@@ -305,7 +305,7 @@ const translations = {
     creatorTitle: "Criador do site",
     dataRealtime: "Dados em tempo real",
     destination: "Destino",
-    direction: "Destino final",
+    direction: "Sentido",
     defaultStationButton: "Definir estação habitual",
     defaultStationEmpty: "Ainda não definida",
     defaultStationLabel: "Estação habitual",
@@ -388,7 +388,7 @@ const translations = {
     creatorTitle: "Site creator",
     dataRealtime: "Real-time data",
     destination: "Destination",
-    direction: "Final destination",
+    direction: "Direction",
     defaultStationButton: "Set usual station",
     defaultStationEmpty: "Not set yet",
     defaultStationLabel: "Usual station",
@@ -1276,7 +1276,7 @@ function renderTrains(payload) {
           .map((train, index) => `
             <div class="train-row">
               <div>
-                <strong>${labels[index] || t("prediction", { number: index + 1 })}</strong>
+                <strong>${labels[index] || t("prediction", { number: index + 1 })} - ${train.destination}</strong>
                 <div class="train-meta">
                   ${train.source === "estimated" ? t("estimatedBySchedule") : train.time ? t("realDataAt", { time: train.time }) : t("dataRealtime")}
                 </div>
