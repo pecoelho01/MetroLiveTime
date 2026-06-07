@@ -847,9 +847,9 @@ function mapProjection(points) {
   const bounds = stationPointBounds(points);
   const lonRange = Math.max(bounds.maxLon - bounds.minLon, 0.001);
   const latRange = Math.max(bounds.maxLat - bounds.minLat, 0.001);
-  const width = activeNetwork?.id === "porto" ? 1120 : 940;
-  const height = Math.max(560, Math.round(width * (latRange / lonRange) * 0.82));
-  const padding = 54;
+  const width = activeNetwork?.id === "porto" ? 1480 : 1240;
+  const height = Math.max(activeNetwork?.id === "porto" ? 760 : 680, Math.round(width * (latRange / lonRange) * 0.92));
+  const padding = 76;
 
   return {
     width,
@@ -899,12 +899,12 @@ function renderNetworkMap() {
       const y = projection.y(coordinates[0]);
       const labelSide = x < centerX ? "right" : "left";
       const labelVertical = Math.abs(y - centerY) < 70 ? "middle" : y < centerY ? "top" : "bottom";
-      const textX = labelSide === "right" ? x + 9 : x - 9;
-      const textY = labelVertical === "middle" ? y + 4 : labelVertical === "top" ? y - 9 : y + 16;
+      const textX = labelSide === "right" ? x + 13 : x - 13;
+      const textY = labelVertical === "middle" ? y + 4 : labelVertical === "top" ? y - 14 : y + 20;
       const anchor = labelSide === "right" ? "start" : "end";
-      const labelWidth = Math.max(48, station.name.length * 7.1);
+      const labelWidth = Math.max(52, station.name.length * 7.4);
       const labelX = anchor === "start" ? textX - 2 : textX - labelWidth + 2;
-      const labelY = textY - 14;
+      const labelY = textY - 15;
       const classes = [
         "metro-map-station",
         selectedStation?.code === code ? "active" : "",
