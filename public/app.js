@@ -1127,6 +1127,16 @@ function isReachableDirection(line, stationCode, destinationCode) {
   return true;
 }
 
+function directionSide(line, stationCode, destinationCode) {
+  const route = lineRoutes[line] || [];
+  const stationIndex = route.indexOf(stationCode);
+  const destinationIndex = route.indexOf(destinationCode);
+
+  if (!route.length || stationIndex < 0 || destinationIndex < 0 || stationIndex === destinationIndex) return "";
+
+  return destinationIndex < stationIndex ? "toward-start" : "toward-end";
+}
+
 function estimateArrivals(line, stationCode, destinationCode, now = new Date()) {
   const route = lineRoutes[line] || [];
   const stationIndex = route.indexOf(stationCode);
@@ -1165,12 +1175,18 @@ function estimatedTrainsForMissingGroups(groups) {
   if (!selectedStation) return [];
 
   const existingKeys = new Set(groups.map((group) => `${group.line} ${normalizeText(group.destination)}`));
+  const existingDirections = new Set(groups.map((group) => {
+    const destinationCode = resolveDestinationCode(group.destination);
+    return `${group.line} ${directionSide(group.line, selectedStation.code, destinationCode)}`;
+  }));
 
   return selectedStation.lines.flatMap((line) => {
     return (lineTerminals[line] || [])
       .filter((destinationCode) => isReachableDirection(line, selectedStation.code, destinationCode))
       .flatMap((destinationCode) => {
         const destination = destinationLabel(destinationCode);
+        const existingDirection = existingDirections.has(`${line} ${directionSide(line, selectedStation.code, destinationCode)}`);
+        if (existingDirection) return [];
         if (existingKeys.has(`${line} ${normalizeText(destination)}`)) return [];
         return estimateArrivals(line, selectedStation.code, destinationCode);
       });
@@ -1181,8 +1197,7 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
   const groups = new Map();
 
   const liveTrains = items
-    .flatMap(expandTrainItem)
-    .filter((train) => isReachableDirection(train.line, selectedStation?.code, train.destinationCode));
+    .flatMap(expandTrainItem);
   liveTrains.forEach((train) => {
     const key = `${train.line} ${train.destination}`;
     if (!groups.has(key)) groups.set(key, []);
