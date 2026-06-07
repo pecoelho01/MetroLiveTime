@@ -345,7 +345,7 @@ const translations = {
     networkMapEmpty: "Mapa indisponível para esta rede.",
     networkMapEyebrow: "Mapa da rede",
     networkMapStationAria: ({ name }) => `Ver tempos de ${name}`,
-    networkMapTitle: "Mapa do metro",
+    networkMapTitle: "Diagrama do metro",
     networkStatus: "Estado da rede",
     noNearestStation: "Sem estação encontrada",
     noRealtimeData: "Sem dados reais",
@@ -862,7 +862,7 @@ function mapProjection(points) {
 function renderNetworkMap() {
   if (!networkMap || !activeNetwork) return;
 
-  networkMapTitle.textContent = `${t("networkMapTitle")} - ${activeNetwork.label}`;
+  networkMapTitle.textContent = t("networkMapTitle");
   const positionedStations = Object.entries(stationCoordinates)
     .filter(([code]) => stations.some((station) => station.code === code));
 
