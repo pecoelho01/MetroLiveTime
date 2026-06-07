@@ -1158,6 +1158,7 @@ function estimateArrivals(line, stationCode, destinationCode, now = new Date()) 
     const seconds = arrival - nowSeconds;
     if (seconds >= 0) {
       arrivals.push({
+        destinationCode,
         destination: destinationLabel(destinationCode),
         line,
         seconds,
@@ -1171,21 +1172,33 @@ function estimateArrivals(line, stationCode, destinationCode, now = new Date()) 
   return arrivals;
 }
 
+function trainDirectionKey(train) {
+  const destinationCode = train.destinationCode || resolveDestinationCode(train.destination);
+  const side = directionSide(train.line, selectedStation?.code, destinationCode);
+
+  return side ? `${train.line} ${side}` : `${train.line} ${normalizeText(train.destination)}`;
+}
+
+function destinationListLabel(group) {
+  const sortedTrains = [...group]
+    .sort((a, b) => (a.seconds ?? a.minutes ?? 99999) - (b.seconds ?? b.minutes ?? 99999));
+  const destinations = [...new Set(sortedTrains.map((train) => train.destination).filter(Boolean))];
+
+  return destinations.join(" / ") || t("destination");
+}
+
 function estimatedTrainsForMissingGroups(groups) {
   if (!selectedStation) return [];
 
   const existingKeys = new Set(groups.map((group) => `${group.line} ${normalizeText(group.destination)}`));
-  const existingDirections = new Set(groups.map((group) => {
-    const destinationCode = resolveDestinationCode(group.destination);
-    return `${group.line} ${directionSide(group.line, selectedStation.code, destinationCode)}`;
-  }));
+  const existingDirections = new Set(groups.map((group) => group.directionKey).filter(Boolean));
 
   return selectedStation.lines.flatMap((line) => {
     return (lineTerminals[line] || [])
       .filter((destinationCode) => isReachableDirection(line, selectedStation.code, destinationCode))
       .flatMap((destinationCode) => {
         const destination = destinationLabel(destinationCode);
-        const existingDirection = existingDirections.has(`${line} ${directionSide(line, selectedStation.code, destinationCode)}`);
+        const existingDirection = existingDirections.has(trainDirectionKey({ line, destination, destinationCode }));
         if (existingDirection) return [];
         if (existingKeys.has(`${line} ${normalizeText(destination)}`)) return [];
         return estimateArrivals(line, selectedStation.code, destinationCode);
@@ -1199,17 +1212,18 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
   const liveTrains = items
     .flatMap(expandTrainItem);
   liveTrains.forEach((train) => {
-    const key = `${train.line} ${train.destination}`;
+    const key = trainDirectionKey(train);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(train);
   });
 
   if (includeEstimates) {
-    estimatedTrainsForMissingGroups([...groups.values()].map((group) => ({
+    estimatedTrainsForMissingGroups([...groups.entries()].map(([directionKey, group]) => ({
+      directionKey,
       line: group[0]?.line || "",
-      destination: group[0]?.destination || "",
+      destination: destinationListLabel(group),
     }))).forEach((train) => {
-      const key = `${train.line} ${train.destination}`;
+      const key = trainDirectionKey(train);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(train);
     });
@@ -1217,7 +1231,7 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
 
   return [...groups.entries()].map(([, group]) => ({
     line: group[0]?.line || "",
-    destination: group[0]?.destination || "Destino",
+    destination: destinationListLabel(group),
     source: group.some((train) => train.source === "live") ? "live" : "estimated",
     trains: group
       .sort((a, b) => (a.seconds ?? a.minutes ?? 99999) - (b.seconds ?? b.minutes ?? 99999))
