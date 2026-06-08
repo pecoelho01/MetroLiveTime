@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://metro-live-time.vercel.app/sitemap.xml
