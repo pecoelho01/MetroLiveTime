@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=26" />
+    <link rel="stylesheet" href="/styles.css?v=27" />
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -39,10 +39,10 @@
 
     <main id="appShell" class="shell" hidden>
       <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
-        <button class="menu-item active" type="button" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</button>
-        <button class="menu-item" type="button" data-view="linesView" data-i18n="linesMenu">Linhas</button>
-        <button class="menu-item" type="button" data-view="mapView" data-i18n="mapMenu">Mapa</button>
-        <button class="menu-item" type="button" data-view="aboutView" data-i18n="aboutMenu">Sobre</button>
+        <a class="menu-item active" href="/lisboa" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</a>
+        <a class="menu-item" href="/lisboa/linhas" data-view="linesView" data-i18n="linesMenu">Linhas</a>
+        <a class="menu-item" href="/lisboa/mapa" data-view="mapView" data-i18n="mapMenu">Mapa</a>
+        <a class="menu-item" href="/lisboa/sobre" data-view="aboutView" data-i18n="aboutMenu">Sobre</a>
       </nav>
 
       <section id="homeView" class="view active">
@@ -179,6 +179,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=26"></script>
+    <script src="/app.js?v=27"></script>
   </body>
 </html>

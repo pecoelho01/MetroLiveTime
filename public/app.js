@@ -289,6 +289,34 @@ let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
 let currentLanguage = "pt";
+let isApplyingRoute = false;
+
+const networkPathSegments = {
+  lisbon: "lisboa",
+  porto: "porto",
+};
+
+const pathSegmentNetworks = {
+  lisboa: "lisbon",
+  lisbon: "lisbon",
+  porto: "porto",
+};
+
+const viewPathSegments = {
+  homeView: "",
+  linesView: "linhas",
+  mapView: "mapa",
+  aboutView: "sobre",
+};
+
+const pathSegmentViews = {
+  linhas: "linesView",
+  lines: "linesView",
+  mapa: "mapView",
+  map: "mapView",
+  sobre: "aboutView",
+  about: "aboutView",
+};
 
 const translations = {
   pt: {
@@ -471,6 +499,103 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
+function slugify(value) {
+  return normalizeText(value)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function stationSlug(station, networkId = activeNetwork?.id || "lisbon") {
+  const config = networkConfigs[networkId] || networkConfigs.lisbon;
+  const baseSlug = slugify(station.name);
+  const duplicate = config.stations.some((item) => item.code !== station.code && slugify(item.name) === baseSlug);
+
+  return duplicate ? `${baseSlug}-${slugify(station.code)}` : baseSlug;
+}
+
+function stationFromSlug(networkId, slug) {
+  const config = networkConfigs[networkId] || networkConfigs.lisbon;
+  const normalizedSlug = slugify(slug || "");
+
+  return config.stations.find((station) => {
+    return stationSlug(station, networkId) === normalizedSlug || slugify(station.code) === normalizedSlug;
+  }) || null;
+}
+
+function networkBasePath(networkId = activeNetwork?.id || "lisbon") {
+  return `/${networkPathSegments[networkId] || networkPathSegments.lisbon}`;
+}
+
+function pathForRoute({ networkId = activeNetwork?.id || "lisbon", viewId = "homeView", station = null } = {}) {
+  const base = networkBasePath(networkId);
+
+  if (station) return `${base}/estacoes/${stationSlug(station, networkId)}`;
+
+  const viewSegment = viewPathSegments[viewId] || "";
+  return viewSegment ? `${base}/${viewSegment}` : base;
+}
+
+function parseRoute(pathname = window.location.pathname) {
+  const segments = pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment).toLowerCase());
+  const networkId = pathSegmentNetworks[segments[0]];
+
+  if (!segments.length) return { type: "choice" };
+  if (!networkId) return { type: "choice" };
+
+  if (!segments[1]) return { type: "view", networkId, viewId: "homeView" };
+  if (segments[1] === "estacoes" || segments[1] === "stations") {
+    return {
+      type: "station",
+      networkId,
+      station: stationFromSlug(networkId, segments.slice(2).join("-")),
+    };
+  }
+
+  return {
+    type: "view",
+    networkId,
+    viewId: pathSegmentViews[segments[1]] || "homeView",
+  };
+}
+
+function replaceUrl(path) {
+  if (window.location.pathname !== path) {
+    window.history.replaceState(null, "", path);
+  }
+}
+
+function pushUrl(path) {
+  if (isApplyingRoute || window.location.pathname === path) return;
+  window.history.pushState(null, "", path);
+}
+
+function updateDocumentTitle() {
+  const networkLabel = activeNetwork?.label || "MetroLiveTime";
+  const activeViewId = document.querySelector(".view.active")?.id || "homeView";
+
+  if (selectedStation) {
+    document.title = `${selectedStation.name} - ${networkLabel} | MetroLiveTime`;
+    return;
+  }
+
+  const labels = {
+    homeView: t("homeMenu"),
+    linesView: t("linesMenu"),
+    mapView: t("mapMenu"),
+    aboutView: t("aboutMenu"),
+    outageView: t("serviceAlertEyebrow"),
+  };
+  document.title = activeNetwork ? `${labels[activeViewId] || "MetroLiveTime"} - ${networkLabel}` : "MetroLiveTime";
+}
+
+function updateMenuLinks() {
+  const networkId = activeNetwork?.id || "lisbon";
+
+  menuItems.forEach((item) => {
+    item.href = pathForRoute({ networkId, viewId: item.dataset.view });
+  });
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -532,6 +657,8 @@ function setLanguage(language, { persist = true } = {}) {
   } else {
     resetSelectionText();
   }
+
+  updateDocumentTitle();
 }
 
 function validStationCode(networkId, code) {
@@ -608,6 +735,7 @@ function applyNetworkConfig(networkId) {
   serviceAlertShown = false;
   serviceAlert.hidden = true;
   appShell.classList.remove("outage-mode");
+  updateMenuLinks();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = null;
@@ -630,10 +758,11 @@ function applyNetworkConfig(networkId) {
   renderStationOptions();
   renderFavorites();
   renderNetworkMap();
+  updateDocumentTitle();
   return loadLineStatus();
 }
 
-async function selectNetwork(networkId) {
+async function selectNetwork(networkId, { updateHistory = true, selectDefault = true } = {}) {
   const lineStatusLoad = applyNetworkConfig(networkId);
   await lineStatusLoad;
 
@@ -642,14 +771,56 @@ async function selectNetwork(networkId) {
 
   if (appShell.classList.contains("outage-mode")) return;
 
-  activateView("homeView");
-  selectDefaultStation();
+  activateView("homeView", { clearStation: true, updateHistory: false });
+  if (updateHistory) pushUrl(pathForRoute({ networkId, viewId: "homeView" }));
+  if (selectDefault) selectDefaultStation();
 }
 
-function showNetworkChoice() {
+function showNetworkChoice({ updateHistory = true } = {}) {
   clearFullServiceOutage();
   appShell.hidden = true;
   networkChoice.hidden = false;
+  selectedStation = null;
+  updateDocumentTitle();
+  if (updateHistory) pushUrl("/");
+}
+
+async function applyRoute(route = parseRoute()) {
+  isApplyingRoute = true;
+
+  try {
+    if (route.type === "choice") {
+      showNetworkChoice({ updateHistory: false });
+      if (window.location.pathname !== "/") replaceUrl("/");
+      return;
+    }
+
+    const lineStatusLoad = applyNetworkConfig(route.networkId);
+    await lineStatusLoad;
+
+    networkChoice.hidden = true;
+    appShell.hidden = false;
+
+    if (appShell.classList.contains("outage-mode")) return;
+
+    if (route.type === "station") {
+      if (!route.station) {
+        activateView("homeView", { clearStation: true, updateHistory: false });
+        replaceUrl(pathForRoute({ networkId: route.networkId, viewId: "homeView" }));
+        return;
+      }
+
+      activateView("homeView", { clearStation: false, updateHistory: false });
+      selectStation(route.station.code, { updateHistory: false });
+      replaceUrl(pathForRoute({ networkId: route.networkId, station: route.station }));
+      return;
+    }
+
+    activateView(route.viewId, { clearStation: true, updateHistory: false });
+    replaceUrl(pathForRoute({ networkId: route.networkId, viewId: route.viewId }));
+  } finally {
+    isApplyingRoute = false;
+  }
 }
 
 function loadFavoriteStations() {
@@ -1481,7 +1652,7 @@ function showFullServiceOutage(lines) {
     time: new Date().toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", { hour: "2-digit", minute: "2-digit" }),
   });
   appShell.classList.add("outage-mode");
-  activateView("outageView");
+  activateView("outageView", { updateHistory: false });
 }
 
 function clearFullServiceOutage() {
@@ -1491,7 +1662,7 @@ function clearFullServiceOutage() {
   appShell.classList.remove("outage-mode");
 
   if (wasOutageView && !appShell.hidden) {
-    activateView("homeView");
+    activateView("homeView", { updateHistory: false });
     selectDefaultStation();
   }
 }
@@ -1545,9 +1716,10 @@ function clearSelectedStation() {
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = null;
+  updateDocumentTitle();
 }
 
-function selectStation(code) {
+function selectStation(code, { updateHistory = true } = {}) {
   selectedStation = stations.find((station) => station.code === code);
   if (!selectedStation) return;
 
@@ -1558,13 +1730,15 @@ function selectStation(code) {
   defaultStationButton.disabled = false;
   updateLocation(selectedStation);
   loadStation();
+  updateDocumentTitle();
+  if (updateHistory) pushUrl(pathForRoute({ station: selectedStation }));
 
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = window.setInterval(loadStation, 20000);
 }
 
-function activateView(viewId) {
-  if (viewId === "homeView") {
+function activateView(viewId, { clearStation = viewId === "homeView", updateHistory = true } = {}) {
+  if (clearStation || viewId !== "homeView") {
     clearSelectedStation();
   }
 
@@ -1577,17 +1751,23 @@ function activateView(viewId) {
   views.forEach((view) => {
     view.classList.toggle("active", view.id === viewId);
   });
+
+  updateDocumentTitle();
+  if (updateHistory && activeNetwork) pushUrl(pathForRoute({ viewId }));
 }
 
 menuItems.forEach((item) => {
-  item.addEventListener("click", () => activateView(item.dataset.view));
+  item.addEventListener("click", (event) => {
+    event.preventDefault();
+    activateView(item.dataset.view);
+  });
 });
 
 networkMap.addEventListener("click", (event) => {
   const stationElement = event.target.closest("[data-map-station]");
   if (!stationElement) return;
 
-  activateView("homeView");
+  activateView("homeView", { clearStation: false, updateHistory: false });
   selectStation(stationElement.dataset.mapStation);
 });
 
@@ -1598,7 +1778,7 @@ networkMap.addEventListener("keydown", (event) => {
   if (!stationElement) return;
 
   event.preventDefault();
-  activateView("homeView");
+  activateView("homeView", { clearStation: false, updateHistory: false });
   selectStation(stationElement.dataset.mapStation);
 });
 
@@ -1653,9 +1833,13 @@ networkOptions.forEach((button) => {
 [networkSwitch, networkSwitchOutage].forEach((button) => {
   button.addEventListener("click", showNetworkChoice);
 });
+window.addEventListener("popstate", () => {
+  applyRoute();
+});
 
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
+applyRoute();
 window.setInterval(loadLineStatus, 60000);
 
 if ("serviceWorker" in navigator) {
