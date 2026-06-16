@@ -197,6 +197,7 @@ const networkConfigs = {
   lisbon: {
     id: "lisbon",
     label: "Metro de Lisboa",
+    sunlightCoordinates: [38.7223, -9.1393],
     stationLabel: "Estação",
     mapPrefix: "Metro",
     dataMode: "live",
@@ -212,6 +213,7 @@ const networkConfigs = {
   porto: {
     id: "porto",
     label: "Metro do Porto",
+    sunlightCoordinates: [41.1579, -8.6291],
     stationLabel: "Estação",
     mapPrefix: "Metro do Porto",
     dataMode: "estimated",
@@ -237,6 +239,7 @@ let stationNamesByCode = {};
 const SERVICE_START_MINUTES = 6 * 60 + 30;
 const SERVICE_END_MINUTES = 25 * 60;
 const BETWEEN_STATIONS_SECONDS = 105;
+const AUTOMATIC_THEME_REFRESH_MS = 5 * 60 * 1000;
 
 const networkChoice = document.querySelector("#networkChoice");
 const appShell = document.querySelector("#appShell");
@@ -735,6 +738,7 @@ function applyNetworkConfig(networkId) {
   serviceAlertShown = false;
   serviceAlert.hidden = true;
   appShell.classList.remove("outage-mode");
+  applyAutomaticTheme();
   updateMenuLinks();
 
   if (refreshTimer) window.clearInterval(refreshTimer);
@@ -874,7 +878,54 @@ function toggleSelectedFavorite() {
 function preferredTheme() {
   const stored = window.localStorage.getItem("metro-theme");
   if (stored === "dark" || stored === "light") return stored;
-  return "dark";
+  return daylightTheme();
+}
+
+function dayOfYear(date) {
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+  const today = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return Math.floor((today - start) / 86400000);
+}
+
+function isDaylight(date = new Date(), coordinates = networkConfigs.lisbon.sunlightCoordinates) {
+  const [latitude, longitude] = coordinates;
+  const radians = Math.PI / 180;
+  const minutesUtc = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+  const gamma = (2 * Math.PI / 365) * (dayOfYear(date) - 1 + ((minutesUtc / 60) - 12) / 24);
+  const equationOfTime = 229.18 * (
+    0.000075
+    + 0.001868 * Math.cos(gamma)
+    - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma)
+    - 0.040849 * Math.sin(2 * gamma)
+  );
+  const solarDeclination = 0.006918
+    - 0.399912 * Math.cos(gamma)
+    + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma)
+    + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma)
+    + 0.00148 * Math.sin(3 * gamma);
+  const trueSolarMinutes = (minutesUtc + equationOfTime + 4 * longitude + 1440) % 1440;
+  const hourAngle = (trueSolarMinutes / 4 - 180) * radians;
+  const latitudeRadians = latitude * radians;
+  const solarElevation = Math.asin(
+    Math.sin(latitudeRadians) * Math.sin(solarDeclination)
+    + Math.cos(latitudeRadians) * Math.cos(solarDeclination) * Math.cos(hourAngle),
+  ) / radians;
+
+  return solarElevation > -0.833;
+}
+
+function daylightTheme() {
+  const coordinates = activeNetwork?.sunlightCoordinates || networkConfigs.lisbon.sunlightCoordinates;
+  return isDaylight(new Date(), coordinates) ? "light" : "dark";
+}
+
+function applyAutomaticTheme() {
+  const stored = window.localStorage.getItem("metro-theme");
+  if (stored === "dark" || stored === "light") return;
+  setTheme(daylightTheme(), { persist: false });
 }
 
 function setTheme(theme, { persist = true } = {}) {
@@ -1841,6 +1892,7 @@ setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem(
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 applyRoute();
 window.setInterval(loadLineStatus, 60000);
+window.setInterval(applyAutomaticTheme, AUTOMATIC_THEME_REFRESH_MS);
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
