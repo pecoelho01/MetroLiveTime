@@ -1513,9 +1513,7 @@ function renderTrains(payload) {
             <div class="train-row">
               <div>
                 <strong>${labels[index] || t("prediction", { number: index + 1 })} - ${train.destination}</strong>
-                <div class="train-meta">
-                  ${train.source === "estimated" ? t("estimatedBySchedule") : train.time ? t("realDataAt", { time: train.time }) : t("dataRealtime")}
-                </div>
+                ${train.source === "estimated" ? `<div class="train-meta">${t("estimatedBySchedule")}</div>` : ""}
               </div>
               <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
             </div>

@@ -365,7 +365,7 @@ function renderGroups(groups) {
           <div class="train-row">
             <div>
               <strong>${index === 0 ? "Próximo" : index === 1 ? "Seguinte" : "A seguir"}</strong>
-              <div class="train-meta">${train.source === "estimated" ? "Horário estimado" : "Dados reais"}</div>
+              ${train.source === "estimated" ? `<div class="train-meta">Horário estimado</div>` : ""}
             </div>
             <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
           </div>
