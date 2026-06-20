@@ -1941,7 +1941,9 @@ function renderElevatorOperationality(station, status) {
         return `
           <div class="elevator-equipment__row">
             <strong class="elevator-equipment__number">
-              <span class="elevator-symbol" aria-hidden="true">↕</span>
+              <span class="elevator-symbol" aria-hidden="true">
+                <img src="/elevator.svg" alt="" />
+              </span>
               ${escapeHtml(currentLanguage === "en" ? `Lift ${item.number}` : `Elevador ${item.number}`)}
             </strong>
             <span class="elevator-equipment__location">${escapeHtml(item.location)}</span>
