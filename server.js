@@ -3,6 +3,7 @@ const { readFile } = require("node:fs/promises");
 const { extname, join, normalize } = require("node:path");
 const {
   getDestinations,
+  getElevatorStatus,
   getIntervals,
   getStatus,
   getWaiting,
@@ -26,6 +27,11 @@ const mimeTypes = {
 async function handleApi(req, res, pathname) {
   if (pathname === "/api/status") {
     sendJson(res, 200, await getStatus());
+    return;
+  }
+
+  if (pathname === "/api/elevators") {
+    sendJson(res, 200, await getElevatorStatus());
     return;
   }
 

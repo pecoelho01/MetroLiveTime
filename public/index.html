@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=27" />
+    <link rel="stylesheet" href="/styles.css?v=30" />
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -91,19 +91,37 @@
           <button id="reloadButton" type="button" data-i18n="refreshButton">Atualizar</button>
         </div>
 
-        <div id="notice" class="notice" hidden></div>
-        <div id="trains" class="trains empty">
-          <p data-i18n="emptySelectStation">Seleciona uma estação para veres os próximos comboios por destino.</p>
-        </div>
+        <section id="timesCard" class="station-detail-card" hidden>
+          <button id="timesToggle" class="station-detail-toggle" type="button" aria-expanded="true" aria-controls="timesPanel">
+            <span data-i18n="timesTitle">Tempos</span>
+            <span id="timesToggleIcon" aria-hidden="true">−</span>
+          </button>
+          <div id="timesPanel" class="station-detail-panel">
+            <div id="notice" class="notice" hidden></div>
+            <div id="trains" class="trains empty">
+              <p data-i18n="emptySelectStation">Seleciona uma estação para veres os próximos comboios por destino.</p>
+            </div>
+          </div>
+        </section>
 
-        <section id="locationCard" class="location-card" hidden>
-          <button id="locationToggle" class="location-toggle" type="button" aria-expanded="false" aria-controls="locationPanel">
+        <section id="locationCard" class="station-detail-card" hidden>
+          <button id="locationToggle" class="station-detail-toggle" type="button" aria-expanded="false" aria-controls="locationPanel">
             <span data-i18n="locationTitle">Localização</span>
             <span id="locationToggleIcon" aria-hidden="true">+</span>
           </button>
-          <div id="locationPanel" class="location-panel" hidden>
+          <div id="locationPanel" class="station-detail-panel location-panel" hidden>
             <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-i18n-attr="title:mapTitle"></iframe>
             <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer" data-i18n="openMaps">Abrir no Google Maps</a>
+          </div>
+        </section>
+
+        <section id="accessibilityCard" class="station-detail-card" hidden>
+          <button id="accessibilityToggle" class="station-detail-toggle" type="button" aria-expanded="false" aria-controls="accessibilityPanel">
+            <span data-i18n="accessibilityTitle">Acessibilidade</span>
+            <span id="accessibilityToggleIcon" aria-hidden="true">+</span>
+          </button>
+          <div id="accessibilityPanel" class="station-detail-panel accessibility-panel" hidden>
+            <div id="accessibilityContent"></div>
           </div>
         </section>
         </section>
@@ -179,6 +197,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=27"></script>
+    <script src="/app.js?v=30"></script>
   </body>
 </html>

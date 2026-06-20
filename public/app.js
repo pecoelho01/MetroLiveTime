@@ -193,6 +193,8 @@ const lisbonLineHeadwayMinutes = {
   Vermelha: 10,
 };
 
+const lisbonLimitedAccessibilityStations = new Set(["AV", "JZ", "PA", "PE"]);
+
 const networkConfigs = {
   lisbon: {
     id: "lisbon",
@@ -263,12 +265,21 @@ const views = document.querySelectorAll(".view");
 const serviceAlert = document.querySelector("#serviceAlert");
 const serviceAlertBody = document.querySelector("#serviceAlertBody");
 const serviceAlertClose = document.querySelector("#serviceAlertClose");
+const timesCard = document.querySelector("#timesCard");
+const timesToggle = document.querySelector("#timesToggle");
+const timesToggleIcon = document.querySelector("#timesToggleIcon");
+const timesPanel = document.querySelector("#timesPanel");
 const locationCard = document.querySelector("#locationCard");
 const locationToggle = document.querySelector("#locationToggle");
 const locationToggleIcon = document.querySelector("#locationToggleIcon");
 const locationPanel = document.querySelector("#locationPanel");
 const locationMap = document.querySelector("#locationMap");
 const openMapsLink = document.querySelector("#openMapsLink");
+const accessibilityCard = document.querySelector("#accessibilityCard");
+const accessibilityToggle = document.querySelector("#accessibilityToggle");
+const accessibilityToggleIcon = document.querySelector("#accessibilityToggleIcon");
+const accessibilityPanel = document.querySelector("#accessibilityPanel");
+const accessibilityContent = document.querySelector("#accessibilityContent");
 const themeToggle = document.querySelector("#themeToggle");
 const nearestButton = document.querySelector("#nearestButton");
 const defaultStationButton = document.querySelector("#defaultStationButton");
@@ -293,6 +304,9 @@ let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
 let currentLanguage = "pt";
 let isApplyingRoute = false;
+let elevatorStatusPromise = null;
+let elevatorStatusFetchedAt = 0;
+const ELEVATOR_STATUS_CACHE_MS = 60 * 1000;
 
 const networkPathSegments = {
   lisbon: "lisboa",
@@ -328,6 +342,34 @@ const translations = {
     aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
     addFavorite: "Adicionar aos favoritos",
     addFavoriteAria: "Adicionar estação aos favoritos",
+    accessibilityBoarding: "Embarque",
+    accessibilityBoardingLisbon: "Rampa de acesso ao comboio disponível com apoio do operador.",
+    accessibilityBoardingPorto: "Cais e veículos nivelados, sem degraus no embarque.",
+    accessibilityFull: "Acessibilidade plena",
+    accessibilityFullDescription: "Existe um percurso acessível entre a rua e os cais.",
+    accessibilityInformation: "Informação",
+    accessibilityInformationLisbon: "Sinalização visual e recursos de orientação na estação.",
+    accessibilityInformationPorto: "Informação visual e sonora nos veículos e nas estações.",
+    accessibilityLiftAvailability: "Operacionalidade dos elevadores",
+    accessibilityLiftEquipment: "Equipamento",
+    accessibilityLiftLocation: "Localização",
+    accessibilityLiftLoading: "A consultar o estado atual...",
+    accessibilityLiftNoData: "O operador não disponibiliza o estado dos elevadores em tempo real.",
+    accessibilityLiftNone: "Esta estação não tem elevadores.",
+    accessibilityLiftOperational: ({ operational, total }) => `${operational} de ${total} elevadores operacionais`,
+    accessibilityLiftOutOfService: ({ count }) => `${count} fora de serviço`,
+    accessibilityLiftState: "Estado",
+    accessibilityLiftUnavailable: "Não foi possível consultar o estado atual dos elevadores.",
+    accessibilityOutOfService: "Fora de serviço",
+    accessibilityLimited: "Acessibilidade condicionada",
+    accessibilityLimitedDescription: "Não existe um percurso contínuo sem escadas entre a rua e os cais.",
+    accessibilityRoute: "Acesso aos cais",
+    accessibilityRouteLisbon: "Elevadores ligam a rua, o átrio e os cais.",
+    accessibilityRouteLisbonLimited: "Acesso feito por escadas e, quando disponível, escadas rolantes.",
+    accessibilityRoutePorto: "Elevadores nas estações subterrâneas e rampas nas estações de superfície.",
+    accessibilitySource: "Consultar informação oficial",
+    accessibilityTitle: "Acessibilidade",
+    accessibilityWarning: "O estado dos equipamentos pode mudar. Confirma elevadores e escadas antes da viagem.",
     allLinesOutageText: "As quatro linhas do Metro de Lisboa estão fora de serviço neste momento. A pesquisa de estações fica indisponível até a circulação ser retomada.",
     allLinesOutageTitle: "Metro de Lisboa fora de serviço",
     apiFallbackNotice: "Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.",
@@ -402,6 +444,7 @@ const translations = {
     switchNetwork: "Mudar metro",
     someEstimatedNotice: "Alguns sentidos ainda não têm dados em tempo real. Esses tempos aparecem marcados como estimados e serão substituídos automaticamente quando a API oficial voltar a responder.",
     third: "A seguir",
+    timesTitle: "Tempos",
     updatedAt: ({ time }) => `Atualizado ${time}`,
     understoodButton: "Entendi",
   },
@@ -411,6 +454,34 @@ const translations = {
     aboutText2: "Independent project using data made available by operator APIs and open sources.",
     addFavorite: "Add to favorites",
     addFavoriteAria: "Add station to favorites",
+    accessibilityBoarding: "Boarding",
+    accessibilityBoardingLisbon: "A boarding ramp is available with operator assistance.",
+    accessibilityBoardingPorto: "Platforms and vehicles are level, with step-free boarding.",
+    accessibilityFull: "Fully accessible",
+    accessibilityFullDescription: "An accessible route is available between street level and the platforms.",
+    accessibilityInformation: "Information",
+    accessibilityInformationLisbon: "Visual signage and orientation resources are available at the station.",
+    accessibilityInformationPorto: "Visual and audio information is available in vehicles and stations.",
+    accessibilityLiftAvailability: "Lift availability",
+    accessibilityLiftEquipment: "Equipment",
+    accessibilityLiftLocation: "Location",
+    accessibilityLiftLoading: "Checking current status...",
+    accessibilityLiftNoData: "The operator does not provide real-time lift status.",
+    accessibilityLiftNone: "This station has no lifts.",
+    accessibilityLiftOperational: ({ operational, total }) => `${operational} of ${total} lifts operational`,
+    accessibilityLiftOutOfService: ({ count }) => `${count} out of service`,
+    accessibilityLiftState: "Status",
+    accessibilityLiftUnavailable: "Current lift status could not be loaded.",
+    accessibilityOutOfService: "Out of service",
+    accessibilityLimited: "Limited accessibility",
+    accessibilityLimitedDescription: "There is no continuous step-free route between street level and the platforms.",
+    accessibilityRoute: "Platform access",
+    accessibilityRouteLisbon: "Lifts connect street level, the concourse and the platforms.",
+    accessibilityRouteLisbonLimited: "Access is by stairs and, where available, escalators.",
+    accessibilityRoutePorto: "Lifts at underground stations and ramps at surface stations.",
+    accessibilitySource: "View official information",
+    accessibilityTitle: "Accessibility",
+    accessibilityWarning: "Equipment status can change. Check lifts and escalators before travelling.",
     allLinesOutageText: "All four Lisbon Metro lines are currently out of service. Station search is unavailable until service resumes.",
     allLinesOutageTitle: "Lisbon Metro out of service",
     apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
@@ -485,6 +556,7 @@ const translations = {
     switchNetwork: "Change metro",
     someEstimatedNotice: "Some directions still do not have real-time data. These arrivals are marked as estimated and will be replaced automatically when the official API responds again.",
     third: "After that",
+    timesTitle: "Arrivals",
     updatedAt: ({ time }) => `Updated ${time}`,
     understoodButton: "Got it",
   },
@@ -500,6 +572,10 @@ function normalizeText(value) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function stationMatchKey(value) {
+  return normalizeText(value).replace(/[^a-z0-9]/g, "");
 }
 
 function slugify(value) {
@@ -656,6 +732,7 @@ function setLanguage(language, { persist = true } = {}) {
   if (selectedStation) {
     selectedName.textContent = selectedStation.name;
     updateLocation(selectedStation);
+    updateAccessibility(selectedStation);
     loadStation();
   } else {
     resetSelectionText();
@@ -752,6 +829,8 @@ function applyNetworkConfig(networkId) {
   stationSearch.placeholder = t("stationPlaceholder");
   stationSelect.value = "";
   locationCard.hidden = true;
+  timesCard.hidden = true;
+  accessibilityCard.hidden = true;
   defaultStationButton.disabled = true;
   results.classList.remove("visible");
   trains.className = "trains empty";
@@ -1733,10 +1812,16 @@ function closeServiceAlert() {
   serviceAlert.hidden = true;
 }
 
-function setLocationExpanded(expanded) {
-  locationToggle.setAttribute("aria-expanded", String(expanded));
-  locationToggleIcon.textContent = expanded ? "-" : "+";
-  locationPanel.hidden = !expanded;
+function setDetailExpanded(toggle, icon, panel, expanded) {
+  toggle.setAttribute("aria-expanded", String(expanded));
+  icon.textContent = expanded ? "−" : "+";
+  panel.hidden = !expanded;
+}
+
+function resetStationDetails() {
+  setDetailExpanded(timesToggle, timesToggleIcon, timesPanel, true);
+  setDetailExpanded(locationToggle, locationToggleIcon, locationPanel, false);
+  setDetailExpanded(accessibilityToggle, accessibilityToggleIcon, accessibilityPanel, false);
 }
 
 function updateLocation(station) {
@@ -1746,7 +1831,161 @@ function updateLocation(station) {
   locationMap.src = `https://www.google.com/maps?q=${query}&output=embed`;
   openMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
   openMapsLink.setAttribute("aria-label", t("openStationMaps", { name: station.name }));
-  setLocationExpanded(false);
+}
+
+function accessibilityDetails(station) {
+  if (activeNetwork.id === "porto") {
+    return {
+      full: true,
+      route: t("accessibilityRoutePorto"),
+      boarding: t("accessibilityBoardingPorto"),
+      information: t("accessibilityInformationPorto"),
+      source: "https://www.metrodoporto.pt/pages/316",
+    };
+  }
+
+  const full = !lisbonLimitedAccessibilityStations.has(station.code);
+  return {
+    full,
+    route: full ? t("accessibilityRouteLisbon") : t("accessibilityRouteLisbonLimited"),
+    boarding: full ? t("accessibilityBoardingLisbon") : t("accessibilityLimitedDescription"),
+    information: t("accessibilityInformationLisbon"),
+    source: `https://www.metrolisboa.pt/viajar/${slugify(station.name)}/`,
+  };
+}
+
+function updateAccessibility(station) {
+  const details = accessibilityDetails(station);
+  const statusClass = details.full ? "full" : "limited";
+  const statusLabel = details.full ? t("accessibilityFull") : t("accessibilityLimited");
+  const description = details.full ? t("accessibilityFullDescription") : t("accessibilityLimitedDescription");
+
+  accessibilityCard.hidden = false;
+  accessibilityContent.innerHTML = `
+    <div class="accessibility-status ${statusClass}">
+      <span class="accessibility-status__dot" aria-hidden="true"></span>
+      <div>
+        <strong>${escapeHtml(statusLabel)}</strong>
+        <p>${escapeHtml(description)}</p>
+      </div>
+    </div>
+    <dl class="accessibility-list">
+      <div>
+        <dt>${escapeHtml(t("accessibilityLiftAvailability"))}</dt>
+        <dd id="elevatorOperationality" class="elevator-operationality">
+          <span class="elevator-state-dot loading" aria-hidden="true"></span>
+          <span>${escapeHtml(activeNetwork.id === "lisbon" ? t("accessibilityLiftLoading") : t("accessibilityLiftNoData"))}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityRoute"))}</dt>
+        <dd>${escapeHtml(details.route)}</dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityBoarding"))}</dt>
+        <dd>${escapeHtml(details.boarding)}</dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityInformation"))}</dt>
+        <dd>${escapeHtml(details.information)}</dd>
+      </div>
+    </dl>
+    <p class="accessibility-warning">${escapeHtml(t("accessibilityWarning"))}</p>
+    <a class="accessibility-source" href="${escapeHtml(details.source)}" target="_blank" rel="noreferrer">
+      ${escapeHtml(t("accessibilitySource"))}
+    </a>
+  `;
+
+  if (activeNetwork.id === "lisbon") loadElevatorOperationality(station);
+}
+
+function elevatorStatusForStation(payload, station) {
+  const stationKey = stationMatchKey(station.name);
+  return payload?.stations?.find((item) => stationMatchKey(item.name) === stationKey) || null;
+}
+
+function renderElevatorOperationality(station, status) {
+  if (selectedStation?.code !== station.code) return;
+
+  const target = document.querySelector("#elevatorOperationality");
+  if (!target) return;
+
+  if (!status) {
+    target.className = "elevator-operationality unavailable";
+    target.innerHTML = `
+      <span class="elevator-state-dot unavailable" aria-hidden="true"></span>
+      <span>${escapeHtml(t("accessibilityLiftNone"))}</span>
+    `;
+    return;
+  }
+
+  const disrupted = status.outOfService > 0;
+  const detail = disrupted ? ` · ${t("accessibilityLiftOutOfService", { count: status.outOfService })}` : "";
+  target.className = `elevator-operationality ${disrupted ? "disrupted" : "operational"}`;
+  target.innerHTML = `
+    <div class="elevator-summary">
+      <span class="elevator-state-dot ${disrupted ? "disrupted" : "operational"}" aria-hidden="true"></span>
+      <span>
+        <strong>${escapeHtml(t("accessibilityLiftOperational", status))}</strong>${escapeHtml(detail)}
+      </span>
+    </div>
+    <div class="elevator-equipment">
+      <div class="elevator-equipment__heading" aria-hidden="true">
+        <span>${escapeHtml(t("accessibilityLiftEquipment"))}</span>
+        <span>${escapeHtml(t("accessibilityLiftLocation"))}</span>
+        <span>${escapeHtml(t("accessibilityLiftState"))}</span>
+      </div>
+      ${status.equipment.map((item) => {
+        const stateLabel = item.operational ? t("operational") : t("accessibilityOutOfService");
+        const stateClass = item.operational ? "operational" : "disrupted";
+        return `
+          <div class="elevator-equipment__row">
+            <strong class="elevator-equipment__number">
+              <span class="elevator-symbol" aria-hidden="true">↕</span>
+              ${escapeHtml(currentLanguage === "en" ? `Lift ${item.number}` : `Elevador ${item.number}`)}
+            </strong>
+            <span class="elevator-equipment__location">${escapeHtml(item.location)}</span>
+            <span class="elevator-equipment__state ${stateClass}">
+              <span>${escapeHtml(stateLabel)}</span>
+              <span class="elevator-state-dot ${stateClass}" aria-hidden="true"></span>
+            </span>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+async function loadElevatorOperationality(station) {
+  const target = document.querySelector("#elevatorOperationality");
+  if (!target) return;
+
+  try {
+    if (Date.now() - elevatorStatusFetchedAt >= ELEVATOR_STATUS_CACHE_MS) {
+      elevatorStatusPromise = null;
+    }
+
+    elevatorStatusPromise ||= fetch("/api/elevators").then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) throw data;
+      elevatorStatusFetchedAt = Date.now();
+      return data;
+    }).catch((error) => {
+      elevatorStatusPromise = null;
+      elevatorStatusFetchedAt = 0;
+      throw error;
+    });
+
+    const payload = await elevatorStatusPromise;
+    renderElevatorOperationality(station, elevatorStatusForStation(payload, station));
+  } catch {
+    if (selectedStation?.code !== station.code) return;
+    target.className = "elevator-operationality unavailable";
+    target.innerHTML = `
+      <span class="elevator-state-dot unavailable" aria-hidden="true"></span>
+      <span>${escapeHtml(t("accessibilityLiftUnavailable"))}</span>
+    `;
+  }
 }
 
 function clearSelectedStation() {
@@ -1754,10 +1993,14 @@ function clearSelectedStation() {
   stationSearch.value = "";
   stationSelect.value = "";
   results.classList.remove("visible");
+  timesCard.hidden = true;
   locationCard.hidden = true;
+  accessibilityCard.hidden = true;
   defaultStationButton.disabled = true;
   locationMap.removeAttribute("src");
   openMapsLink.href = "#";
+  accessibilityContent.innerHTML = "";
+  resetStationDetails();
   setNotice("");
   renderFavorites();
   syncDot.classList.remove("ok", "estimated");
@@ -1777,7 +2020,10 @@ function selectStation(code, { updateHistory = true } = {}) {
   renderFavorites();
   renderNetworkMap();
   defaultStationButton.disabled = false;
+  timesCard.hidden = false;
   updateLocation(selectedStation);
+  updateAccessibility(selectedStation);
+  resetStationDetails();
   loadStation();
   updateDocumentTitle();
   if (updateHistory) pushUrl(pathForRoute({ station: selectedStation }));
@@ -1838,7 +2084,18 @@ serviceAlert.addEventListener("click", (event) => {
 });
 
 locationToggle.addEventListener("click", () => {
-  setLocationExpanded(locationPanel.hidden);
+  setDetailExpanded(locationToggle, locationToggleIcon, locationPanel, locationPanel.hidden);
+});
+
+timesToggle.addEventListener("click", () => {
+  setDetailExpanded(timesToggle, timesToggleIcon, timesPanel, timesPanel.hidden);
+});
+
+accessibilityToggle.addEventListener("click", () => {
+  setDetailExpanded(accessibilityToggle, accessibilityToggleIcon, accessibilityPanel, accessibilityPanel.hidden);
+  if (!accessibilityPanel.hidden && selectedStation && activeNetwork.id === "lisbon") {
+    loadElevatorOperationality(selectedStation);
+  }
 });
 
 stationSearch.addEventListener("change", () => {
