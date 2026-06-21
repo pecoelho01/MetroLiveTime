@@ -1,6 +1,8 @@
 # MetroLiveTime
 
-Site minimalista para consultar os próximos metros por estação no Metro de Lisboa.
+Site minimalista para consultar os próximos metros por estação e planear viagens nas redes de Lisboa e do Porto.
+
+No separador **Viagem**, a pessoa indica a estação onde começa e o local para onde quer ir. A aplicação escolhe a estação de chegada mais conveniente, calcula o percurso direto ou com transbordo, mostra os próximos metros em tempo real quando a API está configurada e recomenda a entrada física da estação mais próxima do destino.
 
 ## API usada
 

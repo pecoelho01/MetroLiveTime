@@ -4,8 +4,11 @@ const { extname, join, normalize } = require("node:path");
 const {
   getDestinations,
   getElevatorStatus,
+  getExitAddress,
+  getGeocode,
   getIntervals,
   getStatus,
+  getStationExits,
   getWaiting,
   handleError,
   sendJson,
@@ -24,7 +27,7 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
 };
 
-async function handleApi(req, res, pathname) {
+async function handleApi(req, res, pathname, searchParams) {
   if (pathname === "/api/status") {
     sendJson(res, 200, await getStatus());
     return;
@@ -42,6 +45,31 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === "/api/destinations") {
     sendJson(res, 200, await getDestinations());
+    return;
+  }
+
+  if (pathname === "/api/geocode") {
+    sendJson(res, 200, await getGeocode(
+      searchParams.get("q"),
+      searchParams.get("network") === "porto" ? "porto" : "lisbon",
+    ));
+    return;
+  }
+
+  if (pathname === "/api/station-exits") {
+    sendJson(res, 200, await getStationExits(
+      searchParams.get("name"),
+      searchParams.get("lat"),
+      searchParams.get("lon"),
+    ));
+    return;
+  }
+
+  if (pathname === "/api/exit-address") {
+    sendJson(res, 200, await getExitAddress(
+      searchParams.get("lat"),
+      searchParams.get("lon"),
+    ));
     return;
   }
 
@@ -88,7 +116,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
 
     if (url.pathname.startsWith("/api/")) {
-      await handleApi(req, res, url.pathname);
+      await handleApi(req, res, url.pathname, url.searchParams);
       return;
     }
 

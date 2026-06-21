@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=31" />
+    <link rel="stylesheet" href="/styles.css?v=40" />
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -40,6 +40,7 @@
     <main id="appShell" class="shell" hidden>
       <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
         <a class="menu-item active" href="/lisboa" data-view="homeView" aria-current="page" data-i18n="homeMenu">Início</a>
+        <a class="menu-item" href="/lisboa/viagem" data-view="journeyView" data-i18n="journeyMenu">Viagem</a>
         <a class="menu-item" href="/lisboa/linhas" data-view="linesView" data-i18n="linesMenu">Linhas</a>
         <a class="menu-item" href="/lisboa/mapa" data-view="mapView" data-i18n="mapMenu">Mapa</a>
         <a class="menu-item" href="/lisboa/sobre" data-view="aboutView" data-i18n="aboutMenu">Sobre</a>
@@ -146,6 +147,37 @@
         </section>
       </section>
 
+      <section id="journeyView" class="view">
+        <section class="results visible journey-panel">
+          <div class="section-heading">
+            <p class="eyebrow" data-i18n="journeyEyebrow">Planeador de viagem</p>
+            <h2 data-i18n="journeyTitle">Pesquisa a tua viagem</h2>
+          </div>
+          <form id="journeyForm" class="journey-form">
+            <div class="journey-fields">
+              <label class="journey-field">
+                <span data-i18n="journeyOrigin">Estação de início</span>
+                <input id="journeyOrigin" list="journeyStationOptions" type="search" autocomplete="off" required placeholder="Estação de partida" data-i18n-attr="placeholder:journeyOriginPlaceholder" />
+              </label>
+              <label class="journey-field">
+                <span data-i18n="journeyDestination">Para onde vais?</span>
+                <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" data-i18n-attr="placeholder:journeyDestinationPlaceholder" />
+              </label>
+            </div>
+            <datalist id="journeyStationOptions"></datalist>
+            <button class="journey-submit" type="submit" data-i18n="journeySearch">Pesquisar viagem</button>
+          </form>
+          <p class="journey-attribution"><span data-i18n="journeyGeocodeAttribution">Pesquisa de locais por</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
+          <div id="journeyError" class="journey-error" role="alert" hidden></div>
+        </section>
+
+        <section id="journeyResults" class="results visible journey-results" hidden>
+          <div id="journeySummary" class="journey-summary"></div>
+          <div id="journeyTimeline" class="journey-timeline"></div>
+          <div id="journeyAccess" class="journey-access"></div>
+        </section>
+      </section>
+
       <section id="linesView" class="view">
         <section class="results visible">
           <div class="section-heading">
@@ -197,6 +229,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=31"></script>
+    <script src="/app.js?v=40"></script>
   </body>
 </html>
