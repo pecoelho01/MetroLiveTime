@@ -1387,6 +1387,41 @@ h2 {
   color: var(--warn);
 }
 
+.journey-upcoming-trains {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.journey-upcoming-trains > span,
+.journey-upcoming-trains small {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.journey-upcoming-trains > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.journey-upcoming-trains strong {
+  background: var(--panel);
+  border: 1px solid currentColor;
+  font-size: 10px;
+  padding: 4px 6px;
+}
+
+.journey-upcoming-trains.live {
+  color: var(--live-ink);
+}
+
+.journey-upcoming-trains.estimated {
+  color: var(--warn);
+}
+
 .journey-ride {
   border-left: 3px solid var(--line-strong);
   display: grid;

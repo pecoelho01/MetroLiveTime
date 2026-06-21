@@ -551,6 +551,7 @@ const translations = {
     journeyLineDirection: ({ line, direction }) => `Linha ${line}, sentido ${direction}`,
     journeyLiveTimes: "tempos em tempo real",
     journeyMenu: "Viagem",
+    journeyMixedTimes: "Tempo real e estimativas",
     journeyOrigin: "Estação de início",
     journeyOriginPlaceholder: "Estação de partida",
     journeySearch: "Pesquisar viagem",
@@ -572,6 +573,7 @@ const translations = {
     journeyFullTransitDescription: "Não existe uma ligação intermédia suficientemente segura para este destino. Consulta no Google Maps o melhor percurso desde a estação de início.",
     journeyFullTransitLink: "Ver percurso completo no Google Maps",
     journeyFullTransitMeta: "Sem interface recomendado automaticamente",
+    journeyNextTrains: "Próximos metros",
     journeyTrainIn: ({ wait }) => `Próximo metro em ${wait}`,
     languageAria: "Mudar para inglês",
     languageButton: "EN",
@@ -707,6 +709,7 @@ const translations = {
     journeyLineDirection: ({ line, direction }) => `Line ${line}, towards ${direction}`,
     journeyLiveTimes: "real-time arrivals",
     journeyMenu: "Journey",
+    journeyMixedTimes: "Real time and estimates",
     journeyOrigin: "Origin station",
     journeyOriginPlaceholder: "Departure station",
     journeySearch: "Plan journey",
@@ -728,6 +731,7 @@ const translations = {
     journeyFullTransitDescription: "There is no sufficiently reliable interchange recommendation for this destination. Check the best route from the starting station in Google Maps.",
     journeyFullTransitLink: "View complete route in Google Maps",
     journeyFullTransitMeta: "No interchange recommended automatically",
+    journeyNextTrains: "Next metros",
     journeyTrainIn: ({ wait }) => `Next metro in ${wait}`,
     languageAria: "Switch to Portuguese",
     languageButton: "PT",
@@ -1824,22 +1828,64 @@ function renderJourney(journey) {
   const renderedSegments = journey.segments.map((segment, index) => {
     if (index > 0) cursor = new Date(cursor.getTime() + TRANSFER_SECONDS * 1000);
     const readyInSeconds = Math.max(0, Math.round((cursor.getTime() - now.getTime()) / 1000));
-    const liveTrain = (journey.liveTimes?.[index] || [])
+    const liveTrains = (journey.liveTimes?.[index] || [])
       .map((train) => ({ ...train, seconds: Math.max(0, train.seconds - liveElapsedSeconds) }))
-      .find((train) => train.seconds >= readyInSeconds);
-    const waitSeconds = liveTrain
-      ? Math.max(0, liveTrain.seconds - readyInSeconds)
-      : expectedJourneyWaitSeconds(segment, cursor, index === 0);
+      .filter((train) => train.seconds >= readyInSeconds)
+      .slice(0, 3)
+      .map((train) => ({
+        ...train,
+        waitSeconds: Math.max(0, train.seconds - readyInSeconds),
+      }));
+    const direction = journeyDirection(segment);
+    const terminal = stations.find((station) => station.name === direction);
+    const estimatedTrains = terminal
+      ? estimateArrivals(segment.line, segment.codes[0], terminal.code, cursor)
+        .slice(0, 3)
+        .map((train) => ({ ...train, waitSeconds: train.seconds }))
+      : [];
+    const fallbackWait = expectedJourneyWaitSeconds(segment, cursor, index === 0);
+    const headwaySeconds = (lineHeadwayMinutes[segment.line] || 9) * 60;
+    const fallbackTrains = Array.from({ length: 3 }, (_, trainIndex) => ({
+      source: "estimated",
+      waitSeconds: fallbackWait + trainIndex * headwaySeconds,
+    }));
+    const availableTrains = liveTrains.length
+      ? liveTrains
+      : (estimatedTrains.length ? estimatedTrains : fallbackTrains);
+    const upcomingTrains = [...availableTrains];
+    while (upcomingTrains.length < 3) {
+      const previousWait = upcomingTrains[upcomingTrains.length - 1]?.waitSeconds
+        ?? fallbackWait - headwaySeconds;
+      upcomingTrains.push({
+        source: "estimated",
+        waitSeconds: previousWait + headwaySeconds,
+      });
+    }
+    const hasLiveTrains = upcomingTrains.some((train) => train.source === "live");
+    const hasEstimatedTrains = upcomingTrains.some((train) => train.source !== "live");
+    const liveTrain = upcomingTrains[0]?.source === "live" ? upcomingTrains[0] : null;
+    const waitSeconds = upcomingTrains[0]?.waitSeconds ?? fallbackWait;
     const departure = new Date(cursor.getTime() + waitSeconds * 1000);
     const rideSeconds = (segment.codes.length - 1) * BETWEEN_STATIONS_SECONDS;
     const arrival = new Date(departure.getTime() + rideSeconds * 1000);
     const start = stations.find((station) => station.code === segment.codes[0]);
     const end = stations.find((station) => station.code === segment.codes[segment.codes.length - 1]);
-    const direction = journeyDirection(segment);
     totalStations += segment.codes.length - 1;
     cursor = arrival;
 
-    return { ...segment, start, end, direction, departure, arrival, liveTrain, waitSeconds };
+    return {
+      ...segment,
+      start,
+      end,
+      direction,
+      departure,
+      arrival,
+      liveTrain,
+      hasLiveTrains,
+      hasEstimatedTrains,
+      upcomingTrains,
+      waitSeconds,
+    };
   });
 
   const walkingMinutes = journey.transportInterface ? 0 : Math.ceil(journey.walkingDistance / 80);
@@ -1874,11 +1920,19 @@ function renderJourney(journey) {
         <div>
           <strong>${escapeHtml(segment.start.name)}</strong>
           <span>${escapeHtml(index === 0 ? t("journeyDeparture") : t("journeyTransfer", { station: segment.start.name, line: segment.line }))}</span>
-          <span class="journey-live-status ${segment.liveTrain ? "live" : "estimated"}">
-            ${escapeHtml(segment.liveTrain
-              ? t("journeyTrainIn", { wait: formatWait({ seconds: segment.waitSeconds }) })
-              : t("estimatedBySchedule"))}
-          </span>
+          <div class="journey-upcoming-trains ${segment.hasLiveTrains ? "live" : "estimated"}">
+            <span>${escapeHtml(t("journeyNextTrains"))}</span>
+            <div>
+              ${segment.upcomingTrains.map((train) => `
+                <strong>${escapeHtml(formatWait({ seconds: train.waitSeconds }))}</strong>
+              `).join("")}
+            </div>
+            <small>${escapeHtml(segment.hasLiveTrains && segment.hasEstimatedTrains
+              ? t("journeyMixedTimes")
+              : segment.hasLiveTrains
+                ? t("liveTime")
+                : t("estimatedBySchedule"))}</small>
+          </div>
         </div>
       </div>
       <div class="journey-ride line-${lineClass[segment.line] || "default"}">
