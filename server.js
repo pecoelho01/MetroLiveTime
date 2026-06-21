@@ -59,6 +59,7 @@ async function handleApi(req, res, pathname, searchParams) {
   if (pathname === "/api/station-exits") {
     sendJson(res, 200, await getStationExits(
       searchParams.get("name"),
+      searchParams.get("code"),
       searchParams.get("lat"),
       searchParams.get("lon"),
     ));

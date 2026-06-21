@@ -478,6 +478,7 @@ const translations = {
     journeyErrorStations: "Seleciona uma estação de início válida.",
     journeyErrorUnavailable: "Não foi possível encontrar uma ligação entre estas estações.",
     journeyExit: "Saída",
+    journeyExitAttribution: "Saídas por",
     journeyExitFallback: ({ station }) => `Segue a sinalização para a saída principal de ${station}.`,
     journeyExitMap: "Ver percurso pedonal no mapa",
     journeyEyebrow: "Planeador de viagem",
@@ -623,6 +624,7 @@ const translations = {
     journeyErrorStations: "Select a valid origin station.",
     journeyErrorUnavailable: "No connection could be found between these stations.",
     journeyExit: "Exit",
+    journeyExitAttribution: "Exit data by",
     journeyExitFallback: ({ station }) => `Follow signs for the main exit at ${station}.`,
     journeyExitMap: "View walking directions",
     journeyEyebrow: "Journey planner",
@@ -1535,6 +1537,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
   try {
     const params = new URLSearchParams({
       name: station.name,
+      code: station.code,
       lat: String(coordinates[0]),
       lon: String(coordinates[1]),
     });
@@ -1551,6 +1554,12 @@ async function recommendedStationExit(station, destinationCoordinates) {
         ),
       }))
       .sort((a, b) => a.distance - b.distance)[0];
+    if (selected.label) {
+      const prefix = selected.elevator
+        ? (currentLanguage === "en" ? "Lift — " : "Elevador — ")
+        : "";
+      return { ...selected, label: `${prefix}${selected.label}` };
+    }
     const addressResponse = await fetch(`/api/exit-address?lat=${encodeURIComponent(selected.latitude)}&lon=${encodeURIComponent(selected.longitude)}`);
     const address = await addressResponse.json();
     if (!addressResponse.ok) return null;
@@ -2074,7 +2083,7 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
   const groups = new Map();
 
   const liveTrains = items
-    .flatMap(expandTrainItem);
+    .flatMap((item) => expandTrainItem(item));
   liveTrains.forEach((train) => {
     const key = trainDirectionKey(train);
     if (!groups.has(key)) groups.set(key, []);
