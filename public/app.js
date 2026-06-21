@@ -243,6 +243,7 @@ const SERVICE_END_MINUTES = 25 * 60;
 const BETWEEN_STATIONS_SECONDS = 105;
 const AUTOMATIC_THEME_REFRESH_MS = 5 * 60 * 1000;
 const TRANSFER_SECONDS = 4 * 60;
+const MAX_METRO_WALKING_DISTANCE = 1200;
 
 const journeyAccessGuides = {
   lisbon: {
@@ -296,6 +297,70 @@ const journeyAccessGuides = {
     P5778: { entrance: "Praça de Almeida Garrett", exit: "Estação de São Bento / Avenida dos Aliados" },
   },
 };
+
+const lisbonTransportInterfaces = [
+  {
+    stationCode: "CS",
+    label: "Cais do Sodré",
+    connection: "estação ferroviária ou terminal fluvial",
+    keywords: ["cascais", "estoril", "carcavelos", "parede", "oeiras", "paco de arcos", "paço de arcos", "caxias", "alges", "algés", "cacilhas", "seixal", "almada", "montijo"],
+    connectionRules: [
+      { keywords: ["cascais", "estoril", "carcavelos", "parede", "oeiras", "paco de arcos", "paço de arcos", "caxias", "alges", "algés"], connection: "estação ferroviária" },
+      { keywords: ["cacilhas", "seixal", "almada", "montijo"], connection: "terminal fluvial" },
+    ],
+    coordinates: [38.70525, -9.14418],
+  },
+  {
+    stationCode: "TP",
+    label: "Terreiro do Paço",
+    connection: "terminal fluvial",
+    keywords: ["barreiro", "moita", "baixa da banheira", "lavradio"],
+    coordinates: [38.70668, -9.13439],
+  },
+  {
+    stationCode: "JZ",
+    label: "Sete Rios",
+    connection: "estação ferroviária ou terminal rodoviário",
+    keywords: ["setubal", "setúbal", "palmela", "pinhal novo", "pragal", "corroios", "coina", "fogueteiro", "foros de amora", "quinta do conde", "azeitao", "azeitão", "fernao ferro", "fernão ferro", "charneca da caparica", "sesimbra"],
+    connectionRules: [
+      { keywords: ["setubal", "setúbal", "palmela", "pinhal novo", "pragal", "corroios", "coina", "fogueteiro", "foros de amora", "quinta do conde", "azeitao", "azeitão", "fernao ferro", "fernão ferro", "charneca da caparica"], connection: "estação ferroviária de Sete Rios" },
+      { keywords: ["sesimbra"], connection: "terminal rodoviário de Sete Rios" },
+    ],
+    coordinates: [38.74156, -9.16836],
+  },
+  {
+    stationCode: "CG",
+    label: "Campo Grande",
+    connection: "terminal rodoviário",
+    keywords: ["ericeira", "mafra", "malveira", "loures", "bucelas"],
+    coordinates: [38.76003, -9.15775],
+  },
+  {
+    stationCode: "OR",
+    label: "Oriente",
+    connection: "estação ferroviária ou terminal rodoviário",
+    keywords: ["vila franca", "alverca", "povoa de santa iria", "póvoa de santa iria", "santa iria de azoia", "santa iria de azóia", "sacavem", "sacavém", "alcochete"],
+    connectionRules: [
+      { keywords: ["vila franca", "alverca", "povoa de santa iria", "póvoa de santa iria", "santa iria de azoia", "santa iria de azóia"], connection: "estação ferroviária do Oriente" },
+      { keywords: ["sacavem", "sacavém", "alcochete"], connection: "terminal rodoviário do Oriente" },
+    ],
+    coordinates: [38.76788, -9.09913],
+  },
+  {
+    stationCode: "RB",
+    label: "Reboleira",
+    connection: "estação ferroviária e autocarros metropolitanos",
+    keywords: ["sintra", "queluz", "cacem", "cacém", "massama", "massamá", "agualva", "mira sintra"],
+    coordinates: [38.75172, -9.22416],
+  },
+  {
+    stationCode: "CM",
+    label: "Colégio Militar / Luz",
+    connection: "paragens de autocarro junto ao Centro Colombo",
+    keywords: ["carnaxide", "linda a velha", "linda-a-velha", "queijas"],
+    coordinates: [38.7536, -9.1888],
+  },
+];
 
 const networkChoice = document.querySelector("#networkChoice");
 const appShell = document.querySelector("#appShell");
@@ -497,6 +562,16 @@ const translations = {
     journeyWalkOnly: ({ station }) => `Já estás na estação mais conveniente: ${station}`,
     journeyWalkingDistance: ({ distance }) => `Cerca de ${distance} a pé até ao destino`,
     journeySearching: "A localizar destino...",
+    journeyTransitDescription: "O destino fica fora do alcance pedonal da rede de metro. Consulta o próximo comboio, autocarro ou barco no Google Maps.",
+    journeyTransitFrom: ({ interfaceName }) => `A partir de ${interfaceName}, continua no próximo transporte público disponível.`,
+    journeyTransitInterface: ({ connection }) => `Segue para ${connection}.`,
+    journeyTransitLink: "Ver próximo transporte e horário",
+    journeyTransitTitle: "Continuar em transportes públicos",
+    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} min até ${interfaceName}`,
+    journeyFullTransitTitle: "Consultar o percurso completo",
+    journeyFullTransitDescription: "Não existe uma ligação intermédia suficientemente segura para este destino. Consulta no Google Maps o melhor percurso desde a estação de início.",
+    journeyFullTransitLink: "Ver percurso completo no Google Maps",
+    journeyFullTransitMeta: "Sem interface recomendado automaticamente",
     journeyTrainIn: ({ wait }) => `Próximo metro em ${wait}`,
     languageAria: "Mudar para inglês",
     languageButton: "EN",
@@ -643,6 +718,16 @@ const translations = {
     journeyWalkOnly: ({ station }) => `You are already at the most convenient station: ${station}`,
     journeyWalkingDistance: ({ distance }) => `About ${distance} on foot to your destination`,
     journeySearching: "Locating destination...",
+    journeyTransitDescription: "The destination is outside walking distance of the metro network. Check the next train, bus or ferry in Google Maps.",
+    journeyTransitFrom: ({ interfaceName }) => `From ${interfaceName}, continue on the next available public transport service.`,
+    journeyTransitInterface: ({ connection }) => `Follow signs for the ${connection}.`,
+    journeyTransitLink: "View next transport and time",
+    journeyTransitTitle: "Continue by public transport",
+    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} min to ${interfaceName}`,
+    journeyFullTransitTitle: "Check the complete route",
+    journeyFullTransitDescription: "There is no sufficiently reliable interchange recommendation for this destination. Check the best route from the starting station in Google Maps.",
+    journeyFullTransitLink: "View complete route in Google Maps",
+    journeyFullTransitMeta: "No interchange recommended automatically",
     journeyTrainIn: ({ wait }) => `Next metro in ${wait}`,
     languageAria: "Switch to Portuguese",
     languageButton: "PT",
@@ -1584,6 +1669,12 @@ function journeyMapsUrl(destination, place, recommendedExit = null) {
   return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(stationQuery)}&destination=${encodeURIComponent(target)}&travelmode=walking`;
 }
 
+function journeyTransitMapsUrl(origin, place) {
+  const stationQuery = origin.coordinates?.join(",") || `${activeNetwork.mapPrefix} ${origin.name}`;
+  const target = place?.coordinates?.join(",") || place?.name || "";
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(stationQuery)}&destination=${encodeURIComponent(target)}&travelmode=transit`;
+}
+
 function bestDestinationStation(origin, place) {
   return stations
     .map((station) => {
@@ -1596,6 +1687,80 @@ function bestDestinationStation(origin, place) {
     })
     .filter(Boolean)
     .sort((a, b) => a.walkingDistance - b.walkingDistance)[0] || null;
+}
+
+function selectTransportInterface(place) {
+  const directQuery = normalizeText(place.query);
+  const matched = lisbonTransportInterfaces.find((item) => (
+    item.keywords.some((keyword) => directQuery.includes(normalizeText(keyword)))
+  ));
+  if (matched) {
+    const rules = matched.connectionRules || [];
+    const connectionRule = rules.find((rule) => (
+      rule.keywords.some((keyword) => directQuery.includes(normalizeText(keyword)))
+    ));
+    return { ...matched, connection: connectionRule?.connection || matched.connection };
+  }
+
+  return null;
+}
+
+function renderTransitContinuation(journey) {
+  return `
+    <article class="journey-transit-card">
+      <span class="journey-transit-card__icon" aria-hidden="true">↗</span>
+      <div>
+        <strong>${escapeHtml(t("journeyTransitTitle"))}</strong>
+        <p>${escapeHtml(t("journeyTransitFrom", { interfaceName: journey.transportInterface.label }))}</p>
+        <p>${escapeHtml(t("journeyTransitInterface", { connection: journey.transportInterface.connection }))}</p>
+        <a href="${escapeHtml(journeyTransitMapsUrl({
+          name: journey.transportInterface.label,
+          coordinates: journey.transportInterface.coordinates,
+        }, journey.place))}" target="_blank" rel="noreferrer">
+          ${escapeHtml(t("journeyTransitLink"))}
+        </a>
+      </div>
+    </article>
+  `;
+}
+
+function renderFullTransitJourney(journey) {
+  journeySummary.innerHTML = `
+    <div>
+      <p class="eyebrow">${escapeHtml(t("journeyEyebrow"))}</p>
+      <h2>${escapeHtml(journey.origin.name)} <span aria-hidden="true">→</span> ${escapeHtml(journey.place.query)}</h2>
+    </div>
+    <div class="journey-summary__meta">
+      <strong>${escapeHtml(t("journeyFullTransitTitle"))}</strong>
+      <span>${escapeHtml(t("journeyFullTransitMeta"))}</span>
+    </div>
+  `;
+  journeyTimeline.innerHTML = `
+    <article class="journey-transit-card">
+      <span class="journey-transit-card__icon" aria-hidden="true">↗</span>
+      <div>
+        <strong>${escapeHtml(t("journeyFullTransitTitle"))}</strong>
+        <p>${escapeHtml(t("journeyFullTransitDescription"))}</p>
+        <a href="${escapeHtml(journeyTransitMapsUrl({
+          name: journey.origin.name,
+          coordinates: stationCoordinates[journey.origin.code],
+        }, journey.place))}" target="_blank" rel="noreferrer">
+          ${escapeHtml(t("journeyFullTransitLink"))}
+        </a>
+      </div>
+    </article>
+  `;
+  journeyAccess.innerHTML = `
+    <h3>${escapeHtml(t("journeyAccessTitle"))}</h3>
+    <div class="journey-access__grid single">
+      <article>
+        <span>${escapeHtml(t("journeyEntrance"))} · ${escapeHtml(journey.origin.name)}</span>
+        <strong>${escapeHtml(journeyAccessGuide(journey.origin, "entrance"))}</strong>
+      </article>
+    </div>
+  `;
+  journeyError.hidden = true;
+  journeyResults.hidden = false;
 }
 
 async function loadJourneyLiveTimes(journey) {
@@ -1644,6 +1809,11 @@ async function refreshJourneyLiveTimes() {
 }
 
 function renderJourney(journey) {
+  if (journey.fullTransitOnly) {
+    renderFullTransitJourney(journey);
+    return;
+  }
+
   const now = new Date();
   let cursor = new Date(now);
   let totalStations = 0;
@@ -1672,7 +1842,7 @@ function renderJourney(journey) {
     return { ...segment, start, end, direction, departure, arrival, liveTrain, waitSeconds };
   });
 
-  const walkingMinutes = Math.ceil(journey.walkingDistance / 80);
+  const walkingMinutes = journey.transportInterface ? 0 : Math.ceil(journey.walkingDistance / 80);
   const durationMinutes = Math.max(1, Math.ceil((cursor.getTime() - now.getTime()) / 60000) + walkingMinutes);
   const changes = renderedSegments.length - 1;
   const hasLiveTimes = renderedSegments.some((segment) => segment.liveTrain);
@@ -1682,14 +1852,21 @@ function renderJourney(journey) {
       <h2>${escapeHtml(journey.origin.name)} <span aria-hidden="true">→</span> ${escapeHtml(journey.place.query)}</h2>
     </div>
     <div class="journey-summary__meta">
-      <strong>${escapeHtml(t("journeyDuration", { minutes: durationMinutes }))}</strong>
+      ${journey.transportInterface
+        ? `<strong>${escapeHtml(t("journeyUntilInterface", {
+          minutes: durationMinutes,
+          interfaceName: journey.transportInterface.label,
+        }))}</strong>`
+        : `<strong>${escapeHtml(t("journeyDuration", { minutes: durationMinutes }))}</strong>`}
       <span>${renderedSegments.length
         ? `${escapeHtml(t("journeyStations", { count: totalStations }))} · ${escapeHtml(t("journeySummary", { changes }))} · ${escapeHtml(hasLiveTimes ? t("journeyLiveTimes") : t("journeyEstimated"))}`
-        : escapeHtml(t("journeyWalkingDistance", { distance: formatDistance(journey.walkingDistance) }))}</span>
+        : journey.transportInterface
+          ? escapeHtml(t("journeyTransitTitle"))
+          : escapeHtml(t("journeyWalkingDistance", { distance: formatDistance(journey.walkingDistance) }))}</span>
     </div>
   `;
 
-  journeyTimeline.innerHTML = renderedSegments.length ? renderedSegments.map((segment, index) => `
+  const metroTimeline = renderedSegments.length ? renderedSegments.map((segment, index) => `
     <article class="journey-leg">
       <div class="journey-node">
         <time>${escapeHtml(formatJourneyTime(segment.departure))}</time>
@@ -1721,12 +1898,13 @@ function renderJourney(journey) {
         </div>
       </div>
     </article>
-  `).join("") : `
+  `).join("") : journey.transportInterface ? "" : `
     <div class="journey-walk-only">
       <strong>${escapeHtml(t("journeyWalkOnly", { station: journey.origin.name }))}</strong>
       <span>${escapeHtml(t("journeyWalkingDistance", { distance: formatDistance(journey.walkingDistance) }))}</span>
     </div>
   `;
+  journeyTimeline.innerHTML = `${metroTimeline}${journey.transportInterface ? renderTransitContinuation(journey) : ""}`;
 
   const entrance = journeyAccessGuide(journey.origin, "entrance");
   const exit = journeyAccessGuide(
@@ -1745,9 +1923,11 @@ function renderJourney(journey) {
       <article>
         <span>${escapeHtml(t("journeyExit"))} · ${escapeHtml(journey.destination.name)}</span>
         <strong>${escapeHtml(exit)}</strong>
-        <p>${escapeHtml(t("journeyWalkingDistance", { distance: formatDistance(journey.walkingDistance) }))}</p>
-        <p>${escapeHtml(t("journeyWalkTo", { landmark: journey.place.query }))}</p>
-        <a href="${escapeHtml(journeyMapsUrl(journey.destination, journey.place, journey.recommendedExit))}" target="_blank" rel="noreferrer">${escapeHtml(t("journeyExitMap"))}</a>
+        ${journey.transportInterface
+          ? `<p>${escapeHtml(t("journeyTransitInterface", { connection: journey.transportInterface.connection }))}</p>`
+          : `<p>${escapeHtml(t("journeyWalkingDistance", { distance: formatDistance(journey.walkingDistance) }))}</p>
+             <p>${escapeHtml(t("journeyWalkTo", { landmark: journey.place.query }))}</p>
+             <a href="${escapeHtml(journeyMapsUrl(journey.destination, journey.place, journey.recommendedExit))}" target="_blank" rel="noreferrer">${escapeHtml(t("journeyExitMap"))}</a>`}
       </article>
     </div>
   `;
@@ -1760,7 +1940,7 @@ async function planJourney() {
   const origin = findStation(journeyOrigin.value);
   const destinationQuery = journeyDestination.value.trim();
 
-  if (!origin) {
+  if (!origin || !destinationQuery) {
     journeyError.textContent = t("journeyErrorStations");
     journeyError.hidden = false;
     journeyResults.hidden = true;
@@ -1785,6 +1965,41 @@ async function planJourney() {
     };
     const recommendation = bestDestinationStation(origin, place);
     if (!recommendation) throw new Error("route_not_found");
+    if (recommendation.walkingDistance > MAX_METRO_WALKING_DISTANCE) {
+      const transportInterface = selectTransportInterface(place);
+      if (!transportInterface) {
+        currentJourney = {
+          origin,
+          place,
+          segments: [],
+          liveTimes: [],
+          fullTransitOnly: true,
+        };
+        renderJourney(currentJourney);
+        if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
+        return;
+      }
+      const interfaceStation = stations.find((station) => station.code === transportInterface.stationCode);
+      if (!interfaceStation) throw new Error("route_not_found");
+      const segments = interfaceStation.code === origin.code ? [] : findJourneyPath(origin, interfaceStation);
+      if (interfaceStation.code !== origin.code && !segments) throw new Error("route_not_found");
+      const recommendedExit = await recommendedStationExit(interfaceStation, transportInterface.coordinates);
+
+      currentJourney = {
+        origin,
+        destination: interfaceStation,
+        place,
+        walkingDistance: 0,
+        segments,
+        recommendedExit,
+        transportInterface,
+      };
+      await loadJourneyLiveTimes(currentJourney);
+      renderJourney(currentJourney);
+      if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
+      journeyRefreshTimer = window.setInterval(refreshJourneyLiveTimes, 20000);
+      return;
+    }
     const recommendedExit = await recommendedStationExit(recommendation.station, place.coordinates);
     const walkingDistance = recommendedExit
       ? distanceInMeters(
@@ -2639,6 +2854,16 @@ menuItems.forEach((item) => {
 journeyForm.addEventListener("submit", (event) => {
   event.preventDefault();
   planJourney();
+});
+
+[journeyOrigin, journeyDestination].forEach((field) => {
+  field.addEventListener("input", () => {
+    journeyResults.hidden = true;
+    journeyError.hidden = true;
+    currentJourney = null;
+    if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
+    journeyRefreshTimer = null;
+  });
 });
 
 networkMap.addEventListener("click", (event) => {

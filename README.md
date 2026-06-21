@@ -2,7 +2,7 @@
 
 Site minimalista para consultar os próximos metros por estação e planear viagens nas redes de Lisboa e do Porto.
 
-No separador **Viagem**, a pessoa indica a estação onde começa e o local para onde quer ir. A aplicação escolhe a estação de chegada mais conveniente, calcula o percurso direto ou com transbordo, mostra os próximos metros em tempo real quando a API está configurada e recomenda a saída da sinalização da estação que fica mais próxima do destino.
+No separador **Viagem**, a pessoa indica a estação onde começa e o local para onde quer ir. Para destinos próximos do metro, a aplicação calcula o percurso, mostra os próximos metros em tempo real e recomenda a saída mais próxima. Para destinos associados a corredores conhecidos da Área Metropolitana de Lisboa, calcula o metro até um interface ferroviário, rodoviário ou fluvial. Quando não existe uma recomendação intermédia segura, encaminha para o percurso completo no Google Maps sem inventar um interface.
 
 ## API usada
 

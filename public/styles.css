@@ -1278,6 +1278,53 @@ h2 {
   font-weight: 700;
 }
 
+.journey-transit-card {
+  align-items: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+}
+
+.journey-transit-card__icon {
+  align-items: center;
+  background: var(--active);
+  color: var(--on-active);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 18px;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+
+.journey-transit-card strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.journey-transit-card p {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 6px 0 12px;
+}
+
+.journey-transit-card a {
+  align-items: center;
+  background: var(--active);
+  color: var(--on-active);
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 800;
+  min-height: 38px;
+  padding: 0 12px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
 .journey-leg + .journey-leg {
   border-top: 1px solid var(--line);
   margin-top: 14px;
