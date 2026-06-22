@@ -418,6 +418,7 @@ const networkMapTitle = document.querySelector("#networkMapTitle");
 const journeyForm = document.querySelector("#journeyForm");
 const journeyOrigin = document.querySelector("#journeyOrigin");
 const journeyDestination = document.querySelector("#journeyDestination");
+const journeyDestinationOptions = document.querySelector("#journeyDestinationOptions");
 const journeyStationOptions = document.querySelector("#journeyStationOptions");
 const journeyError = document.querySelector("#journeyError");
 const journeyResults = document.querySelector("#journeyResults");
@@ -429,6 +430,11 @@ let selectedStation = null;
 let currentJourney = null;
 let refreshTimer = null;
 let journeyRefreshTimer = null;
+let journeyDestinationSelection = null;
+let journeyDestinationSuggestions = [];
+let journeyDestinationActiveIndex = -1;
+let journeyDestinationSearchTimer = null;
+let journeyDestinationSearchSequence = 0;
 let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
@@ -534,6 +540,8 @@ const translations = {
     journeyDeparture: "Partida",
     journeyDestination: "Para onde vais?",
     journeyDestinationPlaceholder: "Local, morada ou ponto de interesse",
+    journeyDestinationPlaceOption: "Local",
+    journeyDestinationStationOption: "Estação de metro",
     journeyDirect: "Viagem direta",
     journeyDuration: ({ minutes }) => `${minutes} min`,
     journeyEntrance: "Entrada",
@@ -548,10 +556,12 @@ const translations = {
     journeyExitMap: "Ver percurso pedonal no mapa",
     journeyEyebrow: "Planeador de viagem",
     journeyGeocodeAttribution: "Pesquisa de locais por",
+    journeyLocationLimit: "O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.",
     journeyLineDirection: ({ line, direction }) => `Linha ${line}, sentido ${direction}`,
     journeyLiveTimes: "tempos em tempo real",
     journeyMenu: "Viagem",
     journeyMixedTimes: "Tempo real e estimativas",
+    journeyIntermediateTimesNote: "Estes tempos são previsões porque ainda falta algum tempo para chegares a esta estação. Serão atualizados automaticamente.",
     journeyOrigin: "Estação de início",
     journeyOriginPlaceholder: "Estação de partida",
     journeySearch: "Pesquisar viagem",
@@ -692,6 +702,8 @@ const translations = {
     journeyDeparture: "Departure",
     journeyDestination: "Where are you going?",
     journeyDestinationPlaceholder: "Place, address or point of interest",
+    journeyDestinationPlaceOption: "Place",
+    journeyDestinationStationOption: "Metro station",
     journeyDirect: "Direct journey",
     journeyDuration: ({ minutes }) => `${minutes} min`,
     journeyEntrance: "Entrance",
@@ -706,10 +718,12 @@ const translations = {
     journeyExitMap: "View walking directions",
     journeyEyebrow: "Journey planner",
     journeyGeocodeAttribution: "Place search by",
+    journeyLocationLimit: "The planner only searches for destinations in the Lisbon Metropolitan Area.",
     journeyLineDirection: ({ line, direction }) => `Line ${line}, towards ${direction}`,
     journeyLiveTimes: "real-time arrivals",
     journeyMenu: "Journey",
     journeyMixedTimes: "Real time and estimates",
+    journeyIntermediateTimesNote: "These times are forecasts because you are still some time away from this station. They will update automatically.",
     journeyOrigin: "Origin station",
     journeyOriginPlaceholder: "Departure station",
     journeySearch: "Plan journey",
@@ -953,6 +967,9 @@ function setLanguage(language, { persist = true } = {}) {
     renderJourneyStationOptions();
     renderFavorites();
     renderNetworkMap();
+    if (!journeyDestinationOptions.hidden && journeyDestinationSuggestions.length) {
+      renderJourneyDestinationSuggestions(journeyDestinationSuggestions);
+    }
     loadLineStatus();
     if (currentJourney) renderJourney(currentJourney);
   }
@@ -1061,6 +1078,8 @@ function applyNetworkConfig(networkId) {
   stationSelect.value = "";
   journeyOrigin.value = "";
   journeyDestination.value = "";
+  cancelJourneyDestinationSuggestions();
+  journeyDestinationSelection = null;
   journeyError.hidden = true;
   journeyResults.hidden = true;
   locationCard.hidden = true;
@@ -1693,6 +1712,140 @@ function bestDestinationStation(origin, place) {
     .sort((a, b) => a.walkingDistance - b.walkingDistance)[0] || null;
 }
 
+function clearJourneyDestinationSuggestions() {
+  if (journeyDestinationSearchTimer) window.clearTimeout(journeyDestinationSearchTimer);
+  journeyDestinationSearchTimer = null;
+  journeyDestinationSuggestions = [];
+  journeyDestinationActiveIndex = -1;
+  journeyDestinationOptions.innerHTML = "";
+  journeyDestinationOptions.hidden = true;
+  journeyDestination.setAttribute("aria-expanded", "false");
+  journeyDestination.removeAttribute("aria-activedescendant");
+}
+
+function cancelJourneyDestinationSuggestions() {
+  journeyDestinationSearchSequence += 1;
+  clearJourneyDestinationSuggestions();
+}
+
+function renderJourneyDestinationSuggestions(suggestions) {
+  journeyDestinationSuggestions = suggestions.slice(0, 6);
+  journeyDestinationActiveIndex = -1;
+
+  if (!journeyDestinationSuggestions.length) {
+    clearJourneyDestinationSuggestions();
+    return;
+  }
+
+  journeyDestinationOptions.innerHTML = journeyDestinationSuggestions.map((suggestion, index) => `
+    <button
+      id="journeyDestinationOption${index}"
+      class="journey-destination-option"
+      type="button"
+      role="option"
+      aria-selected="false"
+      data-destination-index="${index}"
+    >
+      <strong>${escapeHtml(suggestion.label)}</strong>
+      <span>${escapeHtml(suggestion.type === "station" ? t("journeyDestinationStationOption") : t("journeyDestinationPlaceOption"))}</span>
+    </button>
+  `).join("");
+  journeyDestinationOptions.hidden = false;
+  journeyDestination.setAttribute("aria-expanded", "true");
+}
+
+function setJourneyDestinationActiveIndex(index) {
+  if (!journeyDestinationSuggestions.length) return;
+  journeyDestinationActiveIndex = (index + journeyDestinationSuggestions.length) % journeyDestinationSuggestions.length;
+
+  journeyDestinationOptions.querySelectorAll("[data-destination-index]").forEach((option, optionIndex) => {
+    const isActive = optionIndex === journeyDestinationActiveIndex;
+    option.classList.toggle("active", isActive);
+    option.setAttribute("aria-selected", String(isActive));
+  });
+  const activeId = `journeyDestinationOption${journeyDestinationActiveIndex}`;
+  journeyDestination.setAttribute("aria-activedescendant", activeId);
+  document.querySelector(`#${activeId}`)?.scrollIntoView({ block: "nearest" });
+}
+
+function selectJourneyDestinationSuggestion(index) {
+  const suggestion = journeyDestinationSuggestions[index];
+  if (!suggestion) return;
+
+  journeyDestinationSelection = suggestion;
+  journeyDestination.value = suggestion.label;
+  cancelJourneyDestinationSuggestions();
+  journeyDestination.focus();
+}
+
+function localJourneyDestinationSuggestions(query) {
+  const normalizedQuery = normalizeText(query);
+  return stations
+    .filter((station) => normalizeText(`${station.name} ${station.code}`).includes(normalizedQuery))
+    .slice(0, 5)
+    .map((station) => ({
+      type: "station",
+      label: station.name,
+      name: station.name,
+      coordinates: stationCoordinates[station.code],
+      stationCode: station.code,
+    }))
+    .filter((suggestion) => suggestion.coordinates);
+}
+
+async function searchJourneyDestinations(query, sequence) {
+  const localSuggestions = localJourneyDestinationSuggestions(query);
+  renderJourneyDestinationSuggestions(localSuggestions);
+
+  try {
+    const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}&network=${encodeURIComponent(activeNetwork.id)}`);
+    const places = await response.json();
+    if (sequence !== journeyDestinationSearchSequence || journeyDestination.value.trim() !== query) return;
+    if (!response.ok || !Array.isArray(places)) return;
+
+    const localNames = new Set(localSuggestions.map((suggestion) => normalizeText(suggestion.label)));
+    const placeNames = new Set();
+    const placeSuggestions = places
+      .filter((place) => !localNames.has(normalizeText(place.name)))
+      .filter((place) => {
+        const name = normalizeText(place.name);
+        if (placeNames.has(name)) return false;
+        placeNames.add(name);
+        return true;
+      })
+      .map((place) => ({
+        type: "place",
+        label: place.name,
+        name: place.name,
+        coordinates: [place.latitude, place.longitude],
+      }));
+    renderJourneyDestinationSuggestions([...localSuggestions, ...placeSuggestions]);
+  } catch {
+    if (sequence === journeyDestinationSearchSequence) {
+      renderJourneyDestinationSuggestions(localSuggestions);
+    }
+  }
+}
+
+function scheduleJourneyDestinationSearch() {
+  const query = journeyDestination.value.trim();
+  journeyDestinationSelection = null;
+  journeyDestinationSearchSequence += 1;
+  const sequence = journeyDestinationSearchSequence;
+
+  if (journeyDestinationSearchTimer) window.clearTimeout(journeyDestinationSearchTimer);
+  if (query.length < 3) {
+    clearJourneyDestinationSuggestions();
+    return;
+  }
+
+  const localSuggestions = localJourneyDestinationSuggestions(query);
+  renderJourneyDestinationSuggestions(localSuggestions);
+  journeyDestinationSearchTimer = window.setTimeout(() => {
+    searchJourneyDestinations(query, sequence);
+  }, 350);
+}
+
 function selectTransportInterface(place) {
   const directQuery = normalizeText(place.query);
   const matched = lisbonTransportInterfaces.find((item) => (
@@ -1932,6 +2085,9 @@ function renderJourney(journey) {
               : segment.hasLiveTrains
                 ? t("liveTime")
                 : t("estimatedBySchedule"))}</small>
+            ${index > 0 && !segment.hasLiveTrains
+              ? `<p class="journey-intermediate-note">${escapeHtml(t("journeyIntermediateTimesNote"))}</p>`
+              : ""}
           </div>
         </div>
       </div>
@@ -2008,15 +2164,38 @@ async function planJourney() {
   journeyError.hidden = true;
 
   try {
-    const response = await fetch(`/api/geocode?q=${encodeURIComponent(destinationQuery)}&network=${encodeURIComponent(activeNetwork.id)}`);
-    const places = await response.json();
-    if (!response.ok || !Array.isArray(places) || !places.length) throw new Error("destination_not_found");
+    const exactDestinationStation = stations.find((station) => (
+      normalizeText(station.name) === normalizeText(destinationQuery)
+      || normalizeText(station.code) === normalizeText(destinationQuery)
+    ));
+    let place;
 
-    const place = {
-      query: destinationQuery,
-      name: places[0].name,
-      coordinates: [places[0].latitude, places[0].longitude],
-    };
+    if (
+      journeyDestinationSelection
+      && normalizeText(journeyDestinationSelection.label) === normalizeText(destinationQuery)
+    ) {
+      place = {
+        query: destinationQuery,
+        name: journeyDestinationSelection.name,
+        coordinates: journeyDestinationSelection.coordinates,
+      };
+    } else if (exactDestinationStation && stationCoordinates[exactDestinationStation.code]) {
+      place = {
+        query: destinationQuery,
+        name: exactDestinationStation.name,
+        coordinates: stationCoordinates[exactDestinationStation.code],
+      };
+    } else {
+      const response = await fetch(`/api/geocode?q=${encodeURIComponent(destinationQuery)}&network=${encodeURIComponent(activeNetwork.id)}`);
+      const places = await response.json();
+      if (!response.ok || !Array.isArray(places) || !places.length) throw new Error("destination_not_found");
+
+      place = {
+        query: destinationQuery,
+        name: places[0].name,
+        coordinates: [places[0].latitude, places[0].longitude],
+      };
+    }
     const recommendation = bestDestinationStation(origin, place);
     if (!recommendation) throw new Error("route_not_found");
     if (recommendation.walkingDistance > MAX_METRO_WALKING_DISTANCE) {
@@ -2907,6 +3086,7 @@ menuItems.forEach((item) => {
 
 journeyForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  cancelJourneyDestinationSuggestions();
   planJourney();
 });
 
@@ -2918,6 +3098,44 @@ journeyForm.addEventListener("submit", (event) => {
     if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
     journeyRefreshTimer = null;
   });
+});
+
+journeyDestination.addEventListener("input", scheduleJourneyDestinationSearch);
+
+journeyDestination.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" && journeyDestinationSuggestions.length) {
+    event.preventDefault();
+    setJourneyDestinationActiveIndex(journeyDestinationActiveIndex + 1);
+  } else if (event.key === "ArrowUp" && journeyDestinationSuggestions.length) {
+    event.preventDefault();
+    setJourneyDestinationActiveIndex(journeyDestinationActiveIndex - 1);
+  } else if (event.key === "Enter" && journeyDestinationActiveIndex >= 0) {
+    event.preventDefault();
+    selectJourneyDestinationSuggestion(journeyDestinationActiveIndex);
+  } else if (event.key === "Escape") {
+    cancelJourneyDestinationSuggestions();
+  }
+});
+
+journeyDestination.addEventListener("focus", () => {
+  if (journeyDestinationSuggestions.length) {
+    journeyDestinationOptions.hidden = false;
+    journeyDestination.setAttribute("aria-expanded", "true");
+  }
+});
+
+journeyDestination.addEventListener("blur", () => {
+  window.setTimeout(cancelJourneyDestinationSuggestions, 120);
+});
+
+journeyDestinationOptions.addEventListener("mousedown", (event) => {
+  event.preventDefault();
+});
+
+journeyDestinationOptions.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-destination-index]");
+  if (!option) return;
+  selectJourneyDestinationSuggestion(Number(option.dataset.destinationIndex));
 });
 
 networkMap.addEventListener("click", (event) => {

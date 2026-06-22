@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=50" />
+    <link rel="stylesheet" href="/styles.css?v=54" />
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -161,12 +161,16 @@
               </label>
               <label class="journey-field">
                 <span data-i18n="journeyDestination">Para onde vais?</span>
-                <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" data-i18n-attr="placeholder:journeyDestinationPlaceholder" />
+                <div class="journey-destination-search">
+                  <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" data-i18n-attr="placeholder:journeyDestinationPlaceholder" role="combobox" aria-autocomplete="list" aria-controls="journeyDestinationOptions" aria-expanded="false" />
+                  <div id="journeyDestinationOptions" class="journey-destination-options" role="listbox" hidden></div>
+                </div>
               </label>
             </div>
             <datalist id="journeyStationOptions"></datalist>
             <button class="journey-submit" type="submit" data-i18n="journeySearch">Pesquisar viagem</button>
           </form>
+          <p class="journey-location-limit" data-i18n="journeyLocationLimit">O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.</p>
           <p class="journey-attribution">
             <span data-i18n="journeyGeocodeAttribution">Pesquisa de locais por</span>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
@@ -234,6 +238,6 @@
     </div>
 
     <script src="/porto-data.js"></script>
-    <script src="/app.js?v=50"></script>
+    <script src="/app.js?v=54"></script>
   </body>
 </html>
