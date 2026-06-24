@@ -443,12 +443,15 @@ let isApplyingRoute = false;
 let elevatorStatusPromise = null;
 let elevatorStatusFetchedAt = 0;
 const ELEVATOR_STATUS_CACHE_MS = 60 * 1000;
-const LIVE_MAP_REFRESH_MS = 30 * 1000;
+const LIVE_MAP_REFRESH_MS = 20 * 1000;
 const LIVE_MAP_TICK_MS = 1000;
 const LIVE_MAP_RUN_BUCKET_SECONDS = 45;
 const LIVE_MAP_DWELL_SECONDS = 20;
 const LIVE_MAP_TILE_SIZE = 256;
 const LIVE_MAP_TILE_ZOOM = 13;
+const LIVE_MAP_MIN_ZOOM = 0.75;
+const LIVE_MAP_MAX_ZOOM = 2.4;
+const LIVE_MAP_ZOOM_STEP = 0.25;
 let liveMapRefreshTimer = null;
 let liveMapTickTimer = null;
 let liveMapRequestId = 0;
@@ -459,6 +462,7 @@ const liveMapState = {
   projection: null,
   trains: [],
   selectedTrainId: "",
+  zoom: 1,
 };
 
 const networkPathSegments = {
@@ -1588,6 +1592,10 @@ function renderNetworkMap() {
 
   networkMap.innerHTML = `
     <div class="network-map__status" id="liveMapStatus" role="status">${t("networkMapLoading")}</div>
+    <div class="network-map__zoom" aria-label="Zoom do mapa">
+      <button type="button" data-map-zoom="in" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
+      <button type="button" data-map-zoom="out" aria-label="Diminuir zoom" title="Diminuir zoom">-</button>
+    </div>
     <div class="network-map__scroller">
       <svg class="network-map__svg" viewBox="0 0 ${projection.width} ${projection.height}" role="img" aria-label="${escapeHtml(t("networkMapAria"))}">
         <rect class="network-map__background" width="${projection.width}" height="${projection.height}" rx="0"></rect>
@@ -1602,8 +1610,46 @@ function renderNetworkMap() {
   `;
   const scroller = networkMap.querySelector(".network-map__scroller");
   if (scroller) scroller.scrollLeft = 0;
+  applyLiveMapZoom();
   renderLiveTrainLayer();
   syncLiveMapPolling();
+}
+
+function applyLiveMapZoom({ preserveCenter = false } = {}) {
+  const scroller = networkMap?.querySelector(".network-map__scroller");
+  const svg = networkMap?.querySelector(".network-map__svg");
+  if (!scroller || !svg || !liveMapState.projection) return;
+
+  const previousWidth = svg.getBoundingClientRect().width || liveMapState.projection.width;
+  const previousHeight = svg.getBoundingClientRect().height || liveMapState.projection.height;
+  const centerX = scroller.scrollLeft + scroller.clientWidth / 2;
+  const centerY = scroller.scrollTop + scroller.clientHeight / 2;
+  const relativeX = previousWidth ? centerX / previousWidth : 0.5;
+  const relativeY = previousHeight ? centerY / previousHeight : 0.5;
+  const zoom = clamp(liveMapState.zoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
+
+  liveMapState.zoom = zoom;
+  svg.style.width = `${Math.round(liveMapState.projection.width * zoom)}px`;
+  svg.style.maxWidth = "none";
+
+  const newWidth = liveMapState.projection.width * zoom;
+  const newHeight = liveMapState.projection.height * zoom;
+  if (preserveCenter) {
+    scroller.scrollLeft = Math.max(0, relativeX * newWidth - scroller.clientWidth / 2);
+    scroller.scrollTop = Math.max(0, relativeY * newHeight - scroller.clientHeight / 2);
+  }
+
+  networkMap.querySelectorAll("[data-map-zoom]").forEach((button) => {
+    const direction = button.dataset.mapZoom;
+    button.disabled = direction === "in"
+      ? zoom >= LIVE_MAP_MAX_ZOOM
+      : zoom <= LIVE_MAP_MIN_ZOOM;
+  });
+}
+
+function setLiveMapZoom(nextZoom) {
+  liveMapState.zoom = clamp(nextZoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
+  applyLiveMapZoom({ preserveCenter: true });
 }
 
 function activeViewId() {
@@ -3645,6 +3691,13 @@ journeyDestinationOptions.addEventListener("click", (event) => {
 });
 
 networkMap.addEventListener("click", (event) => {
+  const zoomButton = event.target.closest("[data-map-zoom]");
+  if (zoomButton) {
+    const direction = zoomButton.dataset.mapZoom === "in" ? 1 : -1;
+    setLiveMapZoom(liveMapState.zoom + direction * LIVE_MAP_ZOOM_STEP);
+    return;
+  }
+
   const trainElement = event.target.closest("[data-map-train]");
   if (trainElement) {
     event.preventDefault();
