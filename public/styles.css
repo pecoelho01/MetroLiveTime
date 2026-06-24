@@ -806,6 +806,31 @@ h2 {
   padding: 10px 12px;
 }
 
+.train-actions {
+  align-items: end;
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.follow-train-button {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 7px 8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.follow-train-button:hover {
+  border-color: var(--active);
+}
+
 .train-row:first-of-type {
   border-top: 0;
 }
@@ -2371,7 +2396,16 @@ h2 {
   }
 
   .train-row {
-    grid-template-columns: 1fr auto;
+    align-items: start;
+    grid-template-columns: 1fr;
+  }
+
+  .train-actions {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    justify-items: stretch;
+    width: 100%;
   }
 
   .menu-item {
