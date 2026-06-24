@@ -1629,7 +1629,9 @@ function applyLiveMapZoom({ preserveCenter = false } = {}) {
   const zoom = clamp(liveMapState.zoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
 
   liveMapState.zoom = zoom;
-  svg.style.width = `${Math.round(liveMapState.projection.width * zoom)}px`;
+  const scaledWidth = Math.round(liveMapState.projection.width * zoom);
+  svg.style.width = `${scaledWidth}px`;
+  svg.style.minWidth = `${scaledWidth}px`;
   svg.style.maxWidth = "none";
 
   const newWidth = liveMapState.projection.width * zoom;
