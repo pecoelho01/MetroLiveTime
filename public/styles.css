@@ -1810,6 +1810,63 @@ h2 {
   z-index: 2;
 }
 
+.network-map__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  left: 18px;
+  max-width: calc(100% - 92px);
+  position: absolute;
+  top: 58px;
+  z-index: 2;
+}
+
+.network-map__filters button {
+  align-items: center;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 800;
+  gap: 6px;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  min-height: 30px;
+  padding: 0 9px;
+  text-transform: uppercase;
+}
+
+.network-map__filters button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.network-map__filter-dot {
+  border-radius: 999px;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.network-map__filter-dot.blue {
+  background: var(--blue);
+}
+
+.network-map__filter-dot.yellow {
+  background: var(--yellow);
+}
+
+.network-map__filter-dot.green {
+  background: var(--green);
+}
+
+.network-map__filter-dot.red {
+  background: var(--red);
+}
+
 .network-map__zoom {
   display: grid;
   gap: 6px;
@@ -2432,6 +2489,18 @@ h2 {
     top: 12px;
   }
 
+  .network-map__filters {
+    left: 12px;
+    max-width: calc(100% - 58px);
+    top: 54px;
+  }
+
+  .network-map__filters button {
+    font-size: 9px;
+    min-height: 28px;
+    padding: 0 8px;
+  }
+
   .network-map__zoom {
     right: 12px;
     top: 12px;
@@ -2896,6 +2965,7 @@ h2 {
 
 .network-map__status,
 .network-map__attribution,
+.network-map__filters button,
 .network-map__zoom button,
 .live-train-details {
   border-radius: var(--radius);
@@ -2905,6 +2975,11 @@ h2 {
 .network-map__status {
   left: 16px;
   top: 16px;
+}
+
+.network-map__filters {
+  left: 16px;
+  top: 56px;
 }
 
 .network-map__zoom {
@@ -3096,6 +3171,19 @@ h2 {
 
   .network-map__svg {
     min-width: 980px;
+  }
+
+  .network-map__filters {
+    left: 12px;
+    max-width: none;
+    right: 58px;
+    top: 116px;
+  }
+
+  .network-map__filters button {
+    font-size: 9px;
+    min-height: 28px;
+    padding: 0 8px;
   }
 
   .live-train-details {

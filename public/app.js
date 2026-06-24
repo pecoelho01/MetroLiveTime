@@ -465,6 +465,7 @@ const liveMapState = {
   followedTrainId: "",
   followedStationCode: "",
   followedTrainCentered: false,
+  lineFilter: "all",
   zoom: 1,
 };
 
@@ -1561,8 +1562,46 @@ function mapLinePoints(route, projection) {
     .join(" ");
 }
 
-function renderMapRoutes(projection) {
+function liveMapEffectiveLineFilter() {
+  if (liveMapState.followedTrainId) {
+    const followedLine = liveMapState.followedTrainId.split("|")[0];
+    return lineRoutes[followedLine] ? followedLine : liveMapState.lineFilter;
+  }
+
+  return liveMapState.lineFilter;
+}
+
+function liveMapLineMatches(line, filter = liveMapEffectiveLineFilter()) {
+  return !filter || filter === "all" || line === filter;
+}
+
+function renderMapLineFilters() {
+  const activeFilter = liveMapEffectiveLineFilter();
+  const filters = [
+    { id: "all", label: "Todos" },
+    ...activeNetwork.statusLines
+      .filter((line) => lineRoutes[line])
+      .map((line) => ({ id: line, label: line })),
+  ];
+
+  return filters
+    .map((filter) => {
+      const active = activeFilter === filter.id;
+      const lineDot = filter.id === "all"
+        ? ""
+        : `<span class="network-map__filter-dot ${lineClass[filter.id] || ""}" aria-hidden="true"></span>`;
+      return `
+        <button type="button" class="${active ? "active" : ""}" data-map-line-filter="${escapeHtml(filter.id)}" aria-pressed="${active ? "true" : "false"}">
+          ${lineDot}<span>${escapeHtml(filter.label)}</span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function renderMapRoutes(projection, lineFilter = liveMapEffectiveLineFilter()) {
   return Object.entries(lineRoutes)
+    .filter(([line]) => liveMapLineMatches(line, lineFilter))
     .map(([line, route]) => {
       const points = mapLinePoints(route, projection);
       if (!points) return "";
@@ -1571,13 +1610,14 @@ function renderMapRoutes(projection) {
     .join("");
 }
 
-function renderMapStations(positionedStations, projection) {
+function renderMapStations(positionedStations, projection, lineFilter = liveMapEffectiveLineFilter()) {
   const stationLookup = new Map(stations.map((station) => [station.code, station]));
 
   return positionedStations
     .map(([code, coordinates]) => {
       const station = stationLookup.get(code);
       if (!station) return "";
+      if (!station.lines.some((line) => liveMapLineMatches(line, lineFilter))) return "";
 
       const x = projection.x(coordinates[1]);
       const y = projection.y(coordinates[0]);
@@ -1629,6 +1669,7 @@ function renderNetworkMap() {
 
   networkMap.innerHTML = `
     <div class="network-map__status" id="liveMapStatus" role="status">${t("networkMapLoading")}</div>
+    <div class="network-map__filters" aria-label="Filtrar linhas do mapa">${renderMapLineFilters()}</div>
     <div class="network-map__zoom" aria-label="Zoom do mapa">
       <button type="button" data-map-zoom="in" aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
       <button type="button" data-map-zoom="out" aria-label="Diminuir zoom" title="Diminuir zoom">-</button>
@@ -2087,8 +2128,10 @@ function renderLiveTrainLayer() {
   if (!layer || !liveMapState.projection) return;
 
   const nowSeconds = Date.now() / 1000;
+  const lineFilter = liveMapEffectiveLineFilter();
   const visibleTrains = liveMapState.trains
     .filter((train) => !liveMapState.followedTrainId || train.id === liveMapState.followedTrainId)
+    .filter((train) => liveMapState.followedTrainId || liveMapLineMatches(train.line, lineFilter))
     .map((train) => ({ train, position: liveTrainPosition(train, nowSeconds) }))
     .filter((item) => item.position);
 
@@ -3847,6 +3890,23 @@ journeyDestinationOptions.addEventListener("click", (event) => {
 });
 
 networkMap.addEventListener("click", (event) => {
+  const lineFilterButton = event.target.closest("[data-map-line-filter]");
+  if (lineFilterButton) {
+    const lineFilter = lineFilterButton.dataset.mapLineFilter || "all";
+    liveMapState.lineFilter = lineFilter;
+    liveMapState.followedTrainId = "";
+    liveMapState.followedStationCode = "";
+    liveMapState.followedTrainCentered = false;
+
+    const selectedTrain = liveMapState.trains.find((train) => train.id === liveMapState.selectedTrainId);
+    if (selectedTrain && !liveMapLineMatches(selectedTrain.line, lineFilter)) {
+      liveMapState.selectedTrainId = "";
+    }
+
+    renderNetworkMap();
+    return;
+  }
+
   const zoomButton = event.target.closest("[data-map-zoom]");
   if (zoomButton) {
     const direction = zoomButton.dataset.mapZoom === "in" ? 1 : -1;
