@@ -1643,16 +1643,25 @@ h2 {
 }
 
 .network-map__background {
-  fill: var(--surface);
+  fill: #e8edf0;
+}
+
+.network-map__tiles {
+  opacity: 0.9;
+}
+
+.network-map__tile {
+  pointer-events: none;
 }
 
 .metro-map-line {
+  filter: drop-shadow(0 1px 2px rgba(11, 18, 21, 0.34));
   fill: none;
   opacity: 0.92;
   stroke: var(--line-strong);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 7;
+  stroke-width: 8;
 }
 
 .metro-map-line.blue {
@@ -1825,6 +1834,34 @@ h2 {
 .metro-map-train.selected .metro-map-train__body {
   stroke: var(--active);
   stroke-width: 3.2;
+}
+
+.metro-map-train.stopped .metro-map-train__body {
+  stroke-width: 3.6;
+}
+
+.metro-map-train.stopped .metro-map-train__light {
+  fill: var(--warn);
+}
+
+.network-map__attribution {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  bottom: 18px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  left: 18px;
+  margin: 0;
+  padding: 5px 7px;
+  position: absolute;
+  z-index: 2;
+}
+
+.network-map__attribution a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .live-train-details {

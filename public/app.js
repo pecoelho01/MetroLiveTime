@@ -446,6 +446,9 @@ const ELEVATOR_STATUS_CACHE_MS = 60 * 1000;
 const LIVE_MAP_REFRESH_MS = 30 * 1000;
 const LIVE_MAP_TICK_MS = 1000;
 const LIVE_MAP_RUN_BUCKET_SECONDS = 45;
+const LIVE_MAP_DWELL_SECONDS = 20;
+const LIVE_MAP_TILE_SIZE = 256;
+const LIVE_MAP_TILE_ZOOM = 13;
 let liveMapRefreshTimer = null;
 let liveMapTickTimer = null;
 let liveMapRequestId = 0;
@@ -1447,20 +1450,64 @@ function stationPointBounds(points) {
   });
 }
 
+function mapWorldX(lon, zoom = LIVE_MAP_TILE_ZOOM) {
+  return ((lon + 180) / 360) * LIVE_MAP_TILE_SIZE * 2 ** zoom;
+}
+
+function mapWorldY(lat, zoom = LIVE_MAP_TILE_ZOOM) {
+  const sinLat = Math.sin(lat * Math.PI / 180);
+  return (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * LIVE_MAP_TILE_SIZE * 2 ** zoom;
+}
+
 function mapProjection(points) {
   const bounds = stationPointBounds(points);
-  const lonRange = Math.max(bounds.maxLon - bounds.minLon, 0.001);
-  const latRange = Math.max(bounds.maxLat - bounds.minLat, 0.001);
-  const width = activeNetwork?.id === "porto" ? 1480 : 1240;
-  const height = Math.max(activeNetwork?.id === "porto" ? 760 : 680, Math.round(width * (latRange / lonRange) * 0.92));
-  const padding = 76;
+  const worldBounds = {
+    minX: mapWorldX(bounds.minLon),
+    maxX: mapWorldX(bounds.maxLon),
+    minY: mapWorldY(bounds.maxLat),
+    maxY: mapWorldY(bounds.minLat),
+  };
+  const worldRangeX = Math.max(worldBounds.maxX - worldBounds.minX, 1);
+  const worldRangeY = Math.max(worldBounds.maxY - worldBounds.minY, 1);
+  const width = 1240;
+  const padding = 86;
+  const scale = (width - padding * 2) / worldRangeX;
+  const height = Math.max(780, Math.round(worldRangeY * scale + padding * 2));
+  const minWorldX = worldBounds.minX - padding / scale;
+  const minWorldY = worldBounds.minY - padding / scale;
 
   return {
-    width,
     height,
-    x: (lon) => padding + ((lon - bounds.minLon) / lonRange) * (width - padding * 2),
-    y: (lat) => padding + ((bounds.maxLat - lat) / latRange) * (height - padding * 2),
+    minWorldX,
+    minWorldY,
+    scale,
+    tileZoom: LIVE_MAP_TILE_ZOOM,
+    width,
+    x: (lon) => (mapWorldX(lon) - minWorldX) * scale,
+    y: (lat) => (mapWorldY(lat) - minWorldY) * scale,
   };
+}
+
+function renderMapTiles(projection) {
+  const minTileX = Math.floor(projection.minWorldX / LIVE_MAP_TILE_SIZE);
+  const maxTileX = Math.floor((projection.minWorldX + projection.width / projection.scale) / LIVE_MAP_TILE_SIZE);
+  const minTileY = Math.floor(projection.minWorldY / LIVE_MAP_TILE_SIZE);
+  const maxTileY = Math.floor((projection.minWorldY + projection.height / projection.scale) / LIVE_MAP_TILE_SIZE);
+  const tileLimit = 2 ** projection.tileZoom;
+  const tileSize = LIVE_MAP_TILE_SIZE * projection.scale;
+  const tiles = [];
+
+  for (let tileY = minTileY; tileY <= maxTileY; tileY += 1) {
+    if (tileY < 0 || tileY >= tileLimit) continue;
+    for (let tileX = minTileX; tileX <= maxTileX; tileX += 1) {
+      const wrappedTileX = ((tileX % tileLimit) + tileLimit) % tileLimit;
+      const x = (tileX * LIVE_MAP_TILE_SIZE - projection.minWorldX) * projection.scale;
+      const y = (tileY * LIVE_MAP_TILE_SIZE - projection.minWorldY) * projection.scale;
+      tiles.push(`<image class="network-map__tile" href="https://tile.openstreetmap.org/${projection.tileZoom}/${wrappedTileX}/${tileY}.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(tileSize + 0.5).toFixed(1)}" height="${(tileSize + 0.5).toFixed(1)}" preserveAspectRatio="none"></image>`);
+    }
+  }
+
+  return tiles.join("");
 }
 
 function mapLinePoints(route, projection) {
@@ -1544,11 +1591,13 @@ function renderNetworkMap() {
     <div class="network-map__scroller">
       <svg class="network-map__svg" viewBox="0 0 ${projection.width} ${projection.height}" role="img" aria-label="${escapeHtml(t("networkMapAria"))}">
         <rect class="network-map__background" width="${projection.width}" height="${projection.height}" rx="0"></rect>
+        <g class="network-map__tiles">${renderMapTiles(projection)}</g>
         <g class="metro-map-lines">${renderMapRoutes(projection)}</g>
         <g class="metro-map-stations">${renderMapStations(positionedStations, projection)}</g>
         <g id="liveTrainLayer" class="live-train-layer"></g>
       </svg>
     </div>
+    <p class="network-map__attribution"><span>Mapa ©</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     <aside id="liveTrainDetails" class="live-train-details" hidden></aside>
   `;
   const scroller = networkMap.querySelector(".network-map__scroller");
@@ -1660,6 +1709,11 @@ function trainRunKey({ line, side, destinationCode, runStartSeconds }) {
   return `${line}|${side}|${destinationCode}|${bucket}`;
 }
 
+function liveMapElapsedToStation(originIndex, stationIndex) {
+  const segments = Math.abs(stationIndex - originIndex);
+  return segments * BETWEEN_STATIONS_SECONDS + Math.max(0, segments - 1) * LIVE_MAP_DWELL_SECONDS;
+}
+
 function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
   const nowSeconds = fetchedAt / 1000;
   const grouped = new Map();
@@ -1682,8 +1736,8 @@ function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
 
         const directionSign = side === "toward-end" ? 1 : -1;
         const originIndex = directionSign > 0 ? 0 : route.length - 1;
-        const travelSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
-        const runStartSeconds = nowSeconds + train.seconds - travelSeconds;
+        const elapsedToStation = liveMapElapsedToStation(originIndex, stationIndex);
+        const runStartSeconds = nowSeconds + train.seconds - elapsedToStation;
         const vehicleId = String(train.vehicleId || "").trim();
         const key = vehicleId
           ? `${line}|${side}|${destinationCode}|${vehicleId}`
@@ -1771,28 +1825,71 @@ function liveTrainPosition(train, nowSeconds = Date.now() / 1000) {
   const projection = liveMapState.projection;
   if (!projection || !train.route.length) return null;
 
-  const elapsedSegments = (nowSeconds - train.runStartSeconds) / BETWEEN_STATIONS_SECONDS;
-  const routeIndex = clamp(train.originIndex + train.directionSign * elapsedSegments, 0, train.route.length - 1);
-  const lowerIndex = Math.floor(routeIndex);
-  const upperIndex = Math.min(train.route.length - 1, lowerIndex + 1);
-  const progress = routeIndex - lowerIndex;
-  const start = projectedStationPoint(train.route[lowerIndex], projection);
-  const end = projectedStationPoint(train.route[upperIndex], projection) || start;
-  if (!start || !end) return null;
+  let stationIndex = train.originIndex;
+  let remainingSeconds = Math.max(0, nowSeconds - train.runStartSeconds);
 
-  const x = start.x + (end.x - start.x) * progress;
-  const y = start.y + (end.y - start.y) * progress;
-  const nextIndex = train.directionSign > 0
-    ? Math.min(train.route.length - 1, Math.floor(routeIndex) + 1)
-    : Math.max(0, Math.ceil(routeIndex) - 1);
-  const angleTarget = projectedStationPoint(train.route[nextIndex], projection) || end || start;
-  const angle = Math.atan2(angleTarget.y - y, angleTarget.x - x) * 180 / Math.PI;
+  while (remainingSeconds >= 0) {
+    const nextIndex = stationIndex + train.directionSign;
+    if (nextIndex < 0 || nextIndex >= train.route.length) {
+      const point = projectedStationPoint(train.route[stationIndex], projection);
+      if (!point) return null;
+      return {
+        ...point,
+        angle: 0,
+        nextStationCode: train.route[stationIndex],
+        stopped: true,
+      };
+    }
+
+    if (remainingSeconds <= BETWEEN_STATIONS_SECONDS) {
+      const start = projectedStationPoint(train.route[stationIndex], projection);
+      const end = projectedStationPoint(train.route[nextIndex], projection);
+      if (!start || !end) return null;
+      const progress = clamp(remainingSeconds / BETWEEN_STATIONS_SECONDS, 0, 1);
+      const x = start.x + (end.x - start.x) * progress;
+      const y = start.y + (end.y - start.y) * progress;
+      const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+
+      return {
+        x,
+        y,
+        angle: Number.isFinite(angle) ? angle : 0,
+        nextStationCode: train.route[nextIndex],
+        stopped: false,
+      };
+    }
+
+    remainingSeconds -= BETWEEN_STATIONS_SECONDS;
+    stationIndex = nextIndex;
+
+    if (remainingSeconds <= LIVE_MAP_DWELL_SECONDS) {
+      const point = projectedStationPoint(train.route[stationIndex], projection);
+      if (!point) return null;
+      const nextTravelIndex = stationIndex + train.directionSign;
+      const angleTarget = projectedStationPoint(train.route[nextTravelIndex], projection)
+        || projectedStationPoint(train.route[stationIndex - train.directionSign], projection)
+        || point;
+      const angle = Math.atan2(angleTarget.y - point.y, angleTarget.x - point.x) * 180 / Math.PI;
+
+      return {
+        ...point,
+        angle: Number.isFinite(angle) ? angle : 0,
+        nextStationCode: train.route[nextTravelIndex] || train.route[stationIndex],
+        stopped: true,
+      };
+    }
+
+    remainingSeconds -= LIVE_MAP_DWELL_SECONDS;
+  }
+
+  const point = projectedStationPoint(train.route[train.originIndex], projection);
+  if (!point) return null;
 
   return {
-    x,
-    y,
-    angle: Number.isFinite(angle) ? angle : 0,
-    nextStationCode: train.route[nextIndex],
+    ...point,
+    angle: 0,
+    nextStationCode: train.route[train.originIndex],
+    stopped: true,
   };
 }
 
@@ -1837,7 +1934,7 @@ function renderLiveTrainLayer() {
     .map(({ train, position }) => {
       const selected = liveMapState.selectedTrainId === train.id;
       return `
-        <g class="metro-map-train ${lineClass[train.line] || ""} ${selected ? "selected" : ""}" data-map-train="${escapeHtml(train.id)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkTrainAria", { line: train.line, direction: train.direction }))}" transform="translate(${position.x.toFixed(1)} ${position.y.toFixed(1)}) rotate(${position.angle.toFixed(1)})">
+        <g class="metro-map-train ${lineClass[train.line] || ""} ${selected ? "selected" : ""} ${position.stopped ? "stopped" : ""}" data-map-train="${escapeHtml(train.id)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkTrainAria", { line: train.line, direction: train.direction }))}" transform="translate(${position.x.toFixed(1)} ${position.y.toFixed(1)}) rotate(${position.angle.toFixed(1)})">
           <title>${escapeHtml(`${train.line} - ${train.direction}`)}</title>
           <rect class="metro-map-train__shadow" x="-18" y="-11" width="36" height="22" rx="8"></rect>
           <rect class="metro-map-train__body" x="-16" y="-9" width="32" height="18" rx="6"></rect>
