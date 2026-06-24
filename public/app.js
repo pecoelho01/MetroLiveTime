@@ -1652,7 +1652,7 @@ function liveMapRecords(payload) {
 
 function recordStationCode(record) {
   return normalizeStationCode(record.stationCode)
-    || normalizeStationCode(getField(record, ["estacao", "station", "codigoestacao", "codestacao", "codigo", "code", "paragem", "stop"]));
+    || normalizeStationCode(getField(record, ["stop_id", "stopid", "estacao", "station", "codigoestacao", "codestacao", "codigo", "code", "paragem", "stop"]));
 }
 
 function trainRunKey({ line, side, destinationCode, runStartSeconds }) {
