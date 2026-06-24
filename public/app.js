@@ -1667,15 +1667,18 @@ function applyLiveMapZoom({ preserveCenter = false } = {}) {
 
   liveMapState.zoom = zoom;
   const scaledWidth = Math.round(liveMapState.projection.width * zoom);
-  svg.style.width = `${scaledWidth}px`;
-  svg.style.minWidth = `${scaledWidth}px`;
+  const renderedWidth = Math.max(scaledWidth, scroller.clientWidth);
+  const renderedHeight = liveMapState.projection.height * (renderedWidth / liveMapState.projection.width);
+  svg.style.width = `${renderedWidth}px`;
+  svg.style.minWidth = `${renderedWidth}px`;
   svg.style.maxWidth = "none";
+  scroller.style.height = renderedWidth > scaledWidth
+    ? `${Math.ceil(renderedHeight)}px`
+    : "";
 
-  const newWidth = liveMapState.projection.width * zoom;
-  const newHeight = liveMapState.projection.height * zoom;
   if (preserveCenter) {
-    scroller.scrollLeft = Math.max(0, relativeX * newWidth - scroller.clientWidth / 2);
-    scroller.scrollTop = Math.max(0, relativeY * newHeight - scroller.clientHeight / 2);
+    scroller.scrollLeft = Math.max(0, relativeX * renderedWidth - scroller.clientWidth / 2);
+    scroller.scrollTop = Math.max(0, relativeY * renderedHeight - scroller.clientHeight / 2);
   }
 
   networkMap.querySelectorAll("[data-map-zoom]").forEach((button) => {
@@ -3959,6 +3962,11 @@ networkOptions.forEach((button) => {
 });
 window.addEventListener("popstate", () => {
   applyRoute();
+});
+
+window.addEventListener("resize", () => {
+  if (activeViewId() !== "mapView") return;
+  applyLiveMapZoom({ preserveCenter: true });
 });
 
 setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
