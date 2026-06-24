@@ -463,6 +463,7 @@ const liveMapState = {
   trains: [],
   selectedTrainId: "",
   followedTrainId: "",
+  followedStationCode: "",
   followedTrainCentered: false,
   zoom: 1,
 };
@@ -908,25 +909,35 @@ function followTrainIdFromSearch(search = window.location.search) {
   return String(new URLSearchParams(search).get("comboio") || "").trim();
 }
 
-function mapPathForTrain(trainId, networkId = activeNetwork?.id || "lisbon") {
+function followStationCodeFromSearch(search = window.location.search) {
+  return String(new URLSearchParams(search).get("estacao") || "").trim().toUpperCase();
+}
+
+function mapPathForTrain(trainId, networkId = activeNetwork?.id || "lisbon", stationCode = "") {
   const path = pathForRoute({ networkId, viewId: "mapView" });
-  return trainId ? `${path}?comboio=${encodeURIComponent(trainId)}` : path;
+  if (!trainId) return path;
+
+  const params = new URLSearchParams({ comboio: trainId });
+  if (stationCode) params.set("estacao", stationCode);
+  return `${path}?${params.toString()}`;
 }
 
 function parseRoute(pathname = window.location.pathname, search = window.location.search) {
   const segments = pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment).toLowerCase());
   const networkId = pathSegmentNetworks[segments[0]];
   const followTrainId = followTrainIdFromSearch(search);
+  const followStationCode = followStationCodeFromSearch(search);
 
   if (!segments.length) return { type: "choice" };
   if (!networkId) return { type: "choice" };
 
-  if (!segments[1]) return { type: "view", networkId, viewId: "homeView", followTrainId };
+  if (!segments[1]) return { type: "view", networkId, viewId: "homeView", followTrainId, followStationCode };
   if (segments[1] === "estacoes" || segments[1] === "stations") {
     return {
       type: "station",
       networkId,
       followTrainId,
+      followStationCode,
       station: stationFromSlug(networkId, segments.slice(2).join("-")),
     };
   }
@@ -935,6 +946,7 @@ function parseRoute(pathname = window.location.pathname, search = window.locatio
     type: "view",
     networkId,
     followTrainId,
+    followStationCode,
     viewId: pathSegmentViews[segments[1]] || "homeView",
   };
 }
@@ -1220,13 +1232,14 @@ async function applyRoute(route = parseRoute()) {
 
     if (route.viewId === "mapView" && route.followTrainId) {
       liveMapState.followedTrainId = route.followTrainId;
+      liveMapState.followedStationCode = route.followStationCode || "";
       liveMapState.selectedTrainId = route.followTrainId;
       liveMapState.followedTrainCentered = false;
     }
 
     activateView(route.viewId, { clearStation: true, updateHistory: false });
     replaceUrl(route.viewId === "mapView" && route.followTrainId
-      ? mapPathForTrain(route.followTrainId, route.networkId)
+      ? mapPathForTrain(route.followTrainId, route.networkId, route.followStationCode)
       : pathForRoute({ networkId: route.networkId, viewId: route.viewId }));
   } finally {
     isApplyingRoute = false;
@@ -1694,6 +1707,7 @@ function resetLiveMapState() {
   liveMapState.trains = [];
   liveMapState.selectedTrainId = "";
   liveMapState.followedTrainId = "";
+  liveMapState.followedStationCode = "";
   liveMapState.followedTrainCentered = false;
 }
 
@@ -1844,7 +1858,10 @@ function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
 
   return [...grouped.values()]
     .map((train) => {
-      const anchor = train.stationSamples
+      const preferredAnchor = liveMapState.followedTrainId === train.id && liveMapState.followedStationCode
+        ? train.stationSamples.find((sample) => sample.stationCode === liveMapState.followedStationCode)
+        : null;
+      const anchor = preferredAnchor || train.stationSamples
         .slice()
         .sort((a, b) => a.seconds - b.seconds)[0];
 
@@ -3104,14 +3121,15 @@ function liveMapTrainIdForPrediction(train, station = selectedStation) {
   return `${line}|${side}|${destinationCode}|${vehicleId}`;
 }
 
-function followTrain(trainId) {
+function followTrain(trainId, stationCode = selectedStation?.code || "") {
   if (!trainId || activeNetwork?.id !== "lisbon") return;
 
   liveMapState.followedTrainId = trainId;
+  liveMapState.followedStationCode = stationCode;
   liveMapState.selectedTrainId = trainId;
   liveMapState.followedTrainCentered = false;
   activateView("mapView", { clearStation: true, updateHistory: false });
-  pushUrl(mapPathForTrain(trainId));
+  pushUrl(mapPathForTrain(trainId, activeNetwork.id, stationCode));
   renderLiveTrainLayer();
   syncLiveMapPolling();
 }
@@ -3235,7 +3253,7 @@ function renderTrains(payload) {
                 </div>
                 <div class="train-actions">
                   <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
-                  ${followId ? `<button class="follow-train-button" type="button" data-follow-train="${escapeHtml(followId)}">${escapeHtml(t("followTrain"))}</button>` : ""}
+                  ${followId ? `<button class="follow-train-button" type="button" data-follow-train="${escapeHtml(followId)}" data-follow-station="${escapeHtml(selectedStation?.code || "")}">${escapeHtml(t("followTrain"))}</button>` : ""}
                 </div>
               </div>
             `;
@@ -3683,6 +3701,7 @@ function activateView(viewId, { clearStation = viewId === "homeView", updateHist
   }
   if (viewId !== "mapView" || updateHistory) {
     liveMapState.followedTrainId = "";
+    liveMapState.followedStationCode = "";
     liveMapState.selectedTrainId = "";
     liveMapState.followedTrainCentered = false;
   }
@@ -3816,7 +3835,7 @@ trains.addEventListener("click", (event) => {
   const followButton = event.target.closest("[data-follow-train]");
   if (!followButton) return;
 
-  followTrain(followButton.dataset.followTrain);
+  followTrain(followButton.dataset.followTrain, followButton.dataset.followStation);
 });
 
 serviceAlertClose.addEventListener("click", closeServiceAlert);
