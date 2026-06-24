@@ -443,6 +443,20 @@ let isApplyingRoute = false;
 let elevatorStatusPromise = null;
 let elevatorStatusFetchedAt = 0;
 const ELEVATOR_STATUS_CACHE_MS = 60 * 1000;
+const LIVE_MAP_REFRESH_MS = 30 * 1000;
+const LIVE_MAP_TICK_MS = 1000;
+const LIVE_MAP_RUN_BUCKET_SECONDS = 45;
+let liveMapRefreshTimer = null;
+let liveMapTickTimer = null;
+let liveMapRequestId = 0;
+const liveMapState = {
+  loading: false,
+  error: false,
+  updatedAt: 0,
+  projection: null,
+  trains: [],
+  selectedTrainId: "",
+};
 
 const networkPathSegments = {
   lisbon: "lisboa",
@@ -513,6 +527,7 @@ const translations = {
     allLinesOutageTitle: "Metro de Lisboa fora de serviço",
     apiFallbackNotice: "Não foi possível carregar tempos reais. A mostrar estimativas por horário/intervalo até a API oficial voltar a responder.",
     chooseStation: "Escolher estação",
+    closeButton: "Fechar",
     createdBy: "Criado por Pedro Coelho",
     creatorTitle: "Criador do site",
     dataRealtime: "Dados em tempo real",
@@ -603,11 +618,23 @@ const translations = {
     nearestButton: "Usar estação mais próxima",
     nearestFound: ({ name, distance }) => `Estação mais próxima: ${name}, a cerca de ${distance}.`,
     networkChoiceTitle: "Escolhe a rede",
-    networkMapAria: "Mapa do metro",
+    networkMapAria: "Mapa do metro em tempo real",
     networkMapEmpty: "Mapa indisponível para esta rede.",
     networkMapEyebrow: "Mapa da rede",
     networkMapStationAria: ({ name }) => `Ver tempos de ${name}`,
-    networkMapTitle: "Diagrama do metro",
+    networkMapTitle: "Mapa em tempo real",
+    networkMapLisbonOnly: "O mapa em tempo real está disponível apenas para o Metro de Lisboa.",
+    networkMapLoading: "A carregar comboios em tempo real...",
+    networkMapNoTrains: "Sem comboios em tempo real para mostrar neste momento.",
+    networkMapUnavailable: "Não foi possível carregar os comboios em tempo real.",
+    networkMapUpdated: ({ seconds }) => `Atualizado há ${seconds} seg`,
+    networkTrainAria: ({ line, direction }) => `Metro da linha ${line}, sentido ${direction}`,
+    networkTrainDetails: "Detalhes do metro",
+    networkTrainDirection: "Sentido",
+    networkTrainLastUpdate: "Última atualização",
+    networkTrainLine: "Linha",
+    networkTrainNextStation: "Próxima estação",
+    networkTrainSecondsAgo: ({ seconds }) => `${seconds} seg`,
     networkStatus: "Estado da rede",
     noNearestStation: "Sem estação encontrada",
     noRealtimeData: "Sem dados reais",
@@ -675,6 +702,7 @@ const translations = {
     allLinesOutageTitle: "Lisbon Metro out of service",
     apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
     chooseStation: "Choose station",
+    closeButton: "Close",
     createdBy: "Created by Pedro Coelho",
     creatorTitle: "Site creator",
     dataRealtime: "Real-time data",
@@ -765,11 +793,23 @@ const translations = {
     nearestButton: "Use nearest station",
     nearestFound: ({ name, distance }) => `Nearest station: ${name}, about ${distance} away.`,
     networkChoiceTitle: "Choose network",
-    networkMapAria: "Metro map",
+    networkMapAria: "Live metro map",
     networkMapEmpty: "Map unavailable for this network.",
     networkMapEyebrow: "Network map",
     networkMapStationAria: ({ name }) => `View arrivals for ${name}`,
-    networkMapTitle: "Metro map",
+    networkMapTitle: "Live map",
+    networkMapLisbonOnly: "The live map is available only for Lisbon Metro.",
+    networkMapLoading: "Loading live trains...",
+    networkMapNoTrains: "No live trains to show right now.",
+    networkMapUnavailable: "Live trains could not be loaded.",
+    networkMapUpdated: ({ seconds }) => `Updated ${seconds} sec ago`,
+    networkTrainAria: ({ line, direction }) => `Line ${line} train toward ${direction}`,
+    networkTrainDetails: "Train details",
+    networkTrainDirection: "Direction",
+    networkTrainLastUpdate: "Last update",
+    networkTrainLine: "Line",
+    networkTrainNextStation: "Next station",
+    networkTrainSecondsAgo: ({ seconds }) => `${seconds} sec`,
     networkStatus: "Network status",
     noNearestStation: "No station found",
     noRealtimeData: "No real-time data",
@@ -1068,6 +1108,7 @@ function applyNetworkConfig(networkId) {
   refreshTimer = null;
   if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
   journeyRefreshTimer = null;
+  stopLiveMapPolling({ clearState: true });
 
   networkEyebrow.textContent = config.label;
   selectedLine.textContent = "";
@@ -1422,52 +1463,36 @@ function mapProjection(points) {
   };
 }
 
-function renderNetworkMap() {
-  if (!networkMap || !activeNetwork) return;
+function mapLinePoints(route, projection) {
+  return route
+    .map((code) => {
+      const coordinates = stationCoordinates[code];
+      return coordinates ? `${projection.x(coordinates[1]).toFixed(1)},${projection.y(coordinates[0]).toFixed(1)}` : "";
+    })
+    .filter(Boolean)
+    .join(" ");
+}
 
-  networkMapTitle.textContent = t("networkMapTitle");
-  const positionedStations = Object.entries(stationCoordinates)
-    .filter(([code]) => stations.some((station) => station.code === code));
-
-  if (!positionedStations.length) {
-    networkMap.innerHTML = `<div class="map-empty">${t("networkMapEmpty")}</div>`;
-    return;
-  }
-
-  const projection = mapProjection(positionedStations);
-  const stationLookup = new Map(stations.map((station) => [station.code, station]));
-  const centerX = projection.width / 2;
-  const centerY = projection.height / 2;
-  const routeMarkup = Object.entries(lineRoutes)
+function renderMapRoutes(projection) {
+  return Object.entries(lineRoutes)
     .map(([line, route]) => {
-      const points = route
-        .map((code) => {
-          const coordinates = stationCoordinates[code];
-          return coordinates ? `${projection.x(coordinates[1]).toFixed(1)},${projection.y(coordinates[0]).toFixed(1)}` : "";
-        })
-        .filter(Boolean)
-        .join(" ");
-
+      const points = mapLinePoints(route, projection);
       if (!points) return "";
       return `<polyline class="metro-map-line ${lineClass[line] || ""}" points="${points}" />`;
     })
     .join("");
+}
 
-  const stationMarkup = positionedStations
+function renderMapStations(positionedStations, projection) {
+  const stationLookup = new Map(stations.map((station) => [station.code, station]));
+
+  return positionedStations
     .map(([code, coordinates]) => {
       const station = stationLookup.get(code);
       if (!station) return "";
 
       const x = projection.x(coordinates[1]);
       const y = projection.y(coordinates[0]);
-      const labelSide = x < centerX ? "right" : "left";
-      const labelVertical = Math.abs(y - centerY) < 70 ? "middle" : y < centerY ? "top" : "bottom";
-      const textX = labelSide === "right" ? x + 13 : x - 13;
-      const textY = labelVertical === "middle" ? y + 4 : labelVertical === "top" ? y - 14 : y + 20;
-      const anchor = labelSide === "right" ? "start" : "end";
-      const labelWidth = Math.max(52, station.name.length * 7.4);
-      const labelX = anchor === "start" ? textX - 2 : textX - labelWidth + 2;
-      const labelY = textY - 15;
       const classes = [
         "metro-map-station",
         selectedStation?.code === code ? "active" : "",
@@ -1476,22 +1501,390 @@ function renderNetworkMap() {
 
       return `
         <g class="${classes}" data-map-station="${escapeHtml(code)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkMapStationAria", { name: station.name }))}">
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${station.lines.length > 1 ? 5.6 : 4.4}" />
-          <text x="${textX.toFixed(1)}" y="${textY.toFixed(1)}" text-anchor="${anchor}">${escapeHtml(station.name)}</text>
-          <rect class="map-hitbox" x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" width="${labelWidth.toFixed(1)}" height="20" rx="3"></rect>
+          <title>${escapeHtml(station.name)}</title>
+          <g class="metro-map-station__icon" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+            <path class="metro-map-station__roof" d="M-9 -2 L0 -9 L9 -2 Z"></path>
+            <rect class="metro-map-station__building" x="-7.5" y="-2" width="15" height="12" rx="2"></rect>
+            <rect class="metro-map-station__door" x="-2.1" y="3" width="4.2" height="7" rx="1"></rect>
+          </g>
+          <text class="metro-map-station__label" x="${(x + 14).toFixed(1)}" y="${(y - 12).toFixed(1)}">${escapeHtml(station.name)}</text>
+          <circle class="map-hitbox" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18"></circle>
+        </g>
+      `;
+    })
+    .join("");
+}
+
+function renderNetworkMap() {
+  if (!networkMap || !activeNetwork) return;
+
+  networkMapTitle.textContent = t("networkMapTitle");
+  stopLiveMapPolling();
+
+  if (activeNetwork.id !== "lisbon") {
+    liveMapState.projection = null;
+    networkMap.innerHTML = `<div class="map-empty">${t("networkMapLisbonOnly")}</div>`;
+    return;
+  }
+
+  const positionedStations = Object.entries(stationCoordinates)
+    .filter(([code]) => stations.some((station) => station.code === code));
+
+  if (!positionedStations.length) {
+    liveMapState.projection = null;
+    networkMap.innerHTML = `<div class="map-empty">${t("networkMapEmpty")}</div>`;
+    return;
+  }
+
+  const projection = mapProjection(positionedStations);
+  liveMapState.projection = projection;
+
+  networkMap.innerHTML = `
+    <div class="network-map__status" id="liveMapStatus" role="status">${t("networkMapLoading")}</div>
+    <div class="network-map__scroller">
+      <svg class="network-map__svg" viewBox="0 0 ${projection.width} ${projection.height}" role="img" aria-label="${escapeHtml(t("networkMapAria"))}">
+        <rect class="network-map__background" width="${projection.width}" height="${projection.height}" rx="0"></rect>
+        <g class="metro-map-lines">${renderMapRoutes(projection)}</g>
+        <g class="metro-map-stations">${renderMapStations(positionedStations, projection)}</g>
+        <g id="liveTrainLayer" class="live-train-layer"></g>
+      </svg>
+    </div>
+    <aside id="liveTrainDetails" class="live-train-details" hidden></aside>
+  `;
+  const scroller = networkMap.querySelector(".network-map__scroller");
+  if (scroller) scroller.scrollLeft = 0;
+  renderLiveTrainLayer();
+  syncLiveMapPolling();
+}
+
+function activeViewId() {
+  return document.querySelector(".view.active")?.id || "homeView";
+}
+
+function shouldRunLiveMap() {
+  return activeNetwork?.id === "lisbon" && activeViewId() === "mapView";
+}
+
+function resetLiveMapState() {
+  liveMapState.loading = false;
+  liveMapState.error = false;
+  liveMapState.updatedAt = 0;
+  liveMapState.projection = null;
+  liveMapState.trains = [];
+  liveMapState.selectedTrainId = "";
+}
+
+function stopLiveMapPolling({ clearState = false } = {}) {
+  if (liveMapRefreshTimer) window.clearInterval(liveMapRefreshTimer);
+  if (liveMapTickTimer) window.clearInterval(liveMapTickTimer);
+  liveMapRefreshTimer = null;
+  liveMapTickTimer = null;
+  if (clearState) resetLiveMapState();
+}
+
+function syncLiveMapPolling() {
+  if (!shouldRunLiveMap()) {
+    stopLiveMapPolling();
+    return;
+  }
+
+  if (!liveMapRefreshTimer) {
+    loadLiveMapTrains();
+    liveMapRefreshTimer = window.setInterval(loadLiveMapTrains, LIVE_MAP_REFRESH_MS);
+  }
+
+  if (!liveMapTickTimer) {
+    liveMapTickTimer = window.setInterval(renderLiveTrainLayer, LIVE_MAP_TICK_MS);
+  }
+}
+
+function normalizeStationCode(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const upper = raw.toUpperCase();
+  if (stationNamesByCode[upper]) return upper;
+
+  const normalized = normalizeText(raw);
+  const station = stations.find((item) => normalizeText(item.name) === normalized);
+  return station?.code || "";
+}
+
+function flattenLiveMapRecords(value, inherited = {}) {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => flattenLiveMapRecords(item, inherited));
+  }
+
+  if (!value || typeof value !== "object") return [];
+
+  const entries = Object.entries(value);
+  const hasNestedCollections = entries.some(([, entryValue]) => {
+    return Array.isArray(entryValue) || (entryValue && typeof entryValue === "object");
+  });
+
+  if (!hasNestedCollections) {
+    return [{ ...inherited, ...value }];
+  }
+
+  return entries.flatMap(([key, entryValue]) => {
+    const nextInherited = { ...inherited };
+    const stationCode = normalizeStationCode(key);
+    if (stationCode) {
+      nextInherited.stationCode = stationCode;
+    } else if (!nextInherited.destino && key.length > 2) {
+      nextInherited.destino = key;
+    }
+    return flattenLiveMapRecords(entryValue, nextInherited);
+  });
+}
+
+function liveMapRecords(payload) {
+  if (Array.isArray(payload?.resposta) || (payload?.resposta && typeof payload.resposta === "object")) {
+    return flattenLiveMapRecords(payload.resposta);
+  }
+  if (Array.isArray(payload?.response) || (payload?.response && typeof payload.response === "object")) {
+    return flattenLiveMapRecords(payload.response);
+  }
+  if (Array.isArray(payload?.data) || (payload?.data && typeof payload.data === "object")) {
+    return flattenLiveMapRecords(payload.data);
+  }
+  return flattenLiveMapRecords(payload);
+}
+
+function recordStationCode(record) {
+  return normalizeStationCode(record.stationCode)
+    || normalizeStationCode(getField(record, ["estacao", "station", "codigoestacao", "codestacao", "codigo", "code", "paragem", "stop"]));
+}
+
+function trainRunKey({ line, side, destinationCode, runStartSeconds }) {
+  const bucket = Math.round(runStartSeconds / LIVE_MAP_RUN_BUCKET_SECONDS);
+  return `${line}|${side}|${destinationCode}|${bucket}`;
+}
+
+function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
+  const nowSeconds = fetchedAt / 1000;
+  const grouped = new Map();
+
+  liveMapRecords(payload).forEach((record) => {
+    const stationCode = recordStationCode(record);
+    const station = stations.find((item) => item.code === stationCode);
+    if (!station) return;
+
+    expandTrainItem(record, station)
+      .filter((train) => train.source === "live" && train.seconds != null)
+      .forEach((train) => {
+        const line = normalizeLine(train.line);
+        const route = lineRoutes[line] || [];
+        const stationIndex = route.indexOf(stationCode);
+        const destinationCode = resolveDestinationCode(train.destinationCode || train.destination);
+        const side = directionSide(line, stationCode, destinationCode);
+
+        if (!line || !route.length || stationIndex < 0 || !side) return;
+
+        const directionSign = side === "toward-end" ? 1 : -1;
+        const originIndex = directionSign > 0 ? 0 : route.length - 1;
+        const travelSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
+        const runStartSeconds = nowSeconds + train.seconds - travelSeconds;
+        const key = trainRunKey({ line, side, destinationCode, runStartSeconds });
+        const current = grouped.get(key) || {
+          id: key,
+          line,
+          side,
+          destinationCode,
+          direction: train.destination || destinationLabel(destinationCode),
+          directionSign,
+          originIndex,
+          route,
+          runStartSamples: [],
+          secondsSamples: [],
+        };
+
+        current.runStartSamples.push(runStartSeconds);
+        current.secondsSamples.push(train.seconds);
+        grouped.set(key, current);
+      });
+  });
+
+  return [...grouped.values()]
+    .map((train) => ({
+      ...train,
+      runStartSeconds: average(train.runStartSamples),
+      seconds: Math.min(...train.secondsSamples),
+    }))
+    .sort((a, b) => {
+      const lineOrder = activeNetwork.statusLines.indexOf(a.line) - activeNetwork.statusLines.indexOf(b.line);
+      return lineOrder || a.runStartSeconds - b.runStartSeconds;
+    });
+}
+
+function average(values) {
+  return values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
+}
+
+async function loadLiveMapTrains() {
+  if (!shouldRunLiveMap() || !activeNetwork?.waitingPath) return;
+
+  const requestId = ++liveMapRequestId;
+  liveMapState.loading = true;
+  liveMapState.error = false;
+  updateLiveMapStatus();
+
+  try {
+    const response = await fetch(activeNetwork.waitingPath("all"));
+    const data = await response.json();
+    if (!response.ok) throw data;
+    if (requestId !== liveMapRequestId) return;
+
+    liveMapState.trains = buildLiveMapTrains(data);
+    liveMapState.updatedAt = Date.now();
+    liveMapState.error = false;
+  } catch {
+    if (requestId !== liveMapRequestId) return;
+    liveMapState.error = true;
+    liveMapState.trains = [];
+    liveMapState.selectedTrainId = "";
+  } finally {
+    if (requestId === liveMapRequestId) {
+      liveMapState.loading = false;
+      renderLiveTrainLayer();
+    }
+  }
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function projectedStationPoint(code, projection) {
+  const coordinates = stationCoordinates[code];
+  if (!coordinates) return null;
+  return {
+    x: projection.x(coordinates[1]),
+    y: projection.y(coordinates[0]),
+  };
+}
+
+function liveTrainPosition(train, nowSeconds = Date.now() / 1000) {
+  const projection = liveMapState.projection;
+  if (!projection || !train.route.length) return null;
+
+  const elapsedSegments = (nowSeconds - train.runStartSeconds) / BETWEEN_STATIONS_SECONDS;
+  const routeIndex = clamp(train.originIndex + train.directionSign * elapsedSegments, 0, train.route.length - 1);
+  const lowerIndex = Math.floor(routeIndex);
+  const upperIndex = Math.min(train.route.length - 1, lowerIndex + 1);
+  const progress = routeIndex - lowerIndex;
+  const start = projectedStationPoint(train.route[lowerIndex], projection);
+  const end = projectedStationPoint(train.route[upperIndex], projection) || start;
+  if (!start || !end) return null;
+
+  const x = start.x + (end.x - start.x) * progress;
+  const y = start.y + (end.y - start.y) * progress;
+  const nextIndex = train.directionSign > 0
+    ? Math.min(train.route.length - 1, Math.floor(routeIndex) + 1)
+    : Math.max(0, Math.ceil(routeIndex) - 1);
+  const angleTarget = projectedStationPoint(train.route[nextIndex], projection) || end || start;
+  const angle = Math.atan2(angleTarget.y - y, angleTarget.x - x) * 180 / Math.PI;
+
+  return {
+    x,
+    y,
+    angle: Number.isFinite(angle) ? angle : 0,
+    nextStationCode: train.route[nextIndex],
+  };
+}
+
+function liveMapUpdatedSeconds() {
+  return liveMapState.updatedAt ? Math.max(0, Math.floor((Date.now() - liveMapState.updatedAt) / 1000)) : 0;
+}
+
+function updateLiveMapStatus() {
+  const status = document.querySelector("#liveMapStatus");
+  if (!status) return;
+
+  if (liveMapState.loading && !liveMapState.updatedAt) {
+    status.textContent = t("networkMapLoading");
+    return;
+  }
+
+  if (liveMapState.error) {
+    status.textContent = t("networkMapUnavailable");
+    return;
+  }
+
+  if (!liveMapState.trains.length && liveMapState.updatedAt) {
+    status.textContent = t("networkMapNoTrains");
+    return;
+  }
+
+  status.textContent = liveMapState.updatedAt
+    ? t("networkMapUpdated", { seconds: liveMapUpdatedSeconds() })
+    : t("networkMapLoading");
+}
+
+function renderLiveTrainLayer() {
+  const layer = document.querySelector("#liveTrainLayer");
+  if (!layer || !liveMapState.projection) return;
+
+  const nowSeconds = Date.now() / 1000;
+  const visibleTrains = liveMapState.trains
+    .map((train) => ({ train, position: liveTrainPosition(train, nowSeconds) }))
+    .filter((item) => item.position);
+
+  layer.innerHTML = visibleTrains
+    .map(({ train, position }) => {
+      const selected = liveMapState.selectedTrainId === train.id;
+      return `
+        <g class="metro-map-train ${lineClass[train.line] || ""} ${selected ? "selected" : ""}" data-map-train="${escapeHtml(train.id)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkTrainAria", { line: train.line, direction: train.direction }))}" transform="translate(${position.x.toFixed(1)} ${position.y.toFixed(1)}) rotate(${position.angle.toFixed(1)})">
+          <title>${escapeHtml(`${train.line} - ${train.direction}`)}</title>
+          <rect class="metro-map-train__shadow" x="-18" y="-11" width="36" height="22" rx="8"></rect>
+          <rect class="metro-map-train__body" x="-16" y="-9" width="32" height="18" rx="6"></rect>
+          <rect class="metro-map-train__window" x="-9" y="-5" width="6" height="5" rx="1.5"></rect>
+          <rect class="metro-map-train__window" x="1" y="-5" width="6" height="5" rx="1.5"></rect>
+          <circle class="metro-map-train__light" cx="11" cy="4" r="2"></circle>
         </g>
       `;
     })
     .join("");
 
-  networkMap.innerHTML = `
-    <div class="network-map__scroller">
-      <svg class="network-map__svg" viewBox="0 0 ${projection.width} ${projection.height}" role="img" aria-label="${escapeHtml(t("networkMapAria"))}">
-        <rect class="network-map__background" width="${projection.width}" height="${projection.height}" rx="0"></rect>
-        <g class="metro-map-lines">${routeMarkup}</g>
-        <g class="metro-map-stations">${stationMarkup}</g>
-      </svg>
+  updateLiveMapStatus();
+  renderLiveTrainDetails();
+}
+
+function selectLiveMapTrain(trainId) {
+  liveMapState.selectedTrainId = liveMapState.selectedTrainId === trainId ? "" : trainId;
+  renderLiveTrainLayer();
+}
+
+function closeLiveTrainDetails() {
+  liveMapState.selectedTrainId = "";
+  renderLiveTrainLayer();
+}
+
+function renderLiveTrainDetails() {
+  const details = document.querySelector("#liveTrainDetails");
+  if (!details) return;
+
+  const train = liveMapState.trains.find((item) => item.id === liveMapState.selectedTrainId);
+  const position = train ? liveTrainPosition(train) : null;
+
+  if (!train || !position) {
+    details.hidden = true;
+    details.innerHTML = "";
+    return;
+  }
+
+  const nextStation = stationNamesByCode[position.nextStationCode] || "-";
+  details.hidden = false;
+  details.innerHTML = `
+    <div class="live-train-details__top">
+      <strong>${t("networkTrainDetails")}</strong>
+      <button type="button" class="live-train-details__close" data-live-map-close aria-label="${escapeHtml(t("closeButton"))}">×</button>
     </div>
+    <dl>
+      <div><dt>${t("networkTrainDirection")}</dt><dd>${escapeHtml(train.direction)}</dd></div>
+      <div><dt>${t("networkTrainLine")}</dt><dd><span class="selected-line ${lineClass[train.line] || ""}"></span>${escapeHtml(train.line)}</dd></div>
+      <div><dt>${t("networkTrainNextStation")}</dt><dd>${escapeHtml(nextStation)}</dd></div>
+      <div><dt>${t("networkTrainLastUpdate")}</dt><dd>${t("networkTrainSecondsAgo", { seconds: liveMapUpdatedSeconds() })}</dd></div>
+    </dl>
   `;
 }
 
@@ -3073,6 +3466,7 @@ function activateView(viewId, { clearStation = viewId === "homeView", updateHist
     view.classList.toggle("active", view.id === viewId);
   });
 
+  syncLiveMapPolling();
   updateDocumentTitle();
   if (updateHistory && activeNetwork) pushUrl(pathForRoute({ viewId }));
 }
@@ -3139,6 +3533,18 @@ journeyDestinationOptions.addEventListener("click", (event) => {
 });
 
 networkMap.addEventListener("click", (event) => {
+  const trainElement = event.target.closest("[data-map-train]");
+  if (trainElement) {
+    event.preventDefault();
+    selectLiveMapTrain(trainElement.dataset.mapTrain);
+    return;
+  }
+
+  if (event.target.closest("[data-live-map-close]")) {
+    closeLiveTrainDetails();
+    return;
+  }
+
   const stationElement = event.target.closest("[data-map-station]");
   if (!stationElement) return;
 
@@ -3148,6 +3554,13 @@ networkMap.addEventListener("click", (event) => {
 
 networkMap.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" && event.key !== " ") return;
+
+  const trainElement = event.target.closest("[data-map-train]");
+  if (trainElement) {
+    event.preventDefault();
+    selectLiveMapTrain(trainElement.dataset.mapTrain);
+    return;
+  }
 
   const stationElement = event.target.closest("[data-map-station]");
   if (!stationElement) return;
