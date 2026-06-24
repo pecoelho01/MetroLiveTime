@@ -1684,11 +1684,15 @@ function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
         const originIndex = directionSign > 0 ? 0 : route.length - 1;
         const travelSeconds = Math.abs(stationIndex - originIndex) * BETWEEN_STATIONS_SECONDS;
         const runStartSeconds = nowSeconds + train.seconds - travelSeconds;
-        const key = trainRunKey({ line, side, destinationCode, runStartSeconds });
+        const vehicleId = String(train.vehicleId || "").trim();
+        const key = vehicleId
+          ? `${line}|${side}|${destinationCode}|${vehicleId}`
+          : trainRunKey({ line, side, destinationCode, runStartSeconds });
         const current = grouped.get(key) || {
           id: key,
           line,
           side,
+          vehicleId,
           destinationCode,
           direction: train.destination || destinationLabel(destinationCode),
           directionSign,
@@ -2770,17 +2774,18 @@ function expandTrainItem(item, station = selectedStation) {
   const apiLine = getField(item, ["linha", "line"]);
   const line = lineFromDestination(rawDestinationCode, station, apiLine);
   const apiPredictions = [
-    ["tempoChegada1", getField(item, ["tempochegada1"])],
-    ["tempoChegada2", getField(item, ["tempochegada2"])],
-    ["tempoChegada3", getField(item, ["tempochegada3"])],
+    ["tempoChegada1", getField(item, ["tempochegada1"]), getField(item, ["comboio", "train", "vehicle", "vehicleid"])],
+    ["tempoChegada2", getField(item, ["tempochegada2"]), getField(item, ["comboio2", "train2", "vehicle2", "vehicleid2"])],
+    ["tempoChegada3", getField(item, ["tempochegada3"]), getField(item, ["comboio3", "train3", "vehicle3", "vehicleid3"])],
   ].filter(([, value]) => value != null);
 
   if (apiPredictions.length) {
     return apiPredictions
-      .map(([key, value]) => ({
+      .map(([key, value, vehicleId]) => ({
         destination: String(destination),
         destinationCode: String(destinationCode),
         line: String(line),
+        vehicleId: vehicleId == null ? "" : String(vehicleId),
         seconds: parseArrivalSeconds(value),
         minutes: null,
         time: formatApiTimestamp(getField(item, ["hora"])),
