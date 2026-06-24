@@ -1754,20 +1754,35 @@ function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
           route,
           runStartSamples: [],
           secondsSamples: [],
+          stationSamples: [],
         };
 
         current.runStartSamples.push(runStartSeconds);
         current.secondsSamples.push(train.seconds);
+        current.stationSamples.push({
+          seconds: train.seconds,
+          stationCode,
+          stationIndex,
+        });
         grouped.set(key, current);
       });
   });
 
   return [...grouped.values()]
-    .map((train) => ({
-      ...train,
-      runStartSeconds: average(train.runStartSamples),
-      seconds: Math.min(...train.secondsSamples),
-    }))
+    .map((train) => {
+      const anchor = train.stationSamples
+        .slice()
+        .sort((a, b) => a.seconds - b.seconds)[0];
+
+      return {
+        ...train,
+        anchorArrivalSeconds: anchor ? nowSeconds + anchor.seconds : null,
+        anchorStationCode: anchor?.stationCode || "",
+        anchorStationIndex: anchor?.stationIndex ?? null,
+        runStartSeconds: average(train.runStartSamples),
+        seconds: Math.min(...train.secondsSamples),
+      };
+    })
     .sort((a, b) => {
       const lineOrder = activeNetwork.statusLines.indexOf(a.line) - activeNetwork.statusLines.indexOf(b.line);
       return lineOrder || a.runStartSeconds - b.runStartSeconds;
@@ -1825,61 +1840,56 @@ function liveTrainPosition(train, nowSeconds = Date.now() / 1000) {
   const projection = liveMapState.projection;
   if (!projection || !train.route.length) return null;
 
-  let stationIndex = train.originIndex;
-  let remainingSeconds = Math.max(0, nowSeconds - train.runStartSeconds);
+  if (train.anchorStationIndex != null && train.anchorArrivalSeconds != null) {
+    const anchorIndex = train.anchorStationIndex;
+    const previousIndex = anchorIndex - train.directionSign;
+    const nextIndex = anchorIndex + train.directionSign;
+    const anchorPoint = projectedStationPoint(train.route[anchorIndex], projection);
+    if (!anchorPoint) return null;
 
-  while (remainingSeconds >= 0) {
-    const nextIndex = stationIndex + train.directionSign;
-    if (nextIndex < 0 || nextIndex >= train.route.length) {
-      const point = projectedStationPoint(train.route[stationIndex], projection);
-      if (!point) return null;
-      return {
-        ...point,
-        angle: 0,
-        nextStationCode: train.route[stationIndex],
-        stopped: true,
-      };
-    }
-
-    if (remainingSeconds <= BETWEEN_STATIONS_SECONDS) {
-      const start = projectedStationPoint(train.route[stationIndex], projection);
-      const end = projectedStationPoint(train.route[nextIndex], projection);
-      if (!start || !end) return null;
-      const progress = clamp(remainingSeconds / BETWEEN_STATIONS_SECONDS, 0, 1);
-      const x = start.x + (end.x - start.x) * progress;
-      const y = start.y + (end.y - start.y) * progress;
-      const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+    const secondsToAnchor = train.anchorArrivalSeconds - nowSeconds;
+    if (secondsToAnchor > 0) {
+      const previousPoint = projectedStationPoint(train.route[previousIndex], projection) || anchorPoint;
+      const progress = previousPoint === anchorPoint
+        ? 1
+        : 1 - clamp(secondsToAnchor / BETWEEN_STATIONS_SECONDS, 0, 1);
+      const x = previousPoint.x + (anchorPoint.x - previousPoint.x) * progress;
+      const y = previousPoint.y + (anchorPoint.y - previousPoint.y) * progress;
+      const angle = Math.atan2(anchorPoint.y - previousPoint.y, anchorPoint.x - previousPoint.x) * 180 / Math.PI;
 
       return {
         x,
         y,
         angle: Number.isFinite(angle) ? angle : 0,
-        nextStationCode: train.route[nextIndex],
+        nextStationCode: train.route[anchorIndex],
         stopped: false,
       };
     }
 
-    remainingSeconds -= BETWEEN_STATIONS_SECONDS;
-    stationIndex = nextIndex;
+    const secondsSinceAnchor = Math.abs(secondsToAnchor);
+    const nextPoint = projectedStationPoint(train.route[nextIndex], projection);
+    const previousPoint = projectedStationPoint(train.route[previousIndex], projection) || anchorPoint;
+    const angleTarget = nextPoint || previousPoint;
+    const angle = Math.atan2(angleTarget.y - anchorPoint.y, angleTarget.x - anchorPoint.x) * 180 / Math.PI;
 
-    if (remainingSeconds <= LIVE_MAP_DWELL_SECONDS) {
-      const point = projectedStationPoint(train.route[stationIndex], projection);
-      if (!point) return null;
-      const nextTravelIndex = stationIndex + train.directionSign;
-      const angleTarget = projectedStationPoint(train.route[nextTravelIndex], projection)
-        || projectedStationPoint(train.route[stationIndex - train.directionSign], projection)
-        || point;
-      const angle = Math.atan2(angleTarget.y - point.y, angleTarget.x - point.x) * 180 / Math.PI;
-
+    if (secondsSinceAnchor <= LIVE_MAP_DWELL_SECONDS || !nextPoint) {
       return {
-        ...point,
+        ...anchorPoint,
         angle: Number.isFinite(angle) ? angle : 0,
-        nextStationCode: train.route[nextTravelIndex] || train.route[stationIndex],
+        nextStationCode: train.route[nextIndex] || train.route[anchorIndex],
         stopped: true,
       };
     }
 
-    remainingSeconds -= LIVE_MAP_DWELL_SECONDS;
+    const progress = clamp((secondsSinceAnchor - LIVE_MAP_DWELL_SECONDS) / BETWEEN_STATIONS_SECONDS, 0, 1);
+
+    return {
+      x: anchorPoint.x + (nextPoint.x - anchorPoint.x) * progress,
+      y: anchorPoint.y + (nextPoint.y - anchorPoint.y) * progress,
+      angle: Number.isFinite(angle) ? angle : 0,
+      nextStationCode: train.route[nextIndex],
+      stopped: false,
+    };
   }
 
   const point = projectedStationPoint(train.route[train.originIndex], projection);
