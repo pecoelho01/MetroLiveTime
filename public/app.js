@@ -421,6 +421,7 @@ const journeyDestination = document.querySelector("#journeyDestination");
 const journeyDestinationOptions = document.querySelector("#journeyDestinationOptions");
 const journeyStationOptions = document.querySelector("#journeyStationOptions");
 const journeyError = document.querySelector("#journeyError");
+const journeyLocationLimit = document.querySelector("#journeyLocationLimit");
 const journeyResults = document.querySelector("#journeyResults");
 const journeySummary = document.querySelector("#journeySummary");
 const journeyTimeline = document.querySelector("#journeyTimeline");
@@ -583,7 +584,8 @@ const translations = {
     journeyExitMap: "Ver percurso pedonal no mapa",
     journeyEyebrow: "Planeador de viagem",
     journeyGeocodeAttribution: "Pesquisa de locais por",
-    journeyLocationLimit: "O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.",
+    journeyLocationLimitLisbon: "O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.",
+    journeyLocationLimitPorto: "O planeador pesquisa apenas destinos na Área Metropolitana do Porto.",
     journeyLineDirection: ({ line, direction }) => `Linha ${line}, sentido ${direction}`,
     journeyLiveTimes: "tempos em tempo real",
     journeyMenu: "Viagem",
@@ -759,7 +761,8 @@ const translations = {
     journeyExitMap: "View walking directions",
     journeyEyebrow: "Journey planner",
     journeyGeocodeAttribution: "Place search by",
-    journeyLocationLimit: "The planner only searches for destinations in the Lisbon Metropolitan Area.",
+    journeyLocationLimitLisbon: "The planner only searches for destinations in the Lisbon Metropolitan Area.",
+    journeyLocationLimitPorto: "The planner only searches for destinations in the Porto Metropolitan Area.",
     journeyLineDirection: ({ line, direction }) => `Line ${line}, towards ${direction}`,
     journeyLiveTimes: "real-time arrivals",
     journeyMenu: "Journey",
@@ -1032,10 +1035,18 @@ function applyTranslatedDom() {
   if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
 }
 
+function updateNetworkSpecificCopy() {
+  if (!journeyLocationLimit) return;
+  journeyLocationLimit.textContent = t(
+    activeNetwork?.id === "porto" ? "journeyLocationLimitPorto" : "journeyLocationLimitLisbon",
+  );
+}
+
 function setLanguage(language, { persist = true } = {}) {
   currentLanguage = language === "en" ? "en" : "pt";
   if (persist) window.localStorage.setItem("metro-language", currentLanguage);
   applyTranslatedDom();
+  updateNetworkSpecificCopy();
   setTheme(document.documentElement.dataset.theme || preferredTheme(), { persist: false });
 
   if (activeNetwork) {
@@ -1147,6 +1158,7 @@ function applyNetworkConfig(networkId) {
   stopLiveMapPolling({ clearState: true });
 
   networkEyebrow.textContent = config.label;
+  updateNetworkSpecificCopy();
   selectedLine.textContent = "";
   selectedLine.setAttribute("aria-label", t("chooseStation"));
   selectedName.textContent = t("realtimeTitle");
@@ -2560,6 +2572,8 @@ function scheduleJourneyDestinationSearch() {
 }
 
 function selectTransportInterface(place) {
+  if (activeNetwork.id !== "lisbon") return null;
+
   const directQuery = normalizeText(place.query);
   const matched = lisbonTransportInterfaces.find((item) => (
     item.keywords.some((keyword) => directQuery.includes(normalizeText(keyword)))
