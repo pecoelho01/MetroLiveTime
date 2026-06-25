@@ -3596,6 +3596,19 @@ function setDetailExpanded(toggle, icon, panel, expanded) {
   panel.hidden = !expanded;
 }
 
+function setActiveStationDetail(activePanel) {
+  const details = [
+    { name: "times", toggle: timesToggle, icon: timesToggleIcon, panel: timesPanel },
+    { name: "location", toggle: locationToggle, icon: locationToggleIcon, panel: locationPanel },
+    { name: "accessibility", toggle: accessibilityToggle, icon: accessibilityToggleIcon, panel: accessibilityPanel },
+  ];
+  const shouldOpen = details.find((detail) => detail.name === activePanel)?.panel.hidden ?? false;
+
+  details.forEach((detail) => {
+    setDetailExpanded(detail.toggle, detail.icon, detail.panel, shouldOpen && detail.name === activePanel);
+  });
+}
+
 function resetStationDetails() {
   setDetailExpanded(timesToggle, timesToggleIcon, timesPanel, true);
   setDetailExpanded(locationToggle, locationToggleIcon, locationPanel, false);
@@ -3978,16 +3991,16 @@ serviceAlert.addEventListener("click", (event) => {
   if (event.target === serviceAlert) closeServiceAlert();
 });
 
-locationToggle.addEventListener("click", () => {
-  setDetailExpanded(locationToggle, locationToggleIcon, locationPanel, locationPanel.hidden);
+timesToggle.addEventListener("click", () => {
+  setActiveStationDetail("times");
 });
 
-timesToggle.addEventListener("click", () => {
-  setDetailExpanded(timesToggle, timesToggleIcon, timesPanel, timesPanel.hidden);
+locationToggle.addEventListener("click", () => {
+  setActiveStationDetail("location");
 });
 
 accessibilityToggle.addEventListener("click", () => {
-  setDetailExpanded(accessibilityToggle, accessibilityToggleIcon, accessibilityPanel, accessibilityPanel.hidden);
+  setActiveStationDetail("accessibility");
   if (!accessibilityPanel.hidden && selectedStation && activeNetwork.id === "lisbon") {
     loadElevatorOperationality(selectedStation);
   }
