@@ -401,7 +401,6 @@ const accessibilityPanel = document.querySelector("#accessibilityPanel");
 const accessibilityContent = document.querySelector("#accessibilityContent");
 const themeToggle = document.querySelector("#themeToggle");
 const nearestButton = document.querySelector("#nearestButton");
-const defaultStationButton = document.querySelector("#defaultStationButton");
 const themeColor = document.querySelector("#themeColor");
 const favoritesCard = document.querySelector("#favoritesCard");
 const favoriteToggle = document.querySelector("#favoriteToggle");
@@ -545,10 +544,6 @@ const translations = {
     dataRealtime: "Dados em tempo real",
     destination: "Destino",
     direction: "Sentido",
-    defaultStationButton: "Definir estação habitual",
-    defaultStationEmpty: "Ainda não definida",
-    defaultStationLabel: "Estação habitual",
-    defaultStationSaved: ({ name }) => `${name} definida como estação habitual.`,
     emptyNoTimes: "Sem tempos disponíveis para esta estação neste momento.",
     emptySelectStation: "Seleciona uma estação para veres os próximos comboios por destino.",
     estimated: "Estimado",
@@ -722,10 +717,6 @@ const translations = {
     dataRealtime: "Real-time data",
     destination: "Destination",
     direction: "Direction",
-    defaultStationButton: "Set usual station",
-    defaultStationEmpty: "Not set yet",
-    defaultStationLabel: "Usual station",
-    defaultStationSaved: ({ name }) => `${name} set as your usual station.`,
     emptyNoTimes: "No arrivals are available for this station right now.",
     emptySelectStation: "Select a station to see the next trains by destination.",
     estimated: "Estimated",
@@ -1095,10 +1086,6 @@ function localFavoriteStorageKey(networkId) {
   return `metro-favorite-stations-${networkId}`;
 }
 
-function defaultStationStorageKey(networkId = activeNetwork?.id || "lisbon") {
-  return `metro-default-station-${networkId}`;
-}
-
 function loadFavoriteCodes(key, availableStations = stations) {
   try {
     const stored = JSON.parse(window.localStorage.getItem(key) || "[]");
@@ -1107,28 +1094,6 @@ function loadFavoriteCodes(key, availableStations = stations) {
   } catch {
     return [];
   }
-}
-
-function defaultStationName() {
-  if (!activeNetwork) return "";
-  const code = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
-  return stations.find((station) => station.code === code)?.name || "";
-}
-
-function selectDefaultStation() {
-  if (!activeNetwork) return;
-
-  const defaultStationCode = window.localStorage.getItem(defaultStationStorageKey(activeNetwork.id));
-  if (defaultStationCode && stations.some((station) => station.code === defaultStationCode)) {
-    selectStation(defaultStationCode);
-  }
-}
-
-function saveDefaultStation() {
-  if (!selectedStation || !activeNetwork) return;
-
-  window.localStorage.setItem(defaultStationStorageKey(activeNetwork.id), selectedStation.code);
-  setNotice(t("defaultStationSaved", { name: selectedStation.name }));
 }
 
 function applyNetworkConfig(networkId) {
@@ -1174,7 +1139,6 @@ function applyNetworkConfig(networkId) {
   locationCard.hidden = true;
   timesCard.hidden = true;
   accessibilityCard.hidden = true;
-  defaultStationButton.disabled = true;
   results.classList.remove("visible");
   trains.className = "trains empty";
   trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
@@ -1189,7 +1153,7 @@ function applyNetworkConfig(networkId) {
   return loadLineStatus();
 }
 
-async function selectNetwork(networkId, { updateHistory = true, selectDefault = true } = {}) {
+async function selectNetwork(networkId, { updateHistory = true } = {}) {
   const lineStatusLoad = applyNetworkConfig(networkId);
   await lineStatusLoad;
 
@@ -1200,7 +1164,6 @@ async function selectNetwork(networkId, { updateHistory = true, selectDefault = 
 
   activateView("homeView", { clearStation: true, updateHistory: false });
   if (updateHistory) pushUrl(pathForRoute({ networkId, viewId: "homeView" }));
-  if (selectDefault) selectDefaultStation();
 }
 
 function showNetworkChoice({ updateHistory = true } = {}) {
@@ -3577,7 +3540,6 @@ function clearFullServiceOutage() {
 
   if (wasOutageView && !appShell.hidden) {
     activateView("homeView", { updateHistory: false });
-    selectDefaultStation();
   }
 }
 
@@ -3797,7 +3759,6 @@ function clearSelectedStation() {
   timesCard.hidden = true;
   locationCard.hidden = true;
   accessibilityCard.hidden = true;
-  defaultStationButton.disabled = true;
   locationMap.removeAttribute("src");
   openMapsLink.href = "#";
   accessibilityContent.innerHTML = "";
@@ -3820,7 +3781,6 @@ function selectStation(code, { updateHistory = true } = {}) {
   stationSelect.value = selectedStation.code;
   renderFavorites();
   renderNetworkMap();
-  defaultStationButton.disabled = false;
   timesCard.hidden = false;
   updateLocation(selectedStation);
   updateAccessibility(selectedStation);
@@ -4043,7 +4003,6 @@ reloadButton.addEventListener("click", loadStation);
   });
 });
 nearestButton.addEventListener("click", useNearestStation);
-defaultStationButton.addEventListener("click", saveDefaultStation);
 favoriteToggle.addEventListener("click", toggleSelectedFavorite);
 favoritesList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-station]");

@@ -455,34 +455,7 @@ h2 {
   opacity: 0.68;
 }
 
-.secondary-action {
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 800;
-  min-height: 40px;
-  padding: 0 13px;
-  text-transform: uppercase;
-}
-
-.secondary-action:hover:not(:disabled) {
-  border-color: var(--active);
-}
-
-.secondary-action:disabled {
-  color: var(--subtle);
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
 #createWidgetButton {
-  margin-top: 8px;
-  width: 100%;
-}
-
-#defaultStationButton {
   margin-top: 8px;
   width: 100%;
 }
@@ -2774,7 +2747,6 @@ button,
 .switch-button,
 .refresh,
 .nearest-button,
-.secondary-action,
 #reloadButton,
 .journey-submit,
 .maps-link,
@@ -2879,6 +2851,50 @@ h2 {
 
 .selected {
   align-items: center;
+}
+
+#homeView .results.visible {
+  display: grid;
+  gap: 10px;
+}
+
+#homeView .selected {
+  margin-bottom: 0;
+  padding-bottom: 14px;
+}
+
+#timesCard {
+  background: var(--chrome);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-tight);
+  margin-top: 0;
+}
+
+#timesCard .station-detail-toggle {
+  background: var(--chrome);
+  min-height: 44px;
+}
+
+#timesCard .station-detail-toggle span:first-child {
+  font-size: 13px;
+}
+
+#timesCard .station-detail-panel {
+  padding: 12px;
+}
+
+#locationCard,
+#accessibilityCard {
+  border-color: var(--line);
+  box-shadow: none;
+  margin-top: 0;
+}
+
+#locationCard .station-detail-toggle,
+#accessibilityCard .station-detail-toggle {
+  color: var(--muted);
+  font-size: 11px;
+  min-height: 42px;
 }
 
 .selected h2,
