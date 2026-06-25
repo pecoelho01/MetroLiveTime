@@ -3370,7 +3370,15 @@ function renderTrains(payload) {
                 </div>
                 <div class="train-actions">
                   <div class="time ${waitColorClass(train)}">${formatWait(train)}</div>
-                  ${followId ? `<button class="follow-train-button" type="button" data-follow-train="${escapeHtml(followId)}" data-follow-station="${escapeHtml(selectedStation?.code || "")}">${escapeHtml(t("followTrain"))}</button>` : ""}
+                  ${followId ? `
+                    <button class="follow-train-button" type="button" data-follow-train="${escapeHtml(followId)}" data-follow-station="${escapeHtml(selectedStation?.code || "")}">
+                      <svg class="follow-train-button__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 18 18 6"></path>
+                        <path d="M9 6h9v9"></path>
+                      </svg>
+                      <span>${escapeHtml(t("followTrain"))}</span>
+                    </button>
+                  ` : ""}
                 </div>
               </div>
             `;
