@@ -2661,6 +2661,10 @@ button,
   padding: 22px 18px 34px;
 }
 
+.shell:has(#mapView.active) {
+  max-width: 1440px;
+}
+
 .main-menu {
   border-radius: var(--radius);
   box-shadow: var(--shadow-tight);
@@ -3013,6 +3017,10 @@ h2 {
   overflow: hidden;
 }
 
+#mapView .map-results {
+  padding: 16px;
+}
+
 .network-map__scroller {
   height: min(72vh, 780px);
   padding: 0;
@@ -3100,7 +3108,7 @@ h2 {
 
   #mapView .results {
     margin: 0 auto;
-    max-width: 1120px;
+    max-width: 1360px;
     width: 100%;
   }
 }
@@ -3175,11 +3183,22 @@ h2 {
   }
 
   .network-map {
-    min-height: 560px;
+    min-height: clamp(520px, calc(100dvh - 150px), 740px);
   }
 
   .network-map__scroller {
-    height: 66vh;
+    height: clamp(520px, calc(100dvh - 150px), 740px);
+  }
+
+  .shell:has(#mapView.active) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  #mapView .map-results {
+    border-left: 0;
+    border-right: 0;
+    padding: 14px 10px 10px;
   }
 }
 
@@ -3226,6 +3245,10 @@ h2 {
 
   .network-map__svg {
     min-width: 980px;
+  }
+
+  #mapView .map-results {
+    padding: 12px 8px 8px;
   }
 
   .network-map__filters {
