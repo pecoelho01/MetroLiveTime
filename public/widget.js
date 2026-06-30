@@ -318,11 +318,11 @@ function formatWait(train) {
   if (train.seconds != null) {
     const minutes = Math.floor(train.seconds / 60);
     const seconds = train.seconds % 60;
-    if (minutes === 0) return `${seconds} seg`;
-    return `${minutes} min ${seconds.toString().padStart(2, "0")} seg`;
+    if (minutes === 0) return `${seconds} s`;
+    return `${minutes} m ${seconds.toString().padStart(2, "0")} s`;
   }
   if (train.minutes === 0) return "Agora";
-  if (train.minutes != null) return `${train.minutes} min`;
+  if (train.minutes != null) return `${train.minutes} m`;
   if (train.time) return train.time;
   return "-";
 }

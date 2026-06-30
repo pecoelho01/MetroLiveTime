@@ -566,7 +566,7 @@ const translations = {
     journeyDestinationPlaceOption: "Local",
     journeyDestinationStationOption: "Estação de metro",
     journeyDirect: "Viagem direta",
-    journeyDuration: ({ minutes }) => `${minutes} min`,
+    journeyDuration: ({ minutes }) => `${minutes} m`,
     journeyEntrance: "Entrada",
     journeyEntranceFallback: ({ station }) => `Usa o acesso principal da estação ${station}.`,
     journeyEstimated: "tempos estimados",
@@ -602,7 +602,7 @@ const translations = {
     journeyTransitInterface: ({ connection }) => `Segue para ${connection}.`,
     journeyTransitLink: "Ver próximo transporte e horário",
     journeyTransitTitle: "Continuar em transportes públicos",
-    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} min até ${interfaceName}`,
+    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} m até ${interfaceName}`,
     journeyFullTransitTitle: "Consultar o percurso completo",
     journeyFullTransitDescription: "Não existe uma ligação intermédia suficientemente segura para este destino. Consulta no Google Maps o melhor percurso desde a estação de início.",
     journeyFullTransitLink: "Ver percurso completo no Google Maps",
@@ -636,14 +636,14 @@ const translations = {
     networkMapLoading: "A carregar comboios em tempo real...",
     networkMapNoTrains: "Sem comboios em tempo real para mostrar neste momento.",
     networkMapUnavailable: "Não foi possível carregar os comboios em tempo real.",
-    networkMapUpdated: ({ seconds }) => `Atualizado há ${seconds} seg`,
+    networkMapUpdated: ({ seconds }) => `Atualizado há ${seconds} s`,
     networkTrainAria: ({ line, direction }) => `Metro da linha ${line}, sentido ${direction}`,
     networkTrainDetails: "Detalhes do metro",
     networkTrainDirection: "Sentido",
     networkTrainLastUpdate: "Última atualização",
     networkTrainLine: "Linha",
     networkTrainNextStation: "Próxima estação",
-    networkTrainSecondsAgo: ({ seconds }) => `${seconds} seg`,
+    networkTrainSecondsAgo: ({ seconds }) => `${seconds} s`,
     networkStatus: "Estado da rede",
     noNearestStation: "Sem estação encontrada",
     noRealtimeData: "Sem dados reais",
@@ -739,7 +739,7 @@ const translations = {
     journeyDestinationPlaceOption: "Place",
     journeyDestinationStationOption: "Metro station",
     journeyDirect: "Direct journey",
-    journeyDuration: ({ minutes }) => `${minutes} min`,
+    journeyDuration: ({ minutes }) => `${minutes} m`,
     journeyEntrance: "Entrance",
     journeyEntranceFallback: ({ station }) => `Use the main entrance at ${station} station.`,
     journeyEstimated: "estimated times",
@@ -775,7 +775,7 @@ const translations = {
     journeyTransitInterface: ({ connection }) => `Follow signs for the ${connection}.`,
     journeyTransitLink: "View next transport and time",
     journeyTransitTitle: "Continue by public transport",
-    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} min to ${interfaceName}`,
+    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} m to ${interfaceName}`,
     journeyFullTransitTitle: "Check the complete route",
     journeyFullTransitDescription: "There is no sufficiently reliable interchange recommendation for this destination. Check the best route from the starting station in Google Maps.",
     journeyFullTransitLink: "View complete route in Google Maps",
@@ -809,14 +809,14 @@ const translations = {
     networkMapLoading: "Loading live trains...",
     networkMapNoTrains: "No live trains to show right now.",
     networkMapUnavailable: "Live trains could not be loaded.",
-    networkMapUpdated: ({ seconds }) => `Updated ${seconds} sec ago`,
+    networkMapUpdated: ({ seconds }) => `Updated ${seconds} s ago`,
     networkTrainAria: ({ line, direction }) => `Line ${line} train toward ${direction}`,
     networkTrainDetails: "Train details",
     networkTrainDirection: "Direction",
     networkTrainLastUpdate: "Last update",
     networkTrainLine: "Line",
     networkTrainNextStation: "Next station",
-    networkTrainSecondsAgo: ({ seconds }) => `${seconds} sec`,
+    networkTrainSecondsAgo: ({ seconds }) => `${seconds} s`,
     networkStatus: "Network status",
     noNearestStation: "No station found",
     noRealtimeData: "No real-time data",
@@ -3279,11 +3279,11 @@ function formatWait(train) {
   if (train.seconds != null) {
     const minutes = Math.floor(train.seconds / 60);
     const seconds = train.seconds % 60;
-    if (minutes === 0) return currentLanguage === "en" ? `${seconds} sec` : `${seconds} seg`;
-    return currentLanguage === "en" ? `${minutes} min ${seconds.toString().padStart(2, "0")} sec` : `${minutes} min ${seconds.toString().padStart(2, "0")} seg`;
+    if (minutes === 0) return `${seconds} s`;
+    return `${minutes} m ${seconds.toString().padStart(2, "0")} s`;
   }
   if (train.minutes === 0) return t("now");
-  if (train.minutes != null) return `${train.minutes} min`;
+  if (train.minutes != null) return `${train.minutes} m`;
   if (train.time) return train.time;
   return "-";
 }
