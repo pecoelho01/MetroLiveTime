@@ -723,18 +723,79 @@ h2 {
 }
 
 .direction {
+  --direction-color: var(--line-strong);
+  --direction-ink: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
+}
+
+.direction.line-blue {
+  --direction-color: var(--blue);
+  --direction-ink: #ffffff;
+}
+
+.direction.line-yellow {
+  --direction-color: var(--yellow);
+  --direction-ink: #101416;
+}
+
+.direction.line-green {
+  --direction-color: var(--green);
+  --direction-ink: #ffffff;
+}
+
+.direction.line-red {
+  --direction-color: var(--red);
+  --direction-ink: #ffffff;
+}
+
+.direction.line-porto-a {
+  --direction-color: #199fda;
+  --direction-ink: #ffffff;
+}
+
+.direction.line-porto-b {
+  --direction-color: #c63920;
+  --direction-ink: #ffffff;
+}
+
+.direction.line-porto-c {
+  --direction-color: #a3be31;
+  --direction-ink: #101416;
+}
+
+.direction.line-porto-d {
+  --direction-color: #ebbc14;
+  --direction-ink: #101416;
+}
+
+.direction.line-porto-e {
+  --direction-color: #736eb0;
+  --direction-ink: #ffffff;
+}
+
+.direction.line-porto-f {
+  --direction-color: #ee731c;
+  --direction-ink: #101416;
+}
+
+.direction[class*="line-"] {
+  border-color: var(--direction-color);
 }
 
 .direction.estimated {
   border-color: var(--notice-border);
 }
 
+.direction.estimated[class*="line-"] {
+  border-color: var(--direction-color);
+}
+
 .direction-header {
   align-items: center;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  background: var(--direction-color);
+  border-bottom: 1px solid var(--direction-color);
+  color: var(--direction-ink);
   display: flex;
   justify-content: space-between;
   padding: 10px 12px;
@@ -752,10 +813,15 @@ h2 {
 }
 
 .direction-header > span {
-  color: var(--subtle);
+  color: var(--direction-ink);
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
+}
+
+.direction-header .selected-line {
+  background: currentColor;
+  border-color: currentColor;
 }
 
 .source-badge {
@@ -781,6 +847,12 @@ h2 {
   background: var(--notice-bg);
   border-color: var(--notice-border);
   color: var(--notice-ink);
+}
+
+.direction[class*="line-"] .direction-header .source-badge {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--direction-ink);
 }
 
 .train-row {

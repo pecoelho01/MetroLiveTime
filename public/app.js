@@ -3311,7 +3311,7 @@ function renderTrains(payload) {
   const labels = [currentLanguage === "en" ? "Next" : "Próximo", t("following"), t("third")];
   trains.innerHTML = groups
     .map((group) => `
-      <article class="direction ${group.source === "estimated" ? "estimated" : "live"}">
+      <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
         <div class="direction-header">
           <strong class="direction-title" aria-label="${group.line} ${t("direction")} ${group.destination}">
             <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>

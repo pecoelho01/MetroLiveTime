@@ -353,7 +353,7 @@ function renderGroups(groups) {
   widgetTrains.className = "trains widget-trains";
   widgetTrains.innerHTML = groups
     .map((group) => `
-      <article class="direction ${group.source === "estimated" ? "estimated" : "live"}">
+      <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
         <div class="direction-header">
           <strong class="direction-title">
             <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
