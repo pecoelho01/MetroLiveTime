@@ -3474,7 +3474,7 @@ function renderLineStatusCards(lines, target) {
       const reason = formatLineReason(value);
 
       return `
-        <div class="status-card${isLineOperational(value) ? "" : " disrupted"}">
+        <div class="status-card ${lineClass[line] || ""}${isLineOperational(value) ? "" : " disrupted"}">
           <div class="status-top">
             <span class="selected-line ${lineClass[line]}"></span>
             <span class="status-code">${escapeHtml(line)}</span>

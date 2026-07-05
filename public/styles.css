@@ -689,12 +689,44 @@ h2 {
 }
 
 .status-card {
+  --status-accent: var(--line-strong);
+  --status-tint: var(--panel);
   background: var(--panel);
   border: 1px solid var(--line);
   display: grid;
   gap: 16px;
   min-height: 132px;
   padding: 14px;
+}
+
+.status-card.blue {
+  --status-accent: var(--blue);
+  --status-tint: color-mix(in srgb, var(--blue) 9%, var(--surface));
+}
+
+.status-card.yellow {
+  --status-accent: var(--yellow);
+  --status-tint: color-mix(in srgb, var(--yellow) 15%, var(--surface));
+}
+
+.status-card.green {
+  --status-accent: var(--green);
+  --status-tint: color-mix(in srgb, var(--green) 9%, var(--surface));
+}
+
+.status-card.red {
+  --status-accent: var(--red);
+  --status-tint: color-mix(in srgb, var(--red) 9%, var(--surface));
+}
+
+.status-card.blue,
+.status-card.yellow,
+.status-card.green,
+.status-card.red {
+  background:
+    linear-gradient(90deg, var(--status-accent) 0 4px, transparent 4px),
+    var(--status-tint);
+  border-color: color-mix(in srgb, var(--status-accent) 36%, var(--line));
 }
 
 .status-top {
@@ -3042,7 +3074,7 @@ h2 {
 .status-card.yellow,
 .status-card.green,
 .status-card.red {
-  background: var(--surface);
+  box-shadow: 0 1px 0 rgba(21, 33, 39, 0.04);
 }
 
 .status-state strong {
