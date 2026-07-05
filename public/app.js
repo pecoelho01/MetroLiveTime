@@ -1248,9 +1248,13 @@ function renderFavorites() {
       const station = stations.find((item) => item.code === code);
       if (!station) return "";
       const isActive = selectedStation?.code === station.code;
+      const lineSegments = station.lines
+        .map((line) => `<span class="favorite-line-segment ${lineClass[line] || ""}" title="${escapeHtml(line)}"></span>`)
+        .join("");
       return `
         <button class="favorite-item${isActive ? " active" : ""}" type="button" data-station="${station.code}">
-          ${station.name}
+          <span class="favorite-item__name">${escapeHtml(station.name)}</span>
+          <span class="favorite-line-strip" aria-label="${escapeHtml(station.lines.join(" + "))}">${lineSegments}</span>
         </button>
       `;
     })
@@ -1446,7 +1450,7 @@ function renderJourneyStationOptions() {
 function renderSelectedLines(station) {
   selectedLine.setAttribute("aria-label", station.lines.join(" + "));
   selectedLine.innerHTML = station.lines
-    .map((line) => `<span class="selected-line ${lineClass[line]}" title="${line}"></span>`)
+    .map((line) => `<span class="selected-line-chip ${lineClass[line] || ""}" title="${line}">${escapeHtml(line)}</span>`)
     .join("");
 }
 
