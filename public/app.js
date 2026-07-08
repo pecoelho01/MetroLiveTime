@@ -1327,8 +1327,31 @@ function applyAutomaticTheme() {
   setTheme(daylightTheme(), { persist: false });
 }
 
-function setTheme(theme, { persist = true } = {}) {
+let themeTransitionTimeout;
+
+function shouldReduceMotion() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+}
+
+function animateThemeTransition(nextTheme) {
+  if (shouldReduceMotion()) return;
+
+  const root = document.documentElement;
+  window.clearTimeout(themeTransitionTimeout);
+  root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
+  void root.offsetWidth;
+  root.classList.add("theme-transitioning", `theme-transition-to-${nextTheme}`);
+  themeTransitionTimeout = window.setTimeout(() => {
+    root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
+  }, 720);
+}
+
+function setTheme(theme, { persist = true, animate = false } = {}) {
   const nextTheme = theme === "dark" ? "dark" : "light";
+  const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  if (animate && nextTheme !== currentTheme) {
+    animateThemeTransition(nextTheme);
+  }
   if (document.activeElement?.matches?.("#stationSearch, #stationSelect")) {
     document.activeElement.blur();
   }
@@ -3998,7 +4021,7 @@ stationSearch.addEventListener("keydown", (event) => {
 reloadButton.addEventListener("click", loadStation);
 [themeToggle, themeToggleOutage].forEach((button) => {
   button.addEventListener("click", () => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", { animate: true });
   });
 });
 [languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
