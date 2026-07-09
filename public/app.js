@@ -1346,10 +1346,10 @@ function animateThemeTransition(nextTheme, onPeak) {
   root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
   void root.offsetWidth;
   root.classList.add("theme-transitioning", `theme-transition-to-${nextTheme}`);
-  themeApplyTimeout = window.setTimeout(onPeak, 620);
+  themeApplyTimeout = window.setTimeout(onPeak, 900);
   themeTransitionTimeout = window.setTimeout(() => {
     root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
-  }, 1300);
+  }, 1500);
 }
 
 function applyTheme(nextTheme, persist) {
