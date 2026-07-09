@@ -239,6 +239,28 @@
             <p class="eyebrow">Mapa da rede</p>
             <h2 id="networkMapTitle">Diagrama do metro</h2>
           </div>
+          <section id="mapDashboard" class="map-dashboard" aria-label="Resumo operacional">
+            <article class="map-dashboard-card map-dashboard-card--primary">
+              <span class="map-dashboard-card__label">Comboios agora</span>
+              <strong id="mapActiveTrains">--</strong>
+              <span id="mapActiveTrainsMeta" class="map-dashboard-card__meta">A ligar ao tempo real</span>
+            </article>
+            <article class="map-dashboard-card">
+              <span class="map-dashboard-card__label">Interrupções 24 h</span>
+              <strong id="mapInterruptions24h">0</strong>
+              <span class="map-dashboard-card__meta">eventos observados</span>
+            </article>
+            <article class="map-dashboard-card">
+              <span class="map-dashboard-card__label">Interrupções 7 dias</span>
+              <strong id="mapInterruptions7d">0</strong>
+              <span class="map-dashboard-card__meta">eventos observados</span>
+            </article>
+            <article class="map-dashboard-card">
+              <span class="map-dashboard-card__label">Interrupções 30 dias</span>
+              <strong id="mapInterruptions30d">0</strong>
+              <span class="map-dashboard-card__meta">histórico local</span>
+            </article>
+          </section>
           <div id="networkMap" class="network-map" aria-label="Mapa do metro"></div>
         </section>
       </section>

@@ -411,6 +411,11 @@ const outageLineStatus = document.querySelector("#outageLineStatus");
 const outageUpdated = document.querySelector("#outageUpdated");
 const networkMap = document.querySelector("#networkMap");
 const networkMapTitle = document.querySelector("#networkMapTitle");
+const mapActiveTrains = document.querySelector("#mapActiveTrains");
+const mapActiveTrainsMeta = document.querySelector("#mapActiveTrainsMeta");
+const mapInterruptions24h = document.querySelector("#mapInterruptions24h");
+const mapInterruptions7d = document.querySelector("#mapInterruptions7d");
+const mapInterruptions30d = document.querySelector("#mapInterruptions30d");
 const journeyForm = document.querySelector("#journeyForm");
 const journeyOrigin = document.querySelector("#journeyOrigin");
 const journeyDestination = document.querySelector("#journeyDestination");
@@ -448,6 +453,8 @@ const LIVE_MAP_TILE_ZOOM = 13;
 const LIVE_MAP_MIN_ZOOM = 0.5;
 const LIVE_MAP_MAX_ZOOM = 2.4;
 const LIVE_MAP_ZOOM_STEP = 0.25;
+const INTERRUPTION_HISTORY_KEY = "metro-interruption-history-v1";
+const INTERRUPTION_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 let liveMapRefreshTimer = null;
 let liveMapTickTimer = null;
 let liveMapRequestId = 0;
@@ -1419,6 +1426,7 @@ function renderNetworkMap() {
   if (activeNetwork.id !== "lisbon") {
     liveMapState.projection = null;
     networkMap.innerHTML = `<div class="map-empty">${t("networkMapLisbonOnly")}</div>`;
+    renderMapDashboard();
     return;
   }
 
@@ -1428,6 +1436,7 @@ function renderNetworkMap() {
   if (!positionedStations.length) {
     liveMapState.projection = null;
     networkMap.innerHTML = `<div class="map-empty">${t("networkMapEmpty")}</div>`;
+    renderMapDashboard();
     return;
   }
 
@@ -1457,6 +1466,7 @@ function renderNetworkMap() {
   if (scroller) scroller.scrollLeft = 0;
   applyLiveMapZoom();
   renderLiveTrainLayer();
+  renderMapDashboard();
   syncLiveMapPolling();
 }
 
@@ -1712,11 +1722,13 @@ async function loadLiveMapTrains() {
     liveMapState.trains = buildLiveMapTrains(data);
     liveMapState.updatedAt = Date.now();
     liveMapState.error = false;
+    renderMapDashboard();
   } catch {
     if (requestId !== liveMapRequestId) return;
     liveMapState.error = true;
     liveMapState.trains = [];
     liveMapState.selectedTrainId = "";
+    renderMapDashboard();
   } finally {
     if (requestId === liveMapRequestId) {
       liveMapState.loading = false;
@@ -1866,6 +1878,90 @@ function liveMapUpdatedSeconds() {
   return liveMapState.updatedAt ? Math.max(0, Math.floor((Date.now() - liveMapState.updatedAt) / 1000)) : 0;
 }
 
+function readInterruptionHistory() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(INTERRUPTION_HISTORY_KEY) || "{}");
+    return {
+      active: parsed && typeof parsed.active === "object" && !Array.isArray(parsed.active) ? parsed.active : {},
+      events: Array.isArray(parsed?.events) ? parsed.events : [],
+    };
+  } catch {
+    return { active: {}, events: [] };
+  }
+}
+
+function writeInterruptionHistory(history) {
+  try {
+    window.localStorage.setItem(INTERRUPTION_HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // Sem armazenamento local, a dashboard continua funcional com os dados atuais.
+  }
+}
+
+function pruneInterruptionHistory(history, now = Date.now()) {
+  const cutoff = now - INTERRUPTION_HISTORY_MAX_AGE_MS;
+  history.events = history.events
+    .filter((event) => Number(event.startedAt) >= cutoff && typeof event.line === "string");
+  return history;
+}
+
+function rememberInterruptionSnapshot(lines, observedAt = Date.now()) {
+  if (activeNetwork?.id !== "lisbon") return;
+
+  const history = pruneInterruptionHistory(readInterruptionHistory(), observedAt);
+
+  lines.forEach(([line, value]) => {
+    if (isLineInterrupted(value)) {
+      if (!history.active[line]) {
+        history.events.push({ line, startedAt: observedAt });
+      }
+      history.active[line] = observedAt;
+    } else {
+      delete history.active[line];
+    }
+  });
+
+  writeInterruptionHistory(history);
+  renderMapDashboard();
+}
+
+function countInterruptionEvents(windowMs) {
+  const now = Date.now();
+  const history = pruneInterruptionHistory(readInterruptionHistory(), now);
+  return history.events.filter((event) => Number(event.startedAt) >= now - windowMs).length;
+}
+
+function liveMapActiveTrainCount() {
+  if (!liveMapState.projection) return liveMapState.trains.length;
+  const nowSeconds = Date.now() / 1000;
+  return liveMapState.trains.filter((train) => liveTrainPosition(train, nowSeconds)).length;
+}
+
+function renderMapDashboard() {
+  if (!mapActiveTrains || !mapInterruptions24h || !activeNetwork) return;
+
+  if (activeNetwork.id !== "lisbon") {
+    mapActiveTrains.textContent = "--";
+    mapActiveTrainsMeta.textContent = "Tempo real indisponivel";
+    mapInterruptions24h.textContent = "--";
+    mapInterruptions7d.textContent = "--";
+    mapInterruptions30d.textContent = "--";
+    return;
+  }
+
+  mapActiveTrains.textContent = liveMapState.loading && !liveMapState.updatedAt
+    ? "--"
+    : String(liveMapActiveTrainCount());
+  mapActiveTrainsMeta.textContent = liveMapState.error
+    ? "Tempo real indisponivel"
+    : liveMapState.updatedAt
+      ? t("networkMapUpdated", { seconds: liveMapUpdatedSeconds() })
+      : "A ligar ao tempo real";
+  mapInterruptions24h.textContent = String(countInterruptionEvents(24 * 60 * 60 * 1000));
+  mapInterruptions7d.textContent = String(countInterruptionEvents(7 * 24 * 60 * 60 * 1000));
+  mapInterruptions30d.textContent = String(countInterruptionEvents(30 * 24 * 60 * 60 * 1000));
+}
+
 function updateLiveMapStatus() {
   const status = document.querySelector("#liveMapStatus");
   if (!status) return;
@@ -1919,6 +2015,7 @@ function renderLiveTrainLayer() {
     .join("");
 
   updateLiveMapStatus();
+  renderMapDashboard();
   renderLiveTrainDetails();
   centerFollowedTrain(visibleTrains);
 }
@@ -3240,6 +3337,7 @@ async function loadLineStatus() {
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
     renderLineStatusCards(lines, lineStatus);
+    rememberInterruptionSnapshot(lines);
 
     if (isLisbonFullServiceOutage(lines)) {
       showFullServiceOutage(lines);
