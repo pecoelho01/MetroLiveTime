@@ -411,6 +411,12 @@ const outageLineStatus = document.querySelector("#outageLineStatus");
 const outageUpdated = document.querySelector("#outageUpdated");
 const networkMap = document.querySelector("#networkMap");
 const networkMapTitle = document.querySelector("#networkMapTitle");
+const mapActiveTrains = document.querySelector("#mapActiveTrains");
+const mapActiveTrainsMeta = document.querySelector("#mapActiveTrainsMeta");
+const mapInterruptions24h = document.querySelector("#mapInterruptions24h");
+const mapInterruptions7d = document.querySelector("#mapInterruptions7d");
+const mapInterruptions30d = document.querySelector("#mapInterruptions30d");
+const mapLineFrequencies = document.querySelector("#mapLineFrequencies");
 const journeyForm = document.querySelector("#journeyForm");
 const journeyOrigin = document.querySelector("#journeyOrigin");
 const journeyDestination = document.querySelector("#journeyDestination");
@@ -448,6 +454,75 @@ const LIVE_MAP_TILE_ZOOM = 13;
 const LIVE_MAP_MIN_ZOOM = 0.5;
 const LIVE_MAP_MAX_ZOOM = 2.4;
 const LIVE_MAP_ZOOM_STEP = 0.25;
+const INTERRUPTION_HISTORY_KEY = "metro-interruption-history-v1";
+const INTERRUPTION_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const lisbonLineFrequencies = {
+  Azul: {
+    weekday: [
+      ["06:30", "07:00", "7'45''"],
+      ["07:00", "07:30", "6'15''"],
+      ["07:30", "09:30", "5'20''"],
+      ["09:30", "10:00", "5'50''"],
+      ["10:00", "16:30", "7'25''"],
+      ["16:30", "20:45", "5'20''"],
+      ["20:45", "21:15", "7'15''"],
+      ["21:15", "22:30", "8'10''"],
+      ["22:30", "01:05", "9'20''"],
+    ],
+    holiday: [
+      ["06:30", "12:00", "8'10''"],
+      ["12:00", "20:15", "7'20''"],
+      ["20:15", "22:30", "8'10''"],
+      ["22:30", "01:05", "9'20''"],
+    ],
+  },
+  Amarela: {
+    weekday: [
+      ["06:30", "07:15", "7'15''"],
+      ["07:15", "09:45", "4'50''"],
+      ["09:45", "16:15", "7'55''"],
+      ["16:15", "20:00", "5'20''"],
+      ["20:00", "22:45", "7'45''"],
+      ["22:45", "01:05", "9'00''"],
+    ],
+    holiday: [
+      ["06:30", "12:00", "8'40''"],
+      ["12:00", "01:05", "8'45''"],
+    ],
+  },
+  Verde: {
+    weekday: [
+      ["06:30", "07:30", "6'25''"],
+      ["07:30", "10:00", "5'10''"],
+      ["10:00", "16:30", "5'50''"],
+      ["16:30", "20:15", "5'05''"],
+      ["20:15", "21:30", "5'40''"],
+      ["21:30", "22:30", "6'25''"],
+      ["22:30", "01:05", "9'20''"],
+    ],
+    holiday: [
+      ["06:30", "22:30", "7'55''"],
+      ["22:30", "01:05", "9'15''"],
+    ],
+  },
+  Vermelha: {
+    weekday: [
+      ["06:30", "07:10", "9'45''"],
+      ["07:10", "09:45", "6'00''"],
+      ["09:45", "16:30", "7'05''"],
+      ["16:30", "19:30", "6'00''"],
+      ["19:30", "20:30", "7'05''"],
+      ["20:30", "22:30", "8'10''"],
+      ["22:30", "01:05", "9'45''"],
+    ],
+    holiday: [
+      ["06:30", "12:00", "8'10''"],
+      ["12:00", "20:15", "7'00''"],
+      ["20:15", "22:15", "8'10''"],
+      ["22:15", "01:05", "9'45''"],
+    ],
+  },
+};
 let liveMapRefreshTimer = null;
 let liveMapTickTimer = null;
 let liveMapRequestId = 0;
@@ -1419,6 +1494,7 @@ function renderNetworkMap() {
   if (activeNetwork.id !== "lisbon") {
     liveMapState.projection = null;
     networkMap.innerHTML = `<div class="map-empty">${t("networkMapLisbonOnly")}</div>`;
+    renderMapDashboard();
     return;
   }
 
@@ -1428,6 +1504,7 @@ function renderNetworkMap() {
   if (!positionedStations.length) {
     liveMapState.projection = null;
     networkMap.innerHTML = `<div class="map-empty">${t("networkMapEmpty")}</div>`;
+    renderMapDashboard();
     return;
   }
 
@@ -1457,6 +1534,7 @@ function renderNetworkMap() {
   if (scroller) scroller.scrollLeft = 0;
   applyLiveMapZoom();
   renderLiveTrainLayer();
+  renderMapDashboard();
   syncLiveMapPolling();
 }
 
@@ -1712,11 +1790,13 @@ async function loadLiveMapTrains() {
     liveMapState.trains = buildLiveMapTrains(data);
     liveMapState.updatedAt = Date.now();
     liveMapState.error = false;
+    renderMapDashboard();
   } catch {
     if (requestId !== liveMapRequestId) return;
     liveMapState.error = true;
     liveMapState.trains = [];
     liveMapState.selectedTrainId = "";
+    renderMapDashboard();
   } finally {
     if (requestId === liveMapRequestId) {
       liveMapState.loading = false;
@@ -1866,6 +1946,188 @@ function liveMapUpdatedSeconds() {
   return liveMapState.updatedAt ? Math.max(0, Math.floor((Date.now() - liveMapState.updatedAt) / 1000)) : 0;
 }
 
+function readInterruptionHistory() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(INTERRUPTION_HISTORY_KEY) || "{}");
+    return {
+      active: parsed && typeof parsed.active === "object" && !Array.isArray(parsed.active) ? parsed.active : {},
+      events: Array.isArray(parsed?.events) ? parsed.events : [],
+    };
+  } catch {
+    return { active: {}, events: [] };
+  }
+}
+
+function writeInterruptionHistory(history) {
+  try {
+    window.localStorage.setItem(INTERRUPTION_HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // Sem armazenamento local, a dashboard continua funcional com os dados atuais.
+  }
+}
+
+function pruneInterruptionHistory(history, now = Date.now()) {
+  const cutoff = now - INTERRUPTION_HISTORY_MAX_AGE_MS;
+  history.events = history.events
+    .filter((event) => Number(event.startedAt) >= cutoff && typeof event.line === "string");
+  return history;
+}
+
+function rememberInterruptionSnapshot(lines, observedAt = Date.now()) {
+  if (activeNetwork?.id !== "lisbon") return;
+
+  const history = pruneInterruptionHistory(readInterruptionHistory(), observedAt);
+
+  lines.forEach(([line, value]) => {
+    if (isLineInterrupted(value)) {
+      if (!history.active[line]) {
+        history.events.push({ line, startedAt: observedAt });
+      }
+      history.active[line] = observedAt;
+    } else {
+      delete history.active[line];
+    }
+  });
+
+  writeInterruptionHistory(history);
+  renderMapDashboard();
+}
+
+function countInterruptionEvents(windowMs) {
+  const now = Date.now();
+  const history = pruneInterruptionHistory(readInterruptionHistory(), now);
+  return history.events.filter((event) => Number(event.startedAt) >= now - windowMs).length;
+}
+
+function easterDate(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function addDays(date, days) {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}
+
+function isPortuguesePublicHoliday(date) {
+  const year = date.getFullYear();
+  const fixed = new Set([
+    `${year}-01-01`, `${year}-04-25`, `${year}-05-01`, `${year}-06-10`,
+    `${year}-08-15`, `${year}-10-05`, `${year}-11-01`, `${year}-12-01`,
+    `${year}-12-08`, `${year}-12-25`,
+  ]);
+  const easter = easterDate(year);
+  fixed.add(dateKey(addDays(easter, -2)));
+  fixed.add(dateKey(easter));
+  fixed.add(dateKey(addDays(easter, 60)));
+  return fixed.has(dateKey(date));
+}
+
+function currentFrequencyDayType(date = new Date()) {
+  const day = date.getDay();
+  return day === 0 || day === 6 || isPortuguesePublicHoliday(date) ? "holiday" : "weekday";
+}
+
+function frequencyMinute(value) {
+  const [hour, minute] = String(value).split(":").map(Number);
+  const total = hour * 60 + minute;
+  return total < SERVICE_START_MINUTES ? total + 24 * 60 : total;
+}
+
+function currentServiceMinute(date = new Date()) {
+  const total = date.getHours() * 60 + date.getMinutes();
+  return total < SERVICE_START_MINUTES ? total + 24 * 60 : total;
+}
+
+function frequencyServiceDate(date = new Date()) {
+  const serviceDate = new Date(date);
+  if (date.getHours() * 60 + date.getMinutes() < SERVICE_START_MINUTES) {
+    serviceDate.setDate(serviceDate.getDate() - 1);
+  }
+  return serviceDate;
+}
+
+function currentLineFrequency(line, date = new Date()) {
+  const dayType = currentFrequencyDayType(frequencyServiceDate(date));
+  const serviceMinute = currentServiceMinute(date);
+  const slot = (lisbonLineFrequencies[line]?.[dayType] || [])
+    .find(([start, end]) => serviceMinute >= frequencyMinute(start) && serviceMinute < frequencyMinute(end));
+  return slot ? { dayType, period: `${slot[0]}-${slot[1]}`, value: slot[2] } : { dayType, period: "Fora de horario", value: "Fechado" };
+}
+
+function liveMapActiveTrainCount() {
+  if (!liveMapState.projection) return liveMapState.trains.length;
+  const nowSeconds = Date.now() / 1000;
+  return liveMapState.trains.filter((train) => liveTrainPosition(train, nowSeconds)).length;
+}
+
+function renderMapFrequencies() {
+  if (!mapLineFrequencies) return;
+
+  if (activeNetwork?.id !== "lisbon") {
+    mapLineFrequencies.innerHTML = `<span class="map-frequency-placeholder">Frequencias indisponiveis para esta rede</span>`;
+    return;
+  }
+
+  const now = new Date();
+  mapLineFrequencies.innerHTML = ["Azul", "Amarela", "Verde", "Vermelha"].map((line) => {
+    const frequency = currentLineFrequency(line, now);
+    return `
+      <div class="map-frequency-pill">
+        <span class="selected-line ${lineClass[line] || ""}"></span>
+        <span class="map-frequency-pill__line">${escapeHtml(line)}</span>
+        <strong>${escapeHtml(frequency.value)}</strong>
+        <small>${escapeHtml(frequency.period)}</small>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderMapDashboard() {
+  if (!mapActiveTrains || !mapInterruptions24h || !activeNetwork) return;
+
+  if (activeNetwork.id !== "lisbon") {
+    mapActiveTrains.textContent = "--";
+    mapActiveTrainsMeta.textContent = "Tempo real indisponivel";
+    mapInterruptions24h.textContent = "--";
+    mapInterruptions7d.textContent = "--";
+    mapInterruptions30d.textContent = "--";
+    renderMapFrequencies();
+    return;
+  }
+
+  mapActiveTrains.textContent = liveMapState.loading && !liveMapState.updatedAt
+    ? "--"
+    : String(liveMapActiveTrainCount());
+  mapActiveTrainsMeta.textContent = liveMapState.error
+    ? "Tempo real indisponivel"
+    : liveMapState.updatedAt
+      ? t("networkMapUpdated", { seconds: liveMapUpdatedSeconds() })
+      : "A ligar ao tempo real";
+  mapInterruptions24h.textContent = String(countInterruptionEvents(24 * 60 * 60 * 1000));
+  mapInterruptions7d.textContent = String(countInterruptionEvents(7 * 24 * 60 * 60 * 1000));
+  mapInterruptions30d.textContent = String(countInterruptionEvents(30 * 24 * 60 * 60 * 1000));
+  renderMapFrequencies();
+}
+
 function updateLiveMapStatus() {
   const status = document.querySelector("#liveMapStatus");
   if (!status) return;
@@ -1919,6 +2181,7 @@ function renderLiveTrainLayer() {
     .join("");
 
   updateLiveMapStatus();
+  renderMapDashboard();
   renderLiveTrainDetails();
   centerFollowedTrain(visibleTrains);
 }
@@ -3240,6 +3503,7 @@ async function loadLineStatus() {
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
     renderLineStatusCards(lines, lineStatus);
+    rememberInterruptionSnapshot(lines);
 
     if (isLisbonFullServiceOutage(lines)) {
       showFullServiceOutage(lines);
