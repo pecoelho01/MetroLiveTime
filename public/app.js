@@ -665,7 +665,6 @@ const copy = {
     timesTitle: "Tempos",
     updatedAt: ({ time }) => `Atualizado ${time}`,
     understoodButton: "Entendi",
-  },
 };
 
 function t(key, params = {}) {
