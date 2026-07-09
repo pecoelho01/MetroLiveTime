@@ -1155,15 +1155,14 @@ function applyNetworkConfig(networkId) {
 
 async function selectNetwork(networkId, { updateHistory = true } = {}) {
   const lineStatusLoad = applyNetworkConfig(networkId);
-  await lineStatusLoad;
 
   networkChoice.hidden = true;
   appShell.hidden = false;
 
-  if (appShell.classList.contains("outage-mode")) return;
-
   activateView("homeView", { clearStation: true, updateHistory: false });
   if (updateHistory) pushUrl(pathForRoute({ networkId, viewId: "homeView" }));
+
+  await lineStatusLoad;
 }
 
 function showNetworkChoice({ updateHistory = true } = {}) {
