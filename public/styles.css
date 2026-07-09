@@ -3607,3 +3607,254 @@ h2 {
   grid-template-columns: minmax(0, 520px) !important;
   justify-content: center !important;
 }
+
+/* Mapa: resumo operacional compacto, com hierarquia para consulta rápida. */
+#mapView .section-heading {
+  margin-bottom: 4px;
+}
+
+#mapView .map-dashboard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-tight);
+  gap: 0;
+  grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.6fr);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+#mapView .map-dashboard-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 14px;
+  min-height: 136px;
+  padding: 18px 20px;
+}
+
+#mapView .map-dashboard-card::before {
+  display: none;
+}
+
+#mapView .map-dashboard-card--primary {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(71, 220, 191, 0.16), transparent 40%),
+    linear-gradient(135deg, #112328, #0b1519);
+  color: #f4fbfb;
+}
+
+#mapView .map-dashboard-card--primary .map-dashboard-card__label,
+#mapView .map-dashboard-card--primary .map-dashboard-card__context,
+#mapView .map-dashboard-card--primary .map-dashboard-card__meta {
+  color: rgba(232, 249, 247, 0.7);
+}
+
+#mapView .map-dashboard-card--primary strong {
+  color: #ffffff;
+}
+
+#mapView .map-dashboard-card--interruptions {
+  border-left: 1px solid var(--line);
+}
+
+#mapView .map-dashboard-card--wide {
+  border-top: 1px solid var(--line);
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding-bottom: 16px;
+  padding-top: 16px;
+}
+
+#mapView .map-dashboard-card__top {
+  align-items: center;
+  min-height: 14px;
+}
+
+#mapView .map-dashboard-card__label,
+#mapView .map-dashboard-card__context,
+#mapView .map-dashboard-card__meta {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+#mapView .map-dashboard-card__label {
+  align-items: center;
+  color: var(--subtle);
+  display: inline-flex;
+  gap: 7px;
+}
+
+#mapView .map-dashboard-card__context {
+  color: var(--subtle);
+  font-size: 9px;
+}
+
+#mapView .map-dashboard-card__meta {
+  align-self: end;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.map-live-dot {
+  background: #4cdbc2;
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px rgba(76, 219, 194, 0.12);
+  height: 6px;
+  width: 6px;
+}
+
+.map-live-metric {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+}
+
+#mapView .map-live-metric strong {
+  font-feature-settings: "tnum";
+  font-size: 52px;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.85;
+}
+
+.map-live-metric span {
+  color: rgba(232, 249, 247, 0.76);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.map-interruption-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.map-interruption-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 16px;
+}
+
+.map-interruption-stat + .map-interruption-stat {
+  border-left: 1px solid var(--line);
+}
+
+.map-interruption-stat:first-child {
+  padding-left: 0;
+}
+
+.map-interruption-stat:last-child {
+  padding-right: 0;
+}
+
+.map-interruption-stat > span,
+.map-interruption-stat small {
+  color: var(--subtle);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+#mapView .map-interruption-stat strong {
+  font-feature-settings: "tnum";
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+#mapView .map-frequency-grid {
+  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#mapView .map-frequency-pill {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  gap: 3px 8px;
+  grid-template-columns: auto 1fr auto;
+  min-height: 52px;
+  padding: 0 16px;
+}
+
+#mapView .map-frequency-pill + .map-frequency-pill {
+  border-left: 1px solid var(--line);
+}
+
+#mapView .map-frequency-pill:first-child {
+  padding-left: 0;
+}
+
+#mapView .map-frequency-pill:last-child {
+  padding-right: 0;
+}
+
+#mapView .map-frequency-pill .selected-line {
+  border-radius: 99px;
+  height: 7px;
+  width: 7px;
+}
+
+#mapView .map-frequency-pill__line {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+#mapView .map-frequency-pill strong {
+  font-size: 26px;
+  line-height: 1;
+}
+
+#mapView .map-frequency-pill small {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) {
+  #mapView .map-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  #mapView .map-dashboard-card {
+    min-height: 124px;
+    padding: 16px;
+  }
+
+  #mapView .map-dashboard-card--interruptions {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  #mapView .map-dashboard-card--wide {
+    padding-bottom: 14px;
+    padding-top: 14px;
+  }
+
+  #mapView .map-frequency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #mapView .map-frequency-pill {
+    padding: 10px 12px;
+  }
+
+  #mapView .map-frequency-pill:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  #mapView .map-frequency-pill:nth-child(even) {
+    padding-right: 0;
+  }
+
+  #mapView .map-frequency-pill:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}

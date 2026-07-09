@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=83" />
+    <link rel="stylesheet" href="/styles.css?v=84" />
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
@@ -241,26 +241,40 @@
           </div>
           <section id="mapDashboard" class="map-dashboard" aria-label="Resumo operacional">
             <article class="map-dashboard-card map-dashboard-card--primary">
-              <span class="map-dashboard-card__label">Comboios agora</span>
-              <strong id="mapActiveTrains">--</strong>
+              <div class="map-dashboard-card__top">
+                <span class="map-dashboard-card__label"><span class="map-live-dot" aria-hidden="true"></span>Em tempo real</span>
+                <span class="map-dashboard-card__context">Agora</span>
+              </div>
+              <div class="map-live-metric">
+                <strong id="mapActiveTrains">--</strong>
+                <span>comboios</span>
+              </div>
               <span id="mapActiveTrainsMeta" class="map-dashboard-card__meta">A ligar ao tempo real</span>
             </article>
-            <article class="map-dashboard-card">
-              <span class="map-dashboard-card__label">Interrupções 24 h</span>
-              <strong id="mapInterruptions24h">0</strong>
-              <span class="map-dashboard-card__meta">eventos observados</span>
+            <article class="map-dashboard-card map-dashboard-card--interruptions">
+              <div class="map-dashboard-card__top">
+                <span class="map-dashboard-card__label">Interrupções</span>
+                <span class="map-dashboard-card__context">Histórico local</span>
+              </div>
+              <div class="map-interruption-grid" aria-label="Interrupções observadas">
+                <div class="map-interruption-stat">
+                  <span>24 h</span>
+                  <strong id="mapInterruptions24h">0</strong>
+                  <small>eventos</small>
+                </div>
+                <div class="map-interruption-stat">
+                  <span>7 dias</span>
+                  <strong id="mapInterruptions7d">0</strong>
+                  <small>eventos</small>
+                </div>
+                <div class="map-interruption-stat">
+                  <span>30 dias</span>
+                  <strong id="mapInterruptions30d">0</strong>
+                  <small>eventos</small>
+                </div>
+              </div>
             </article>
-            <article class="map-dashboard-card">
-              <span class="map-dashboard-card__label">Interrupções 7 dias</span>
-              <strong id="mapInterruptions7d">0</strong>
-              <span class="map-dashboard-card__meta">eventos observados</span>
-            </article>
-            <article class="map-dashboard-card">
-              <span class="map-dashboard-card__label">Interrupções 30 dias</span>
-              <strong id="mapInterruptions30d">0</strong>
-              <span class="map-dashboard-card__meta">histórico local</span>
-            </article>
-            <article class="map-dashboard-card map-dashboard-card--wide">
+            <article class="map-dashboard-card map-dashboard-card--wide map-dashboard-card--frequency">
               <div class="map-dashboard-card__top">
                 <span class="map-dashboard-card__label">Frequência esperada agora</span>
                 <a class="map-dashboard-card__link" href="https://www.metrolisboa.pt/viajar/horarios-e-frequencias/" target="_blank" rel="noreferrer">Fonte</a>
