@@ -1919,16 +1919,19 @@ function writeInterruptionHistory(history) {
 
 function pruneInterruptionHistory(history, now = Date.now()) {
   const cutoff = now - INTERRUPTION_HISTORY_MAX_AGE_MS;
-  history.events = history.events.filter((event) => Number(event.startedAt) >= cutoff && typeof event.line === "string");
+history.events = history.events.filter((event) => Number(event.startedAt) >= cutoff && typeof event.line === "string");
   return history;
 }
 
 function rememberInterruptionSnapshot(lines, observedAt = Date.now()) {
   if (activeNetwork?.id !== "lisbon") return;
   const history = pruneInterruptionHistory(readInterruptionHistory(), observedAt);
+
   lines.forEach(([line, value]) => {
     if (isLineInterrupted(value)) {
-      if (!history.active[line]) history.events.push({ line, startedAt: observedAt });
+      if (!history.active[line]) {
+        history.events.push({ line, startedAt: observedAt });
+      }
       history.active[line] = observedAt;
     } else {
       delete history.active[line];
@@ -2328,7 +2331,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
       .sort((a, b) => a.distance - b.distance)[0];
     if (selected.label) {
       const prefix = selected.elevator
-        ? "Elevador — "
+        ? "Elevador ï¿½ "
         : "";
       return { ...selected, label: `${prefix}${selected.label}` };
     }
@@ -2340,7 +2343,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
       ? "Elevador"
       : selected.ref
         ? `Acesso ${selected.ref}`
-        : "Saída";
+        : "Saï¿½da";
     const label = address.road ? `${prefix} â€” ${address.road}` : prefix;
     return { ...selected, label };
   } catch {
@@ -3284,7 +3287,7 @@ function renderTrains(payload) {
   }
 
   trains.className = "trains";
-  const labels = ["Próximo", t("following"), t("third")];
+  const labels = ["Prï¿½ximo", t("following"), t("third")];
   trains.innerHTML = groups
     .map((group) => `
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
@@ -3480,7 +3483,7 @@ function isLisbonFullServiceOutage(lines) {
 }
 
 function formatLineStatus(value) {
-  const text = String(value || "Indisponível").trim();
+  const text = String(value || "Indisponï¿½vel").trim();
   const normalized = normalizeText(text);
 
   if (normalized === "ok") return t("operational");

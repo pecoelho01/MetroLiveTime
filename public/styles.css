@@ -1804,6 +1804,10 @@ h2 {
   color: var(--subtle);
   font-size: 10px;
   font-weight: 800;
+}
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.35;
   text-transform: uppercase;
@@ -3565,6 +3569,10 @@ h2 {
   .map-dashboard {
     gap: 8px;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .map-dashboard-card--primary {
+    grid-column: 1 / -1;
   }
 
   .map-frequency-grid {
