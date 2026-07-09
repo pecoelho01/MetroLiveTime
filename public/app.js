@@ -405,9 +405,6 @@ const themeColor = document.querySelector("#themeColor");
 const favoritesCard = document.querySelector("#favoritesCard");
 const favoriteToggle = document.querySelector("#favoriteToggle");
 const favoritesList = document.querySelector("#favoritesList");
-const languageToggle = document.querySelector("#languageToggle");
-const languageToggleChoice = document.querySelector("#languageToggleChoice");
-const languageToggleOutage = document.querySelector("#languageToggleOutage");
 const themeToggleOutage = document.querySelector("#themeToggleOutage");
 const networkSwitchOutage = document.querySelector("#networkSwitchOutage");
 const outageLineStatus = document.querySelector("#outageLineStatus");
@@ -438,7 +435,6 @@ let journeyDestinationSearchSequence = 0;
 let serviceAlertShown = false;
 let nearestButtonLabel = nearestButton.textContent;
 let favoriteStations = [];
-let currentLanguage = "pt";
 let isApplyingRoute = false;
 let elevatorStatusPromise = null;
 let elevatorStatusFetchedAt = 0;
@@ -499,8 +495,7 @@ const pathSegmentViews = {
   about: "aboutView",
 };
 
-const translations = {
-  pt: {
+const copy = {
     aboutMenu: "Sobre",
     aboutText1: "Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.",
     aboutText2: "Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.",
@@ -609,8 +604,6 @@ const translations = {
     journeyFullTransitMeta: "Sem interface recomendado automaticamente",
     journeyNextTrains: "Próximos metros",
     journeyTrainIn: ({ wait }) => `Próximo metro em ${wait}`,
-    languageAria: "Mudar para inglês",
-    languageButton: "EN",
     line: "Linha",
     linesMenu: "Linhas",
     linesTitle: "Linhas",
@@ -673,183 +666,10 @@ const translations = {
     updatedAt: ({ time }) => `Atualizado ${time}`,
     understoodButton: "Entendi",
   },
-  en: {
-    aboutMenu: "About",
-    aboutText1: "This site was created to quickly check the next metro arrivals in Lisbon and Porto, with a simple interface focused on what matters.",
-    aboutText2: "Independent project using data made available by operator APIs and open sources.",
-    addFavorite: "Add to favorites",
-    addFavoriteAria: "Add station to favorites",
-    accessibilityBoarding: "Boarding",
-    accessibilityBoardingLisbon: "A boarding ramp is available with operator assistance.",
-    accessibilityBoardingPorto: "Platforms and vehicles are level, with step-free boarding.",
-    accessibilityFull: "Fully accessible",
-    accessibilityFullDescription: "An accessible route is available between street level and the platforms.",
-    accessibilityInformation: "Information",
-    accessibilityInformationLisbon: "Visual signage and orientation resources are available at the station.",
-    accessibilityInformationPorto: "Visual and audio information is available in vehicles and stations.",
-    accessibilityLiftAvailability: "Lift availability",
-    accessibilityLiftEquipment: "Equipment",
-    accessibilityLiftLocation: "Location",
-    accessibilityLiftLoading: "Checking current status...",
-    accessibilityLiftNoData: "The operator does not provide real-time lift status.",
-    accessibilityLiftNone: "This station has no lifts.",
-    accessibilityLiftOperational: ({ operational, total }) => `${operational} of ${total} lifts operational`,
-    accessibilityLiftOutOfService: ({ count }) => `${count} out of service`,
-    accessibilityLiftState: "Status",
-    accessibilityLiftUnavailable: "Current lift status could not be loaded.",
-    accessibilityOutOfService: "Out of service",
-    accessibilityLimited: "Limited accessibility",
-    accessibilityLimitedDescription: "There is no continuous step-free route between street level and the platforms.",
-    accessibilityRoute: "Platform access",
-    accessibilityRouteLisbon: "Lifts connect street level, the concourse and the platforms.",
-    accessibilityRouteLisbonLimited: "Access is by stairs and, where available, escalators.",
-    accessibilityRoutePorto: "Lifts at underground stations and ramps at surface stations.",
-    accessibilitySource: "View official information",
-    accessibilityTitle: "Accessibility",
-    accessibilityWarning: "Equipment status can change. Check lifts and escalators before travelling.",
-    allLinesOutageText: "All four Lisbon Metro lines are currently out of service. Station search is unavailable until service resumes.",
-    allLinesOutageTitle: "Lisbon Metro out of service",
-    apiFallbackNotice: "Real-time arrivals could not be loaded. Showing schedule/headway estimates until the official API responds again.",
-    chooseStation: "Choose station",
-    closeButton: "Close",
-    createdBy: "Created by Pedro Coelho",
-    creatorTitle: "Site creator",
-    dataRealtime: "Real-time data",
-    destination: "Destination",
-    direction: "Direction",
-    emptyNoTimes: "No arrivals are available for this station right now.",
-    emptySelectStation: "Select a station to see the next trains by destination.",
-    estimated: "Estimated",
-    estimatedBySchedule: "Schedule/headway estimate",
-    estimatedShowing: "Showing estimates",
-    favoriteRemove: "Remove from favorites",
-    favoriteRemoveAria: "Remove station from favorites",
-    favoritesTitle: "Favorites",
-    feedbackText: "Found a problem or have a suggestion? Send me a message to help improve the site.",
-    feedbackTitle: "Feedback",
-    following: "Following",
-    followTrain: "Follow train",
-    homeMenu: "Home",
-    homeTitle: "Next metros",
-    journeyAccessTitle: "Recommended access",
-    journeyArrival: "Arrival",
-    journeyDeparture: "Departure",
-    journeyDestination: "Where are you going?",
-    journeyDestinationPlaceholder: "Place, address or point of interest",
-    journeyDestinationPlaceOption: "Place",
-    journeyDestinationStationOption: "Metro station",
-    journeyDirect: "Direct journey",
-    journeyDuration: ({ minutes }) => `${minutes} m`,
-    journeyEntrance: "Entrance",
-    journeyEntranceFallback: ({ station }) => `Use the main entrance at ${station} station.`,
-    journeyEstimated: "estimated times",
-    journeyErrorDestination: "That destination could not be found in this network.",
-    journeyErrorStations: "Select a valid origin station.",
-    journeyErrorUnavailable: "No connection could be found between these stations.",
-    journeyExit: "Exit",
-    journeyExitAttribution: "Exit data by",
-    journeyExitFallback: ({ station }) => `Follow signs for the main exit at ${station}.`,
-    journeyExitMap: "View walking directions",
-    journeyEyebrow: "Journey planner",
-    journeyGeocodeAttribution: "Place search by",
-    journeyLocationLimitLisbon: "The planner only searches for destinations in the Lisbon Metropolitan Area.",
-    journeyLocationLimitPorto: "The planner only searches for destinations in the Porto Metropolitan Area.",
-    journeyLineDirection: ({ line, direction }) => `Line ${line}, towards ${direction}`,
-    journeyLiveTimes: "real-time arrivals",
-    journeyMenu: "Journey",
-    journeyMixedTimes: "Real time and estimates",
-    journeyIntermediateTimesNote: "These times are forecasts because you are still some time away from this station. They will update automatically.",
-    journeyOrigin: "Origin station",
-    journeyOriginPlaceholder: "Departure station",
-    journeySearch: "Plan journey",
-    journeyStations: ({ count }) => `${count} ${count === 1 ? "station" : "stations"}`,
-    journeySummary: ({ changes }) => changes === 0 ? "No changes" : `${changes} change${changes === 1 ? "" : "s"}`,
-    journeyTitle: "Plan your journey",
-    journeyTransfer: ({ station, line }) => `Change at ${station} to line ${line}`,
-    journeyWalkTo: ({ landmark }) => `Follow signs towards ${landmark}.`,
-    journeyWalkOnly: ({ station }) => `You are already at the most convenient station: ${station}`,
-    journeyWalkingDistance: ({ distance }) => `About ${distance} on foot to your destination`,
-    journeySearching: "Locating destination...",
-    journeyTransitDescription: "The destination is outside walking distance of the metro network. Check the next train, bus or ferry in Google Maps.",
-    journeyTransitFrom: ({ interfaceName }) => `From ${interfaceName}, continue on the next available public transport service.`,
-    journeyTransitInterface: ({ connection }) => `Follow signs for the ${connection}.`,
-    journeyTransitLink: "View next transport and time",
-    journeyTransitTitle: "Continue by public transport",
-    journeyUntilInterface: ({ minutes, interfaceName }) => `${minutes} m to ${interfaceName}`,
-    journeyFullTransitTitle: "Check the complete route",
-    journeyFullTransitDescription: "There is no sufficiently reliable interchange recommendation for this destination. Check the best route from the starting station in Google Maps.",
-    journeyFullTransitLink: "View complete route in Google Maps",
-    journeyFullTransitMeta: "No interchange recommended automatically",
-    journeyNextTrains: "Next metros",
-    journeyTrainIn: ({ wait }) => `Next metro in ${wait}`,
-    languageAria: "Switch to Portuguese",
-    languageButton: "PT",
-    line: "Line",
-    linesMenu: "Lines",
-    linesTitle: "Lines",
-    lisbonOptionMeta: "Real-time arrivals and estimates",
-    liveTime: "Real time",
-    locationDenied: "Allow location access",
-    locationSearching: "Searching...",
-    locationTitle: "Location",
-    locationUnavailable: "Location unavailable",
-    logoutButton: "Sign out",
-    mainMenuAria: "Main menu",
-    mapMenu: "Map",
-    mapTitle: "Selected station map",
-    nearestButton: "Use nearest station",
-    nearestFound: ({ name, distance }) => `Nearest station: ${name}, about ${distance} away.`,
-    networkChoiceTitle: "Choose network",
-    networkMapAria: "Live metro map",
-    networkMapEmpty: "Map unavailable for this network.",
-    networkMapEyebrow: "Network map",
-    networkMapStationAria: ({ name }) => `View arrivals for ${name}`,
-    networkMapTitle: "Live map",
-    networkMapLisbonOnly: "The live map is available only for Lisbon Metro.",
-    networkMapLoading: "Loading live trains...",
-    networkMapNoTrains: "No live trains to show right now.",
-    networkMapUnavailable: "Live trains could not be loaded.",
-    networkMapUpdated: ({ seconds }) => `Updated ${seconds} s ago`,
-    networkTrainAria: ({ line, direction }) => `Line ${line} train toward ${direction}`,
-    networkTrainDetails: "Train details",
-    networkTrainDirection: "Direction",
-    networkTrainLastUpdate: "Last update",
-    networkTrainLine: "Line",
-    networkTrainNextStation: "Next station",
-    networkTrainSecondsAgo: ({ seconds }) => `${seconds} s`,
-    networkStatus: "Network status",
-    noNearestStation: "No station found",
-    noRealtimeData: "No real-time data",
-    now: "Now",
-    openMaps: "Open in Google Maps",
-    openStationMaps: ({ name }) => `Open ${name} in Google Maps`,
-    operational: "Operational",
-    portoEstimatedNotice: "Metro do Porto is using estimates from local GTFS data. When a public real-time feed is available, the app can connect to that API.",
-    portoOptionMeta: "Estimated schedules",
-    prediction: ({ number }) => `Prediction ${number}`,
-    realtimeTitle: "Real-time arrivals",
-    realtimeUnavailableNotice: "No real-time data is available for this station right now. Showing schedule/headway estimates.",
-    realDataAt: ({ time }) => `Real data at ${time}`,
-    refreshButton: "Refresh",
-    serviceAlertEyebrow: "Service alert",
-    serviceAlertTitle: "Some lines are disrupted",
-    statusDelayed: "Service with delays",
-    statusInterrupted: "Service interrupted",
-    stationLabel: "Station",
-    stationPlaceholder: "Search or choose station",
-    statusAttention: "check service status",
-    statusNormal: "normal service",
-    switchNetwork: "Change metro",
-    someEstimatedNotice: "Some directions still do not have real-time data. These arrivals are marked as estimated and will be replaced automatically when the official API responds again.",
-    third: "After that",
-    timesTitle: "Arrivals",
-    updatedAt: ({ time }) => `Updated ${time}`,
-    understoodButton: "Got it",
-  },
 };
 
 function t(key, params = {}) {
-  const value = translations[currentLanguage]?.[key] ?? translations.pt[key] ?? key;
+  const value = copy[key] ?? key;
   return typeof value === "function" ? value(params) : value;
 }
 
@@ -994,74 +814,11 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function preferredLanguage() {
-  const stored = window.localStorage.getItem("metro-language");
-  if (stored === "pt" || stored === "en") return stored;
-  return document.documentElement.lang === "en" ? "en" : "pt";
-}
-
-function applyTranslatedDom() {
-  document.documentElement.lang = currentLanguage === "en" ? "en" : "pt";
-
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    element.textContent = t(element.dataset.i18n);
-  });
-
-  document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
-    element.dataset.i18nAttr.split(",").forEach((pair) => {
-      const [attribute, key] = pair.split(":").map((part) => part.trim());
-      if (attribute && key) element.setAttribute(attribute, t(key));
-    });
-  });
-
-  [languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
-    if (!button) return;
-    button.dataset.language = currentLanguage;
-    button.innerHTML = "<span>PT</span><span>EN</span>";
-    button.setAttribute("aria-label", t("languageAria"));
-    button.title = t("languageAria");
-  });
-
-  nearestButtonLabel = t("nearestButton");
-  if (!nearestButton.disabled) nearestButton.textContent = nearestButtonLabel;
-}
-
 function updateNetworkSpecificCopy() {
   if (!journeyLocationLimit) return;
   journeyLocationLimit.textContent = t(
     activeNetwork?.id === "porto" ? "journeyLocationLimitPorto" : "journeyLocationLimitLisbon",
   );
-}
-
-function setLanguage(language, { persist = true } = {}) {
-  currentLanguage = language === "en" ? "en" : "pt";
-  if (persist) window.localStorage.setItem("metro-language", currentLanguage);
-  applyTranslatedDom();
-  updateNetworkSpecificCopy();
-  setTheme(document.documentElement.dataset.theme || preferredTheme(), { persist: false });
-
-  if (activeNetwork) {
-    renderStationOptions();
-    renderJourneyStationOptions();
-    renderFavorites();
-    renderNetworkMap();
-    if (!journeyDestinationOptions.hidden && journeyDestinationSuggestions.length) {
-      renderJourneyDestinationSuggestions(journeyDestinationSuggestions);
-    }
-    loadLineStatus();
-    if (currentJourney) renderJourney(currentJourney);
-  }
-
-  if (selectedStation) {
-    selectedName.textContent = selectedStation.name;
-    updateLocation(selectedStation);
-    updateAccessibility(selectedStation);
-    loadStation();
-  } else {
-    resetSelectionText();
-  }
-
-  updateDocumentTitle();
 }
 
 function validStationCode(networkId, code) {
@@ -1338,15 +1095,13 @@ function setTheme(theme, { persist = true } = {}) {
     if (control) control.style.colorScheme = nextTheme;
   });
   if (persist) window.localStorage.setItem("metro-theme", nextTheme);
-  const lightLabel = currentLanguage === "en" ? "Light mode" : "Modo claro";
-  const darkLabel = currentLanguage === "en" ? "Dark mode" : "Modo escuro";
+  const lightLabel = "Modo claro";
+  const darkLabel = "Modo escuro";
   [themeToggle, themeToggleOutage].forEach((button) => {
     if (!button) return;
     button.textContent = nextTheme === "dark" ? "☀" : "☾";
     button.title = nextTheme === "dark" ? lightLabel : darkLabel;
-    button.setAttribute("aria-label", nextTheme === "dark"
-      ? (currentLanguage === "en" ? "Enable light mode" : "Ativar modo claro")
-      : (currentLanguage === "en" ? "Enable dark mode" : "Ativar modo escuro"));
+    button.setAttribute("aria-label", nextTheme === "dark" ? "Ativar modo claro" : "Ativar modo escuro");
   });
   themeColor.content = nextTheme === "dark" ? "#030507" : "#f5f7f8";
 }
@@ -1365,7 +1120,7 @@ function distanceInMeters(origin, destination) {
 function formatDistance(meters) {
   if (meters >= 1000) {
     const value = (meters / 1000).toFixed(1);
-    return `${currentLanguage === "en" ? value : value.replace(".", ",")} km`;
+    return `${value.replace(".", ",")} km`;
   }
   return `${Math.round(meters)} m`;
 }
@@ -2305,7 +2060,7 @@ function expectedJourneyWaitSeconds(segment, date, firstSegment) {
 }
 
 function formatJourneyTime(date) {
-  return date.toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", {
+  return date.toLocaleTimeString("pt-PT", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -2356,7 +2111,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
       .sort((a, b) => a.distance - b.distance)[0];
     if (selected.label) {
       const prefix = selected.elevator
-        ? (currentLanguage === "en" ? "Lift — " : "Elevador — ")
+        ? "Elevador � "
         : "";
       return { ...selected, label: `${prefix}${selected.label}` };
     }
@@ -2365,10 +2120,10 @@ async function recommendedStationExit(station, destinationCoordinates) {
     if (!addressResponse.ok) return null;
 
     const prefix = selected.elevator
-      ? (currentLanguage === "en" ? "Lift" : "Elevador")
+      ? "Elevador"
       : selected.ref
-        ? (currentLanguage === "en" ? `Exit ${selected.ref}` : `Acesso ${selected.ref}`)
-        : (currentLanguage === "en" ? "Exit" : "Saída");
+        ? `Acesso ${selected.ref}`
+        : "Sa�da";
     const label = address.road ? `${prefix} — ${address.road}` : prefix;
     return { ...selected, label };
   } catch {
@@ -3312,7 +3067,7 @@ function renderTrains(payload) {
   }
 
   trains.className = "trains";
-  const labels = [currentLanguage === "en" ? "Next" : "Próximo", t("following"), t("third")];
+  const labels = ["Pr�ximo", t("following"), t("third")];
   trains.innerHTML = groups
     .map((group) => `
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
@@ -3372,7 +3127,7 @@ function setUpdated(state) {
   syncDot.classList.toggle("ok", ok);
   syncDot.classList.toggle("estimated", state === "estimated" || state === "mixed");
   lastUpdated.textContent = ok
-    ? t("updatedAt", { time: new Date().toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", { hour: "2-digit", minute: "2-digit" }) })
+    ? t("updatedAt", { time: new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) })
     : state === "estimated"
       ? t("estimatedShowing")
     : t("noRealtimeData");
@@ -3432,7 +3187,7 @@ async function loadLineStatus() {
             <span class="status-led"></span>
             <strong>${t("estimated")}</strong>
           </div>
-          <span class="status-note">${currentLanguage === "en" ? "local GTFS data" : "dados GTFS locais"}</span>
+          <span class="status-note">dados GTFS locais</span>
         </div>
       `)
       .join("");
@@ -3507,7 +3262,7 @@ function isLisbonFullServiceOutage(lines) {
 }
 
 function formatLineStatus(value) {
-  const text = String(value || (currentLanguage === "en" ? "Unavailable" : "Indisponível")).trim();
+  const text = String(value || "Indispon�vel").trim();
   const normalized = normalizeText(text);
 
   if (normalized === "ok") return t("operational");
@@ -3530,7 +3285,7 @@ function showFullServiceOutage(lines) {
   clearSelectedStation();
   renderLineStatusCards(lines, outageLineStatus);
   outageUpdated.textContent = t("updatedAt", {
-    time: new Date().toLocaleTimeString(currentLanguage === "en" ? "en-GB" : "pt-PT", { hour: "2-digit", minute: "2-digit" }),
+    time: new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }),
   });
   appShell.classList.add("outage-mode");
   activateView("outageView", { updateHistory: false });
@@ -3709,7 +3464,7 @@ function renderElevatorOperationality(station, status) {
               <span class="elevator-symbol" aria-hidden="true">
                 <img src="/elevator.svg" alt="" />
               </span>
-              ${escapeHtml(currentLanguage === "en" ? `Lift ${item.number}` : `Elevador ${item.number}`)}
+              ${escapeHtml(`Elevador ${item.number}`)}
             </strong>
             <span class="elevator-equipment__location">${escapeHtml(item.location)}</span>
             <span class="elevator-equipment__state ${stateClass}">
@@ -4001,11 +3756,6 @@ reloadButton.addEventListener("click", loadStation);
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 });
-[languageToggle, languageToggleChoice, languageToggleOutage].forEach((button) => {
-  button.addEventListener("click", () => {
-    setLanguage(currentLanguage === "en" ? "pt" : "en");
-  });
-});
 nearestButton.addEventListener("click", useNearestStation);
 favoriteToggle.addEventListener("click", toggleSelectedFavorite);
 favoritesList.addEventListener("click", (event) => {
@@ -4027,7 +3777,6 @@ window.addEventListener("resize", () => {
   applyLiveMapZoom({ preserveCenter: true });
 });
 
-setLanguage(preferredLanguage(), { persist: Boolean(window.localStorage.getItem("metro-language")) });
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 applyRoute();
 window.setInterval(loadLineStatus, 60000);

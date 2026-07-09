@@ -20,32 +20,31 @@
   </head>
   <body>
     <section id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
-      <button id="languageToggleChoice" class="language-toggle" type="button" aria-label="Switch language">EN</button>
       <div class="network-choice__inner">
         <p class="eyebrow">MetroLiveTime</p>
-        <h1 id="networkChoiceTitle" data-i18n="networkChoiceTitle">Qual rede?</h1>
+        <h1 id="networkChoiceTitle">Qual rede?</h1>
         <div class="network-options">
           <button class="network-option" type="button" data-network="lisbon">
             <strong>Metro de Lisboa</strong>
-            <span data-i18n="lisbonOptionMeta">Tempos reais</span>
+            <span>Tempos reais</span>
           </button>
           <button class="network-option" type="button" data-network="porto">
             <strong>Metro do Porto</strong>
-            <span data-i18n="portoOptionMeta">Horários estimados</span>
+            <span>Horários estimados</span>
           </button>
         </div>
       </div>
     </section>
 
     <main id="appShell" class="shell" hidden>
-      <nav class="main-menu" aria-label="Menu principal" data-i18n-attr="aria-label:mainMenuAria">
+      <nav class="main-menu" aria-label="Menu principal">
         <a class="menu-item active" href="/lisboa" data-view="homeView" aria-current="page">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 10.5 12 4l8 6.5"></path>
             <path d="M6.5 9.5V20h11V9.5"></path>
             <path d="M10 20v-5h4v5"></path>
           </svg>
-          <span data-i18n="homeMenu">Início</span>
+          <span>Início</span>
         </a>
         <a class="menu-item" href="/lisboa/viagem" data-view="journeyView">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -55,7 +54,7 @@
             <path d="M8.2 16.2h4.3"></path>
             <path d="M11.5 11.8h4.3"></path>
           </svg>
-          <span data-i18n="journeyMenu">Viagem</span>
+          <span>Viagem</span>
         </a>
         <a class="menu-item" href="/lisboa/linhas" data-view="linesView">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -66,7 +65,7 @@
             <circle cx="16" cy="12" r="1.5"></circle>
             <circle cx="11" cy="17" r="1.5"></circle>
           </svg>
-          <span data-i18n="linesMenu">Linhas</span>
+          <span>Linhas</span>
         </a>
         <a class="menu-item" href="/lisboa/mapa" data-view="mapView">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -74,7 +73,7 @@
             <path d="M9 4v13.5"></path>
             <path d="M15 6.5V20"></path>
           </svg>
-          <span data-i18n="mapMenu">Mapa</span>
+          <span>Mapa</span>
         </a>
         <a class="menu-item" href="/lisboa/sobre" data-view="aboutView">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -82,7 +81,7 @@
             <path d="M12 11v5"></path>
             <path d="M12 8h.01"></path>
           </svg>
-          <span data-i18n="aboutMenu">Sobre</span>
+          <span>Sobre</span>
         </a>
       </nav>
 
@@ -91,12 +90,11 @@
         <div class="topbar">
           <div>
             <p id="networkEyebrow" class="eyebrow">Metro de Lisboa</p>
-            <h1 data-i18n="homeTitle">Próximos metros</h1>
+            <h1>Próximos metros</h1>
           </div>
           <div class="top-actions">
-            <button id="languageToggle" class="language-toggle" type="button" aria-label="Switch language">EN</button>
             <button id="themeToggle" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
-            <button id="networkSwitch" class="switch-button" type="button" data-i18n="switchNetwork">Mudar metro</button>
+            <button id="networkSwitch" class="switch-button" type="button">Mudar metro</button>
             <div class="refresh">
               <span id="syncDot" class="dot"></span>
               <span id="lastUpdated">A iniciar</span>
@@ -105,17 +103,17 @@
         </div>
 
         <label class="station-picker">
-          <span data-i18n="stationLabel">Estação</span>
-          <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" data-i18n-attr="placeholder:stationPlaceholder" />
+          <span>Estação</span>
+          <input id="stationSearch" list="stationOptions" type="search" placeholder="Pesquisar ou escolher estação" autocomplete="off" />
           <datalist id="stationOptions"></datalist>
-          <select id="stationSelect" aria-label="Escolher estação" data-i18n-attr="aria-label:chooseStation">
+          <select id="stationSelect" aria-label="Escolher estação">
             <option value="">Escolher estação</option>
           </select>
         </label>
-        <button id="nearestButton" class="nearest-button" type="button" data-i18n="nearestButton">Usar estação mais próxima</button>
+        <button id="nearestButton" class="nearest-button" type="button">Usar estação mais próxima</button>
         <section id="favoritesCard" class="favorites-card" hidden>
           <div class="favorites-heading">
-            <span data-i18n="favoritesTitle">Favoritos</span>
+            <span>Favoritos</span>
             <button id="favoriteToggle" class="favorite-toggle" type="button" aria-label="Adicionar estação aos favoritos" title="Adicionar aos favoritos">☆</button>
           </div>
           <div id="favoritesList" class="favorites-list"></div>
@@ -125,39 +123,39 @@
         <section class="results">
         <div class="selected">
           <div>
-            <p id="selectedLine" class="selected-lines" aria-label="Escolhe uma estação" data-i18n-attr="aria-label:chooseStation"></p>
-            <h2 id="selectedName" data-i18n="realtimeTitle">Tempos em tempo real</h2>
+            <p id="selectedLine" class="selected-lines" aria-label="Escolhe uma estação"></p>
+            <h2 id="selectedName">Tempos em tempo real</h2>
           </div>
-          <button id="reloadButton" type="button" data-i18n="refreshButton">Atualizar</button>
+          <button id="reloadButton" type="button">Atualizar</button>
         </div>
 
         <section id="timesCard" class="station-detail-card" hidden>
           <button id="timesToggle" class="station-detail-toggle" type="button" aria-expanded="true" aria-controls="timesPanel">
-            <span data-i18n="timesTitle">Tempos</span>
+            <span>Tempos</span>
             <span id="timesToggleIcon" aria-hidden="true">−</span>
           </button>
           <div id="timesPanel" class="station-detail-panel">
             <div id="notice" class="notice" hidden></div>
             <div id="trains" class="trains empty">
-              <p data-i18n="emptySelectStation">Seleciona uma estação para veres os próximos comboios por destino.</p>
+              <p>Seleciona uma estação para veres os próximos comboios por destino.</p>
             </div>
           </div>
         </section>
 
         <section id="locationCard" class="station-detail-card" hidden>
           <button id="locationToggle" class="station-detail-toggle" type="button" aria-expanded="false" aria-controls="locationPanel">
-            <span data-i18n="locationTitle">Localização</span>
+            <span>Localização</span>
             <span id="locationToggleIcon" aria-hidden="true">+</span>
           </button>
           <div id="locationPanel" class="station-detail-panel location-panel" hidden>
-            <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade" data-i18n-attr="title:mapTitle"></iframe>
-            <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer" data-i18n="openMaps">Abrir no Google Maps</a>
+            <iframe id="locationMap" title="Mapa da estação selecionada" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <a id="openMapsLink" class="maps-link" href="#" target="_blank" rel="noreferrer">Abrir no Google Maps</a>
           </div>
         </section>
 
         <section id="accessibilityCard" class="station-detail-card" hidden>
           <button id="accessibilityToggle" class="station-detail-toggle" type="button" aria-expanded="false" aria-controls="accessibilityPanel">
-            <span data-i18n="accessibilityTitle">Acessibilidade</span>
+            <span>Acessibilidade</span>
             <span id="accessibilityToggleIcon" aria-hidden="true">+</span>
           </button>
           <div id="accessibilityPanel" class="station-detail-panel accessibility-panel" hidden>
@@ -171,16 +169,15 @@
         <section class="outage-panel">
           <div class="topbar outage-topbar">
             <div>
-              <p class="eyebrow" data-i18n="serviceAlertEyebrow">Aviso de circulação</p>
-              <h1 data-i18n="allLinesOutageTitle">Metro de Lisboa fora de serviço</h1>
+              <p class="eyebrow">Aviso de circulação</p>
+              <h1>Metro de Lisboa fora de serviço</h1>
             </div>
             <div class="top-actions">
-              <button id="languageToggleOutage" class="language-toggle" type="button" aria-label="Switch language">EN</button>
               <button id="themeToggleOutage" class="icon-button" type="button" aria-label="Ativar modo escuro" title="Modo escuro">☾</button>
-              <button id="networkSwitchOutage" class="switch-button" type="button" data-i18n="switchNetwork">Mudar metro</button>
+              <button id="networkSwitchOutage" class="switch-button" type="button">Mudar metro</button>
             </div>
           </div>
-          <p class="outage-copy" data-i18n="allLinesOutageText">As quatro linhas do Metro de Lisboa estão fora de serviço neste momento. A pesquisa de estações fica indisponível até a circulação ser retomada.</p>
+          <p class="outage-copy">As quatro linhas do Metro de Lisboa estão fora de serviço neste momento. A pesquisa de estações fica indisponível até a circulação ser retomada.</p>
           <div id="outageLineStatus" class="line-status outage-status"></div>
           <p id="outageUpdated" class="outage-updated"></p>
         </section>
@@ -189,31 +186,31 @@
       <section id="journeyView" class="view">
         <section class="results visible journey-panel">
           <div class="section-heading">
-            <p class="eyebrow" data-i18n="journeyEyebrow">Planeador de viagem</p>
-            <h2 data-i18n="journeyTitle">Pesquisa a tua viagem</h2>
+            <p class="eyebrow">Planeador de viagem</p>
+            <h2>Pesquisa a tua viagem</h2>
           </div>
           <form id="journeyForm" class="journey-form">
             <div class="journey-fields">
               <label class="journey-field">
-                <span data-i18n="journeyOrigin">Estação de início</span>
-                <input id="journeyOrigin" list="journeyStationOptions" type="search" autocomplete="off" required placeholder="Estação de partida" data-i18n-attr="placeholder:journeyOriginPlaceholder" />
+                <span>Estação de início</span>
+                <input id="journeyOrigin" list="journeyStationOptions" type="search" autocomplete="off" required placeholder="Estação de partida" />
               </label>
               <label class="journey-field">
-                <span data-i18n="journeyDestination">Para onde vais?</span>
+                <span>Para onde vais?</span>
                 <div class="journey-destination-search">
-                  <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" data-i18n-attr="placeholder:journeyDestinationPlaceholder" role="combobox" aria-autocomplete="list" aria-controls="journeyDestinationOptions" aria-expanded="false" />
+                  <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" role="combobox" aria-autocomplete="list" aria-controls="journeyDestinationOptions" aria-expanded="false" />
                   <div id="journeyDestinationOptions" class="journey-destination-options" role="listbox" hidden></div>
                 </div>
               </label>
             </div>
             <datalist id="journeyStationOptions"></datalist>
-            <button class="journey-submit" type="submit" data-i18n="journeySearch">Pesquisar viagem</button>
+            <button class="journey-submit" type="submit">Pesquisar viagem</button>
           </form>
-          <p id="journeyLocationLimit" class="journey-location-limit" data-i18n="journeyLocationLimitLisbon">O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.</p>
+          <p id="journeyLocationLimit" class="journey-location-limit">O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.</p>
           <p class="journey-attribution">
-            <span data-i18n="journeyGeocodeAttribution">Pesquisa de locais por</span>
+            <span>Pesquisa de locais por</span>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
-            · <span data-i18n="journeyExitAttribution">Saídas por</span>
+            · <span>Saídas por</span>
             <a href="https://perturbacoes.pt/" target="_blank" rel="noreferrer">Perturbações.pt</a>
           </p>
           <div id="journeyError" class="journey-error" role="alert" hidden></div>
@@ -229,8 +226,8 @@
       <section id="linesView" class="view">
         <section class="results visible">
           <div class="section-heading">
-            <p class="eyebrow" data-i18n="networkStatus">Estado da rede</p>
-            <h2 data-i18n="linesTitle">Linhas</h2>
+            <p class="eyebrow">Estado da rede</p>
+            <h2>Linhas</h2>
           </div>
           <div id="lineStatus" class="line-status"></div>
         </section>
@@ -239,27 +236,27 @@
       <section id="mapView" class="view">
         <section class="results visible map-results">
           <div class="section-heading">
-            <p class="eyebrow" data-i18n="networkMapEyebrow">Mapa da rede</p>
-            <h2 id="networkMapTitle" data-i18n="networkMapTitle">Diagrama do metro</h2>
+            <p class="eyebrow">Mapa da rede</p>
+            <h2 id="networkMapTitle">Diagrama do metro</h2>
           </div>
-          <div id="networkMap" class="network-map" aria-label="Mapa do metro" data-i18n-attr="aria-label:networkMapAria"></div>
+          <div id="networkMap" class="network-map" aria-label="Mapa do metro"></div>
         </section>
       </section>
 
       <section id="aboutView" class="view">
         <section class="results visible">
           <div class="section-heading">
-            <p class="eyebrow" data-i18n="aboutMenu">Sobre</p>
-            <h2 data-i18n="creatorTitle">Criador do site</h2>
+            <p class="eyebrow">Sobre</p>
+            <h2>Criador do site</h2>
           </div>
           <div class="about-copy">
-            <p><strong data-i18n="createdBy">Criado por Pedro Coelho</strong></p>
+            <p><strong>Criado por Pedro Coelho</strong></p>
             <p><a href="https://github.com/pecoelhoo" target="_blank" rel="noreferrer">github.com/pecoelhoo</a></p>
-            <p data-i18n="aboutText1">Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.</p>
-            <p data-i18n="aboutText2">Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.</p>
+            <p>Este site foi criado para consultar rapidamente os próximos metros em Lisboa e no Porto, com uma interface simples e focada no essencial.</p>
+            <p>Projeto independente, usando dados disponibilizados pelas APIs e fontes abertas dos operadores.</p>
             <div class="feedback-box">
-              <p><strong data-i18n="feedbackTitle">Feedback</strong></p>
-              <p data-i18n="feedbackText">Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.</p>
+              <p><strong>Feedback</strong></p>
+              <p>Encontraste algum problema ou tens uma sugestão? Envia-me uma mensagem para ajudar a melhorar o site.</p>
               <a class="feedback-link" href="mailto:pmcoelho406@gmail.com?subject=Feedback%20MetroLiveTime">pmcoelho406@gmail.com</a>
             </div>
           </div>
@@ -269,10 +266,10 @@
 
     <div id="serviceAlert" class="service-alert" hidden>
       <div class="service-alert__panel" role="dialog" aria-modal="true" aria-labelledby="serviceAlertTitle">
-        <p class="eyebrow" data-i18n="serviceAlertEyebrow">Aviso de circulação</p>
-        <h2 id="serviceAlertTitle" data-i18n="serviceAlertTitle">Há linhas condicionadas</h2>
+        <p class="eyebrow">Aviso de circulação</p>
+        <h2 id="serviceAlertTitle">Há linhas condicionadas</h2>
         <div id="serviceAlertBody" class="service-alert__body"></div>
-        <button id="serviceAlertClose" class="service-alert__close" type="button" data-i18n="understoodButton">Entendi</button>
+        <button id="serviceAlertClose" class="service-alert__close" type="button">Entendi</button>
       </div>
     </div>
 
