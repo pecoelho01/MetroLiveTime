@@ -645,6 +645,7 @@ const copy = {
     mapTitle: "Mapa da estação selecionada",
     nearestButton: "Usar estação mais próxima",
     nearestFound: ({ name, distance }) => `Estação mais próxima: ${name}, a cerca de ${distance}.`,
+    next: "Próximo",
     networkChoiceTitle: "Escolhe a rede",
     networkMapAria: "Mapa do metro em tempo real",
     networkMapEmpty: "Mapa indisponível para esta rede.",
@@ -2331,7 +2332,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
       .sort((a, b) => a.distance - b.distance)[0];
     if (selected.label) {
       const prefix = selected.elevator
-        ? "Elevador � "
+        ? "Elevador — "
         : "";
       return { ...selected, label: `${prefix}${selected.label}` };
     }
@@ -2343,7 +2344,7 @@ async function recommendedStationExit(station, destinationCoordinates) {
       ? "Elevador"
       : selected.ref
         ? `Acesso ${selected.ref}`
-        : "Sa�da";
+        : "Saída";
     const label = address.road ? `${prefix} — ${address.road}` : prefix;
     return { ...selected, label };
   } catch {
@@ -3287,7 +3288,7 @@ function renderTrains(payload) {
   }
 
   trains.className = "trains";
-  const labels = ["Pr�ximo", t("following"), t("third")];
+  const labels = [t("next"), t("following"), t("third")];
   trains.innerHTML = groups
     .map((group) => `
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
@@ -3483,7 +3484,7 @@ function isLisbonFullServiceOutage(lines) {
 }
 
 function formatLineStatus(value) {
-  const text = String(value || "Indispon�vel").trim();
+  const text = String(value || "Indisponível").trim();
   const normalized = normalizeText(text);
 
   if (normalized === "ok") return t("operational");
