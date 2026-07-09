@@ -1748,6 +1748,70 @@ h2 {
   text-transform: uppercase;
 }
 
+.map-dashboard {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(210px, 1.35fr) repeat(3, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.map-dashboard-card {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--panel) 96%, transparent)),
+    var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  min-height: 118px;
+  overflow: hidden;
+  padding: 14px;
+  position: relative;
+}
+
+.map-dashboard-card::before {
+  background: linear-gradient(90deg, var(--blue), var(--green), var(--yellow), var(--red));
+  content: "";
+  height: 2px;
+  left: 0;
+  opacity: 0.74;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.map-dashboard-card--primary {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--ink) 7%, transparent), transparent 58%),
+    var(--surface);
+  border-color: var(--line-strong);
+}
+
+.map-dashboard-card__label,
+.map-dashboard-card__meta {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.map-dashboard-card strong {
+  align-self: end;
+  color: var(--ink);
+  font-feature-settings: "tnum";
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.95;
+}
+
+.map-dashboard-card__meta {
+  align-self: end;
+  color: var(--muted);
+}
+
 .network-map {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -3284,6 +3348,10 @@ h2 {
   .picker {
     position: static;
   }
+
+  .map-dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
@@ -3336,6 +3404,15 @@ h2 {
 
   .network-map {
     min-height: clamp(520px, calc(100dvh - 150px), 740px);
+  }
+
+  .map-dashboard-card {
+    min-height: 104px;
+    padding: 12px;
+  }
+
+  .map-dashboard-card strong {
+    font-size: 36px;
   }
 
   .network-map__scroller {
@@ -3401,6 +3478,15 @@ h2 {
 
   #mapView .map-results {
     padding: 12px 8px 8px;
+  }
+
+  .map-dashboard {
+    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .map-dashboard-card--primary {
+    grid-column: 1 / -1;
   }
 
   .network-map__filters {
