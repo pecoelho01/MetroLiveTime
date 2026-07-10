@@ -356,7 +356,6 @@ function renderGroups(groups) {
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
         <div class="direction-header">
           <strong class="direction-title">
-            <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
             <span>${group.destination}</span>
           </strong>
           <span class="source-badge ${group.source === "estimated" ? "estimated" : "live"}">${group.source === "estimated" ? "Estimado" : "Tempo real"}</span>
