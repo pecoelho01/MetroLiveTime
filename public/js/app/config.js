@@ -566,7 +566,7 @@ const copy = {
     estimatedShowing: "A mostrar estimativas",
     favoriteRemove: "Remover dos favoritos",
     favoriteRemoveAria: "Remover estação dos favoritos",
-    following: "2º Comboio",
+    following: "Segundo Comboio",
     followTrain: "Seguir comboio",
     homeMenu: "Início",
     journeyAccessTitle: "Acessos recomendados",
@@ -651,6 +651,6 @@ const copy = {
     statusAttention: "atenção à circulação",
     statusNormal: "circulação normal",
     someEstimatedNotice: "Alguns sentidos ainda não têm dados em tempo real. Esses tempos aparecem marcados como estimados e serão substituídos automaticamente quando a API oficial voltar a responder.",
-    third: "3º Comboio",
+    third: "Terceiro Comboio",
     updatedAt: ({ time }) => `Atualizado ${time}`,
 };
