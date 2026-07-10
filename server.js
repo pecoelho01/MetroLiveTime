@@ -1,12 +1,10 @@
 const http = require("node:http");
 const { readFile } = require("node:fs/promises");
-const { extname, join, normalize } = require("node:path");
+const { extname, join, resolve, sep } = require("node:path");
 const {
-  getDestinations,
   getElevatorStatus,
   getExitAddress,
   getGeocode,
-  getIntervals,
   getStatus,
   getStationExits,
   getWaiting,
@@ -27,7 +25,7 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
 };
 
-async function handleApi(req, res, pathname, searchParams) {
+async function handleApi(res, pathname, searchParams) {
   if (pathname === "/api/status") {
     sendJson(res, 200, await getStatus());
     return;
@@ -40,11 +38,6 @@ async function handleApi(req, res, pathname, searchParams) {
 
   if (pathname === "/api/waiting/all") {
     sendJson(res, 200, await getWaiting("all"));
-    return;
-  }
-
-  if (pathname === "/api/destinations") {
-    sendJson(res, 200, await getDestinations());
     return;
   }
 
@@ -80,21 +73,14 @@ async function handleApi(req, res, pathname, searchParams) {
     return;
   }
 
-  const intervalMatch = pathname.match(/^\/api\/intervals\/(Amarela|Azul|Verde|Vermelha)\/([SF])\/?$/);
-  if (intervalMatch) {
-    const [, line, dayType] = intervalMatch;
-    sendJson(res, 200, await getIntervals(line, dayType));
-    return;
-  }
-
   sendJson(res, 404, { error: "not_found" });
 }
 
-async function serveStatic(req, res, pathname) {
-  const safePath = normalize(pathname === "/" ? "/index.html" : pathname).replace(/^(\.\.[/\\])+/, "");
-  const filePath = join(PUBLIC_DIR, safePath);
+async function serveStatic(res, pathname, publicDir = PUBLIC_DIR) {
+  const requestedPath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+  const filePath = resolve(publicDir, requestedPath);
 
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (filePath !== publicDir && !filePath.startsWith(`${publicDir}${sep}`)) {
     sendJson(res, 403, { error: "forbidden" });
     return;
   }
@@ -106,27 +92,47 @@ async function serveStatic(req, res, pathname) {
     });
     res.end(body);
   } catch {
-    const body = await readFile(join(PUBLIC_DIR, "index.html"));
+    // As rotas da SPA não têm extensão. Assets em falta devem devolver 404,
+    // em vez do HTML da aplicação (que produziria erros de sintaxe no browser).
+    if (extname(requestedPath)) {
+      sendJson(res, 404, { error: "not_found" });
+      return;
+    }
+
+    const body = await readFile(join(publicDir, "index.html"));
     res.writeHead(200, { "content-type": mimeTypes[".html"] });
     res.end(body);
   }
 }
 
-const server = http.createServer(async (req, res) => {
-  try {
-    const url = new URL(req.url, `http://${req.headers.host}`);
+function createServer({ publicDir = PUBLIC_DIR } = {}) {
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, `http://${req.headers.host || HOST}`);
 
-    if (url.pathname.startsWith("/api/")) {
-      await handleApi(req, res, url.pathname, url.searchParams);
-      return;
+      if (url.pathname.startsWith("/api/")) {
+        await handleApi(res, url.pathname, url.searchParams);
+        return;
+      }
+
+      await serveStatic(res, url.pathname, publicDir);
+    } catch (error) {
+      handleError(res, error);
     }
+  });
+}
 
-    await serveStatic(req, res, url.pathname);
-  } catch (error) {
-    handleError(res, error);
-  }
-});
+function startServer() {
+  const server = createServer();
+  server.listen(PORT, HOST, () => {
+    console.log(`MetroLiveTime disponível em http://${HOST}:${PORT}`);
+  });
+  return server;
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`MetroLiveTime disponível em http://${HOST}:${PORT}`);
-});
+if (require.main === module) startServer();
+
+module.exports = {
+  createServer,
+  startServer,
+};

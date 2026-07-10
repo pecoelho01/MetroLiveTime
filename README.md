@@ -13,12 +13,14 @@ O projeto combina uma interface simples com dados operacionais, pesquisa por est
 - Estado das linhas do Metro de Lisboa.
 - Planeador de viagem com origem, destino e recomendações de percurso.
 - Sugestão da estação mais próxima através da localização do utilizador.
-- Favoritos, modo escuro, suporte bilingue e instalação como PWA.
+- Favoritos, modo escuro e instalação como PWA.
 - Informação de localização, acessibilidade e saídas úteis para algumas estações.
 
 ## Como funciona
 
 O frontend está em `public/` e é servido por um pequeno servidor Node.js definido em `server.js`.
+O código da aplicação está separado por domínio em `public/js/app/`: configuração, núcleo, mapa,
+planeador de viagens, partidas, estado da rede e eventos da interface.
 
 As chamadas às APIs externas passam pelo backend local ou pelas serverless functions em `api/`. Isto evita expor credenciais no browser e centraliza a integração com serviços externos.
 
@@ -61,6 +63,18 @@ Também podes usar:
 ```bash
 npm run dev
 ```
+
+## Verificação do código
+
+O projeto usa apenas as ferramentas incluídas no Node.js:
+
+```bash
+npm run check
+npm test
+```
+
+`check` valida a sintaxe de todos os ficheiros JavaScript. Os testes cobrem o servidor local,
+as rotas da SPA, respostas de erro, validação das integrações e interpretação do estado dos elevadores.
 
 ## Variáveis de ambiente
 
@@ -114,12 +128,32 @@ Depois faz o deploy normalmente através do GitHub ou da Vercel CLI.
 
 ```text
 .
-├── api/              # Serverless functions usadas em produção
-├── lib/              # Integrações e lógica de acesso às APIs
-├── public/           # Frontend, estilos, PWA e assets
-├── server.js         # Servidor local para desenvolvimento
-├── package.json      # Scripts e metadados do projeto
-└── vercel.json       # Configuração de deploy
+├── api/                         # Entradas serverless usadas em produção
+├── lib/
+│   ├── http-client.js           # Pedidos HTTP às fontes externas
+│   ├── http-response.js         # Respostas JSON e erros da API
+│   ├── location.js              # Geocodificação, moradas e saídas
+│   ├── metro-lisboa.js          # Tempos, estado e elevadores de Lisboa
+│   ├── metro-api.js             # Ponto de entrada das integrações
+│   └── text.js                  # Normalização de texto externo
+├── public/
+│   ├── js/app/
+│   │   ├── config.js            # Dados, configuração e estado partilhado
+│   │   ├── core.js              # Navegação, tema e estações
+│   │   ├── map.js               # Mapa da rede em tempo real
+│   │   ├── journey.js           # Planeador de viagens
+│   │   ├── departures.js        # Partidas reais e estimadas
+│   │   ├── status.js            # Estado da rede e acessibilidade
+│   │   └── events.js            # Eventos e arranque da interface
+│   ├── css/
+│   │   ├── base.css             # Estrutura e componentes da interface
+│   │   └── refinements.css      # Tema visual e ajustes responsivos atuais
+│   └── ...                      # HTML, PWA, dados do Porto e assets
+├── scripts/check.js             # Verificação de sintaxe
+├── test/                        # Testes automáticos
+├── server.js                    # Servidor local e fábrica para testes
+├── package.json                 # Scripts e metadados do projeto
+└── vercel.json                  # Configuração de deploy
 ```
 
 ## Nota

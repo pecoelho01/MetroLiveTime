@@ -1,0 +1,412 @@
+// Estado da rede, alertas e detalhes da estação selecionada.
+
+async function loadLineStatus() {
+  if (!activeNetwork) return;
+
+  if (activeNetwork.dataMode === "estimated") {
+    lineStatus.innerHTML = activeNetwork.statusLines
+      .map((line) => `
+        <div class="status-card">
+          <div class="status-top">
+            <span class="selected-line ${lineClass[line] || ""}"></span>
+            <span class="status-code">${t("line")} ${line}</span>
+          </div>
+          <div class="status-state">
+            <span class="status-led"></span>
+            <strong>${t("estimated")}</strong>
+          </div>
+          <span class="status-note">dados GTFS locais</span>
+        </div>
+      `)
+      .join("");
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/status");
+    const data = await response.json();
+    const status = data.resposta || {};
+    const lines = [
+      ["Azul", status.azul],
+      ["Amarela", status.amarela],
+      ["Verde", status.verde],
+      ["Vermelha", status.vermelha],
+    ];
+    const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
+
+    renderLineStatusCards(lines, lineStatus);
+    rememberInterruptionSnapshot(lines);
+
+    if (isLisbonFullServiceOutage(lines)) {
+      showFullServiceOutage(lines);
+      return;
+    }
+
+    clearFullServiceOutage();
+
+    if (!serviceAlertShown && disruptedLines.length) {
+      showServiceAlert(disruptedLines);
+    }
+  } catch {
+    lineStatus.innerHTML = "";
+  }
+}
+
+function renderLineStatusCards(lines, target) {
+  target.innerHTML = lines
+    .map(([line, value]) => {
+      const reason = formatLineReason(value);
+
+      return `
+        <div class="status-card ${lineClass[line] || ""}${isLineOperational(value) ? "" : " disrupted"}">
+          <div class="status-top">
+            <span class="selected-line ${lineClass[line]}"></span>
+            <span class="status-code">${escapeHtml(line)}</span>
+          </div>
+          <div class="status-state">
+            <span class="status-led"></span>
+            <strong>${escapeHtml(formatLineStatus(value))}</strong>
+          </div>
+          ${reason ? `<p class="status-detail">${escapeHtml(reason)}</p>` : ""}
+          <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function isLineOperational(value) {
+  return String(value || "").trim().toLowerCase() === "ok";
+}
+
+function isLineInterrupted(value) {
+  const normalized = normalizeText(String(value || ""));
+  return /interromp|interrup|suspend|parad|sem circul|encerr|fora de servico/.test(normalized);
+}
+
+function isLisbonFullServiceOutage(lines) {
+  return activeNetwork?.id === "lisbon"
+    && lines.length === activeNetwork.statusLines.length
+    && lines.every(([, value]) => isLineInterrupted(value));
+}
+
+function formatLineStatus(value) {
+  const text = String(value || "Indisponível").trim();
+  const normalized = normalizeText(text);
+
+  if (normalized === "ok") return t("operational");
+  if (isLineInterrupted(value)) return t("statusInterrupted");
+  if (/condicion|atras|perturb|problema/.test(normalized)) return t("statusDelayed");
+
+  return text;
+}
+
+function formatLineReason(value) {
+  const text = String(value || "").trim();
+  if (!text || isLineOperational(text)) return "";
+  if (text === formatLineStatus(text)) return "";
+  return text;
+}
+
+function showFullServiceOutage(lines) {
+  serviceAlert.hidden = true;
+  serviceAlertShown = true;
+  clearSelectedStation();
+  renderLineStatusCards(lines, outageLineStatus);
+  outageUpdated.textContent = t("updatedAt", {
+    time: new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }),
+  });
+  appShell.classList.add("outage-mode");
+  activateView("outageView", { updateHistory: false });
+}
+
+function clearFullServiceOutage() {
+  const wasOutageView = appShell.classList.contains("outage-mode")
+    && document.querySelector("#outageView")?.classList.contains("active");
+
+  appShell.classList.remove("outage-mode");
+
+  if (wasOutageView && !appShell.hidden) {
+    activateView("homeView", { updateHistory: false });
+  }
+}
+
+function showServiceAlert(lines) {
+  serviceAlertShown = true;
+  serviceAlertBody.innerHTML = lines
+    .map(([line, value]) => `
+      <div class="service-alert__line">
+        <span class="selected-line ${lineClass[line]}"></span>
+        <span><strong>${line}</strong> · ${formatLineStatus(value)}</span>
+      </div>
+    `)
+    .join("");
+  serviceAlert.hidden = false;
+}
+
+function closeServiceAlert() {
+  serviceAlert.hidden = true;
+}
+
+function setDetailExpanded(toggle, icon, panel, expanded) {
+  toggle.setAttribute("aria-expanded", String(expanded));
+  icon.textContent = expanded ? "−" : "+";
+  panel.hidden = !expanded;
+}
+
+function setActiveStationDetail(activePanel) {
+  const details = [
+    { name: "times", toggle: timesToggle, icon: timesToggleIcon, panel: timesPanel },
+    { name: "location", toggle: locationToggle, icon: locationToggleIcon, panel: locationPanel },
+    { name: "accessibility", toggle: accessibilityToggle, icon: accessibilityToggleIcon, panel: accessibilityPanel },
+  ];
+  const shouldOpen = details.find((detail) => detail.name === activePanel)?.panel.hidden ?? false;
+
+  details.forEach((detail) => {
+    setDetailExpanded(detail.toggle, detail.icon, detail.panel, shouldOpen && detail.name === activePanel);
+  });
+}
+
+function resetStationDetails() {
+  setDetailExpanded(timesToggle, timesToggleIcon, timesPanel, true);
+  setDetailExpanded(locationToggle, locationToggleIcon, locationPanel, false);
+  setDetailExpanded(accessibilityToggle, accessibilityToggleIcon, accessibilityPanel, false);
+}
+
+function updateLocation(station) {
+  const query = encodeURIComponent(mapQuery(station));
+
+  locationCard.hidden = false;
+  locationMap.src = `https://www.google.com/maps?q=${query}&output=embed`;
+  openMapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  openMapsLink.setAttribute("aria-label", t("openStationMaps", { name: station.name }));
+}
+
+function accessibilityDetails(station) {
+  if (activeNetwork.id === "porto") {
+    return {
+      full: true,
+      route: t("accessibilityRoutePorto"),
+      boarding: t("accessibilityBoardingPorto"),
+      information: t("accessibilityInformationPorto"),
+      source: "https://www.metrodoporto.pt/pages/316",
+    };
+  }
+
+  const full = !lisbonLimitedAccessibilityStations.has(station.code);
+  return {
+    full,
+    route: full ? t("accessibilityRouteLisbon") : t("accessibilityRouteLisbonLimited"),
+    boarding: full ? t("accessibilityBoardingLisbon") : t("accessibilityLimitedDescription"),
+    information: t("accessibilityInformationLisbon"),
+    source: `https://www.metrolisboa.pt/viajar/${slugify(station.name)}/`,
+  };
+}
+
+function updateAccessibility(station) {
+  const details = accessibilityDetails(station);
+  const statusClass = details.full ? "full" : "limited";
+  const statusLabel = details.full ? t("accessibilityFull") : t("accessibilityLimited");
+  const description = details.full ? t("accessibilityFullDescription") : t("accessibilityLimitedDescription");
+
+  accessibilityCard.hidden = false;
+  accessibilityContent.innerHTML = `
+    <div class="accessibility-status ${statusClass}">
+      <span class="accessibility-status__dot" aria-hidden="true"></span>
+      <div>
+        <strong>${escapeHtml(statusLabel)}</strong>
+        <p>${escapeHtml(description)}</p>
+      </div>
+    </div>
+    <dl class="accessibility-list">
+      <div>
+        <dt>${escapeHtml(t("accessibilityLiftAvailability"))}</dt>
+        <dd id="elevatorOperationality" class="elevator-operationality">
+          <span class="elevator-state-dot loading" aria-hidden="true"></span>
+          <span>${escapeHtml(activeNetwork.id === "lisbon" ? t("accessibilityLiftLoading") : t("accessibilityLiftNoData"))}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityRoute"))}</dt>
+        <dd>${escapeHtml(details.route)}</dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityBoarding"))}</dt>
+        <dd>${escapeHtml(details.boarding)}</dd>
+      </div>
+      <div>
+        <dt>${escapeHtml(t("accessibilityInformation"))}</dt>
+        <dd>${escapeHtml(details.information)}</dd>
+      </div>
+    </dl>
+    <p class="accessibility-warning">${escapeHtml(t("accessibilityWarning"))}</p>
+    <a class="accessibility-source" href="${escapeHtml(details.source)}" target="_blank" rel="noreferrer">
+      ${escapeHtml(t("accessibilitySource"))}
+    </a>
+  `;
+
+  if (activeNetwork.id === "lisbon") loadElevatorOperationality(station);
+}
+
+function elevatorStatusForStation(payload, station) {
+  const stationKey = stationMatchKey(station.name);
+  return payload?.stations?.find((item) => stationMatchKey(item.name) === stationKey) || null;
+}
+
+function renderElevatorOperationality(station, status) {
+  if (selectedStation?.code !== station.code) return;
+
+  const target = document.querySelector("#elevatorOperationality");
+  if (!target) return;
+
+  if (!status) {
+    target.className = "elevator-operationality unavailable";
+    target.innerHTML = `
+      <span class="elevator-state-dot unavailable" aria-hidden="true"></span>
+      <span>${escapeHtml(t("accessibilityLiftNone"))}</span>
+    `;
+    return;
+  }
+
+  const disrupted = status.outOfService > 0;
+  const detail = disrupted ? ` · ${t("accessibilityLiftOutOfService", { count: status.outOfService })}` : "";
+  target.className = `elevator-operationality ${disrupted ? "disrupted" : "operational"}`;
+  target.innerHTML = `
+    <div class="elevator-summary">
+      <span class="elevator-state-dot ${disrupted ? "disrupted" : "operational"}" aria-hidden="true"></span>
+      <span>
+        <strong>${escapeHtml(t("accessibilityLiftOperational", status))}</strong>${escapeHtml(detail)}
+      </span>
+    </div>
+    <div class="elevator-equipment">
+      <div class="elevator-equipment__heading" aria-hidden="true">
+        <span>${escapeHtml(t("accessibilityLiftEquipment"))}</span>
+        <span>${escapeHtml(t("accessibilityLiftLocation"))}</span>
+        <span>${escapeHtml(t("accessibilityLiftState"))}</span>
+      </div>
+      ${status.equipment.map((item) => {
+        const stateLabel = item.operational ? t("operational") : t("accessibilityOutOfService");
+        const stateClass = item.operational ? "operational" : "disrupted";
+        return `
+          <div class="elevator-equipment__row">
+            <strong class="elevator-equipment__number">
+              <span class="elevator-symbol" aria-hidden="true">
+                <img src="/elevator.svg" alt="" />
+              </span>
+              ${escapeHtml(`Elevador ${item.number}`)}
+            </strong>
+            <span class="elevator-equipment__location">${escapeHtml(item.location)}</span>
+            <span class="elevator-equipment__state ${stateClass}">
+              <span>${escapeHtml(stateLabel)}</span>
+              <span class="elevator-state-dot ${stateClass}" aria-hidden="true"></span>
+            </span>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+async function loadElevatorOperationality(station) {
+  const target = document.querySelector("#elevatorOperationality");
+  if (!target) return;
+
+  try {
+    if (Date.now() - elevatorStatusFetchedAt >= ELEVATOR_STATUS_CACHE_MS) {
+      elevatorStatusPromise = null;
+    }
+
+    elevatorStatusPromise ||= fetch("/api/elevators").then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) throw data;
+      elevatorStatusFetchedAt = Date.now();
+      return data;
+    }).catch((error) => {
+      elevatorStatusPromise = null;
+      elevatorStatusFetchedAt = 0;
+      throw error;
+    });
+
+    const payload = await elevatorStatusPromise;
+    renderElevatorOperationality(station, elevatorStatusForStation(payload, station));
+  } catch {
+    if (selectedStation?.code !== station.code) return;
+    target.className = "elevator-operationality unavailable";
+    target.innerHTML = `
+      <span class="elevator-state-dot unavailable" aria-hidden="true"></span>
+      <span>${escapeHtml(t("accessibilityLiftUnavailable"))}</span>
+    `;
+  }
+}
+
+function clearSelectedStation() {
+  selectedStation = null;
+  stationSearch.value = "";
+  stationSelect.value = "";
+  results.classList.remove("visible");
+  timesCard.hidden = true;
+  locationCard.hidden = true;
+  accessibilityCard.hidden = true;
+  locationMap.removeAttribute("src");
+  openMapsLink.href = "#";
+  accessibilityContent.innerHTML = "";
+  resetStationDetails();
+  setNotice("");
+  renderFavorites();
+  syncDot.classList.remove("ok", "estimated");
+  resetSelectionText();
+
+  if (refreshTimer) window.clearInterval(refreshTimer);
+  refreshTimer = null;
+  updateDocumentTitle();
+}
+
+function selectStation(code, { updateHistory = true } = {}) {
+  selectedStation = stations.find((station) => station.code === code);
+  if (!selectedStation) return;
+
+  stationSearch.value = selectedStation.name;
+  stationSelect.value = selectedStation.code;
+  renderFavorites();
+  renderNetworkMap();
+  timesCard.hidden = false;
+  updateLocation(selectedStation);
+  updateAccessibility(selectedStation);
+  resetStationDetails();
+  loadStation();
+  updateDocumentTitle();
+  if (updateHistory) pushUrl(pathForRoute({ station: selectedStation }));
+
+  if (refreshTimer) window.clearInterval(refreshTimer);
+  refreshTimer = window.setInterval(loadStation, 20000);
+}
+
+function activateView(viewId, { clearStation = viewId === "homeView", updateHistory = true } = {}) {
+  if (clearStation || viewId !== "homeView") {
+    clearSelectedStation();
+  }
+  if (viewId !== "mapView" || updateHistory) {
+    liveMapState.followedTrainId = "";
+    liveMapState.followedStationCode = "";
+    liveMapState.selectedTrainId = "";
+    liveMapState.followedTrainCentered = false;
+  }
+  if (viewId !== "journeyView" && journeyRefreshTimer) {
+    window.clearInterval(journeyRefreshTimer);
+    journeyRefreshTimer = null;
+  }
+
+  menuItems.forEach((item) => {
+    const isActive = item.dataset.view === viewId;
+    item.classList.toggle("active", isActive);
+    item.toggleAttribute("aria-current", isActive);
+  });
+
+  views.forEach((view) => {
+    view.classList.toggle("active", view.id === viewId);
+  });
+
+  syncLiveMapPolling();
+  updateDocumentTitle();
+  if (updateHistory && activeNetwork) pushUrl(pathForRoute({ viewId }));
+}

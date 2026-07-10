@@ -11,6 +11,6 @@ module.exports = async function handler(req, res) {
 
     sendJson(res, 200, await getWaiting(station.toLowerCase() === "all" ? "all" : station));
   } catch (error) {
-    await handleError(res, error);
+    handleError(res, error);
   }
 };
