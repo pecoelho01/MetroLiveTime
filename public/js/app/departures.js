@@ -357,7 +357,6 @@ function renderTrains(payload) {
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
         <div class="direction-header">
           <strong class="direction-title" aria-label="${group.line} ${t("direction")} ${group.destination}">
-            <span class="selected-line ${lineClass[group.line] || ""}" aria-hidden="true"></span>
             <span>${t("direction")} - ${group.destination}</span>
           </strong>
           <span class="source-badge ${group.source === "estimated" ? "estimated" : "live"}">
