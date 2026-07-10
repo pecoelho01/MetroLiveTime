@@ -9,6 +9,6 @@ module.exports = async function handler(req, res) {
       req.query?.lon,
     ));
   } catch (error) {
-    await handleError(res, error);
+    handleError(res, error);
   }
 };

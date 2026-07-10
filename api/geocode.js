@@ -6,6 +6,6 @@ module.exports = async function handler(req, res) {
     const network = req.query?.network === "porto" ? "porto" : "lisbon";
     sendJson(res, 200, await getGeocode(query, network));
   } catch (error) {
-    await handleError(res, error);
+    handleError(res, error);
   }
 };
