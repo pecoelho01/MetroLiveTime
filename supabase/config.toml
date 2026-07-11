@@ -1,0 +1,4 @@
+project_id = "metro-live-time"
+
+[functions.monitor-interruptions]
+verify_jwt = false

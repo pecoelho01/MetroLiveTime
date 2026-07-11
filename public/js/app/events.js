@@ -197,7 +197,10 @@ window.addEventListener("resize", () => {
 
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 applyRoute();
-window.setInterval(loadLineStatus, 60000);
+window.setInterval(() => {
+  loadLineStatus();
+  if (activeViewId() === "mapView") loadInterruptionSummary({ force: true });
+}, 60000);
 window.setInterval(applyAutomaticTheme, AUTOMATIC_THEME_REFRESH_MS);
 
 if ("serviceWorker" in navigator) {

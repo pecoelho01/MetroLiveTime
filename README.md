@@ -15,6 +15,7 @@ O projeto combina uma interface simples com dados operacionais, pesquisa por est
 - Sugestão da estação mais próxima através da localização do utilizador.
 - Favoritos, modo escuro e instalação como PWA.
 - Informação de localização, acessibilidade e saídas úteis para algumas estações.
+- Histórico global de interrupções, recolhido mesmo sem visitantes no site.
 
 ## Como funciona
 
@@ -105,6 +106,30 @@ Variáveis opcionais:
 HOST=127.0.0.1
 PORT=4173
 ```
+
+Para consultar o histórico global de interrupções:
+
+```bash
+SUPABASE_URL=https://PROJECT_REF.supabase.co
+SUPABASE_SECRET_KEY=chave_secreta_do_servidor
+```
+
+`SUPABASE_SECRET_KEY` é usada apenas pelas funções do backend e nunca deve ser incluída no frontend.
+
+## Histórico global de interrupções
+
+Os ficheiros em `supabase/` criam as tabelas, as funções SQL e a Edge Function que observa o estado das quatro linhas. A função considera interrupção apenas mensagens que indiquem circulação interrompida, suspensa, parada, encerrada ou fora de serviço; condicionamentos e atrasos não contam como interrupções.
+
+Configuração inicial:
+
+```bash
+npx supabase login
+npx supabase link --project-ref yqjizvzqpzkrxvlowpnq
+npx supabase db push
+npx supabase functions deploy monitor-interruptions
+```
+
+O segundo ficheiro de migração cria automaticamente um Cron Job que invoca a Edge Function `monitor-interruptions` a cada minuto (`* * * * *`). A chamada é protegida por um segredo exclusivo guardado nos Secrets e no Vault do Supabase. O histórico começa no momento da primeira execução e não reconstrói eventos anteriores.
 
 ## Deploy na Vercel
 

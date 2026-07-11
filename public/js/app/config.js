@@ -456,8 +456,11 @@ const LIVE_MAP_TILE_ZOOM = 13;
 const LIVE_MAP_MIN_ZOOM = 0.5;
 const LIVE_MAP_MAX_ZOOM = 2.4;
 const LIVE_MAP_ZOOM_STEP = 0.25;
-const INTERRUPTION_HISTORY_KEY = "metro-interruption-history-v1";
-const INTERRUPTION_HISTORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const INTERRUPTION_SUMMARY_CACHE_MS = 60 * 1000;
+let interruptionSummary = null;
+let interruptionSummaryFetchedAt = 0;
+let interruptionSummaryLoading = false;
+let interruptionSummaryError = false;
 const lisbonLineFrequencies = {
   Azul: {
     weekday: [["06:30", "07:00", "7'45''"], ["07:00", "07:30", "6'15''"], ["07:30", "09:30", "5'20''"], ["09:30", "10:00", "5'50''"], ["10:00", "16:30", "7'25''"], ["16:30", "20:45", "5'20''"], ["20:45", "21:15", "7'15''"], ["21:15", "22:30", "8'10''"], ["22:30", "01:05", "9'20''"]],

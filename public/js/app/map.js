@@ -218,6 +218,7 @@ function renderNetworkMap() {
   applyLiveMapZoom();
   renderLiveTrainLayer();
   renderMapDashboard();
+  loadInterruptionSummary();
   syncLiveMapPolling();
 }
 
@@ -629,54 +630,32 @@ function liveMapUpdatedSeconds() {
   return liveMapState.updatedAt ? Math.max(0, Math.floor((Date.now() - liveMapState.updatedAt) / 1000)) : 0;
 }
 
-function readInterruptionHistory() {
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(INTERRUPTION_HISTORY_KEY) || "{}");
-    return {
-      active: parsed && typeof parsed.active === "object" && !Array.isArray(parsed.active) ? parsed.active : {},
-      events: Array.isArray(parsed?.events) ? parsed.events : [],
-    };
-  } catch {
-    return { active: {}, events: [] };
-  }
-}
+async function loadInterruptionSummary({ force = false } = {}) {
+  if (activeNetwork?.id !== "lisbon" || interruptionSummaryLoading) return;
+  if (!force && interruptionSummaryFetchedAt && Date.now() - interruptionSummaryFetchedAt < INTERRUPTION_SUMMARY_CACHE_MS) return;
 
-function writeInterruptionHistory(history) {
-  try {
-    window.localStorage.setItem(INTERRUPTION_HISTORY_KEY, JSON.stringify(history));
-  } catch {
-    // Sem armazenamento local, a dashboard continua funcional com os dados atuais.
-  }
-}
-
-function pruneInterruptionHistory(history, now = Date.now()) {
-  const cutoff = now - INTERRUPTION_HISTORY_MAX_AGE_MS;
-history.events = history.events.filter((event) => Number(event.startedAt) >= cutoff && typeof event.line === "string");
-  return history;
-}
-
-function rememberInterruptionSnapshot(lines, observedAt = Date.now()) {
-  if (activeNetwork?.id !== "lisbon") return;
-  const history = pruneInterruptionHistory(readInterruptionHistory(), observedAt);
-
-  lines.forEach(([line, value]) => {
-    if (isLineInterrupted(value)) {
-      if (!history.active[line]) {
-        history.events.push({ line, startedAt: observedAt });
-      }
-      history.active[line] = observedAt;
-    } else {
-      delete history.active[line];
-    }
-  });
-  writeInterruptionHistory(history);
+  interruptionSummaryLoading = true;
+  interruptionSummaryError = false;
   renderMapDashboard();
-}
 
-function countInterruptionEvents(windowMs) {
-  const now = Date.now();
-  const history = pruneInterruptionHistory(readInterruptionHistory(), now);
-  return history.events.filter((event) => Number(event.startedAt) >= now - windowMs).length;
+  try {
+    const response = await fetch("/api/interruptions");
+    const data = await response.json();
+    if (!response.ok) throw data;
+
+    interruptionSummary = {
+      last24Hours: Number(data.last24Hours),
+      last7Days: Number(data.last7Days),
+      last30Days: Number(data.last30Days),
+      updatedAt: data.updatedAt || null,
+    };
+    interruptionSummaryFetchedAt = Date.now();
+  } catch {
+    interruptionSummaryError = true;
+  } finally {
+    interruptionSummaryLoading = false;
+    renderMapDashboard();
+  }
 }
 
 function dateKey(date) {
@@ -778,9 +757,9 @@ function renderMapDashboard() {
   }
   mapActiveTrains.textContent = liveMapState.loading && !liveMapState.updatedAt ? "--" : String(liveMapActiveTrainCount());
   mapActiveTrainsMeta.textContent = liveMapState.error ? "Tempo real indisponivel" : liveMapState.updatedAt ? t("networkMapUpdated", { seconds: liveMapUpdatedSeconds() }) : "A ligar ao tempo real";
-  mapInterruptions24h.textContent = String(countInterruptionEvents(24 * 60 * 60 * 1000));
-  mapInterruptions7d.textContent = String(countInterruptionEvents(7 * 24 * 60 * 60 * 1000));
-  mapInterruptions30d.textContent = String(countInterruptionEvents(30 * 24 * 60 * 60 * 1000));
+  mapInterruptions24h.textContent = interruptionSummary ? String(interruptionSummary.last24Hours) : "--";
+  mapInterruptions7d.textContent = interruptionSummary ? String(interruptionSummary.last7Days) : "--";
+  mapInterruptions30d.textContent = interruptionSummary ? String(interruptionSummary.last30Days) : "--";
   renderMapFrequencies();
 }
 

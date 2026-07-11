@@ -35,8 +35,6 @@ async function loadLineStatus() {
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
     renderLineStatusCards(lines, lineStatus);
-    rememberInterruptionSnapshot(lines);
-
     if (isLisbonFullServiceOutage(lines)) {
       showFullServiceOutage(lines);
       return;

@@ -11,6 +11,7 @@ const {
   handleError,
   sendJson,
 } = require("./lib/metro-api");
+const { getInterruptionSummary } = require("./lib/interruption-summary");
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
@@ -28,6 +29,11 @@ const mimeTypes = {
 async function handleApi(res, pathname, searchParams) {
   if (pathname === "/api/status") {
     sendJson(res, 200, await getStatus());
+    return;
+  }
+
+  if (pathname === "/api/interruptions") {
+    sendJson(res, 200, await getInterruptionSummary());
     return;
   }
 
