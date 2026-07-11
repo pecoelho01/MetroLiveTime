@@ -105,31 +105,35 @@ function lineFromDestination(value, station, apiLine) {
 
 function expandTrainItem(item, station = selectedStation) {
   const rawDestinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
-  const destinationCode = resolveDestinationCode(rawDestinationCode);
-  const destination = destinationLabel(rawDestinationCode);
   const apiLine = getField(item, ["linha", "line"]);
   const line = lineFromDestination(rawDestinationCode, station, apiLine);
   const apiPredictions = [
-    ["tempoChegada1", getField(item, ["tempochegada1"]), getField(item, ["comboio", "train", "vehicle", "vehicleid"])],
-    ["tempoChegada2", getField(item, ["tempochegada2"]), getField(item, ["comboio2", "train2", "vehicle2", "vehicleid2"])],
-    ["tempoChegada3", getField(item, ["tempochegada3"]), getField(item, ["comboio3", "train3", "vehicle3", "vehicleid3"])],
+    ["tempoChegada1", getField(item, ["tempochegada1"]), getField(item, ["comboio", "train", "vehicle", "vehicleid"]), getField(item, ["destino1", "destination1"])],
+    ["tempoChegada2", getField(item, ["tempochegada2"]), getField(item, ["comboio2", "train2", "vehicle2", "vehicleid2"]), getField(item, ["destino2", "destination2"])],
+    ["tempoChegada3", getField(item, ["tempochegada3"]), getField(item, ["comboio3", "train3", "vehicle3", "vehicleid3"]), getField(item, ["destino3", "destination3"])],
   ].filter(([, value]) => value != null);
 
   if (apiPredictions.length) {
     return apiPredictions
-      .map(([key, value, vehicleId]) => ({
-        destination: String(destination),
-        destinationCode: String(destinationCode),
-        line: String(line),
-        vehicleId: vehicleId == null ? "" : String(vehicleId),
-        seconds: parseArrivalSeconds(value),
-        minutes: null,
-        time: formatApiTimestamp(getField(item, ["hora"])),
-        source: "live",
-        raw: { ...item, predictionKey: key },
-      }))
+      .map(([key, value, vehicleId, resolvedDestination]) => {
+        const predictionDestination = resolvedDestination || rawDestinationCode;
+        return {
+          destination: String(destinationLabel(predictionDestination)),
+          destinationCode: String(resolveDestinationCode(predictionDestination)),
+          line: String(line),
+          vehicleId: vehicleId == null ? "" : String(vehicleId),
+          seconds: parseArrivalSeconds(value),
+          minutes: null,
+          time: formatApiTimestamp(getField(item, ["hora"])),
+          source: "live",
+          raw: { ...item, predictionKey: key },
+        };
+      })
       .filter((train) => train.seconds != null);
   }
+
+  const destinationCode = resolveDestinationCode(rawDestinationCode);
+  const destination = destinationLabel(rawDestinationCode);
 
   const entries = Object.entries(item || {});
   const predictionEntries = entries.filter(([key]) => /tempo|hora|previs|arrival|minuto/i.test(normalizeText(key)));

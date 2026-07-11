@@ -1,4 +1,4 @@
-const { getWaiting, handleError, sendJson } = require("../../lib/metro-api");
+const { getResolvedWaiting, handleError, sendJson } = require("../../lib/metro-api");
 
 module.exports = async function handler(req, res) {
   try {
@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    sendJson(res, 200, await getWaiting(station.toLowerCase() === "all" ? "all" : station));
+    sendJson(res, 200, await getResolvedWaiting(station));
   } catch (error) {
     handleError(res, error);
   }

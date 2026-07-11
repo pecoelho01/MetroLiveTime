@@ -5,9 +5,9 @@ const {
   getElevatorStatus,
   getExitAddress,
   getGeocode,
+  getResolvedWaiting,
   getStatus,
   getStationExits,
-  getWaiting,
   handleError,
   sendJson,
 } = require("./lib/metro-api");
@@ -37,7 +37,7 @@ async function handleApi(res, pathname, searchParams) {
   }
 
   if (pathname === "/api/waiting/all") {
-    sendJson(res, 200, await getWaiting("all"));
+    sendJson(res, 200, await getResolvedWaiting("ALL"));
     return;
   }
 
@@ -69,7 +69,7 @@ async function handleApi(res, pathname, searchParams) {
 
   const stationMatch = pathname.match(/^\/api\/waiting\/([A-Z]{2})$/);
   if (stationMatch) {
-    sendJson(res, 200, await getWaiting(stationMatch[1]));
+    sendJson(res, 200, await getResolvedWaiting(stationMatch[1]));
     return;
   }
 

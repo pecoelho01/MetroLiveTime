@@ -3,6 +3,7 @@ const test = require("node:test");
 const { getExitAddress, getGeocode, getStationExits } = require("../lib/location");
 const { getWaiting, parseElevatorStatus } = require("../lib/metro-lisboa");
 const { decodeHtml } = require("../lib/text");
+const { resolveWaitingDestinations, waitingPayloadForStation } = require("../lib/waiting-resolver");
 
 test("limpa texto HTML devolvido pelas fontes externas", () => {
   assert.equal(decodeHtml("  Elevador&nbsp;<strong>Operacional</strong>  "), "Elevador Operacional");
@@ -47,6 +48,56 @@ test("explica quando faltam credenciais para tempos reais", async () => {
     restoreEnvironmentVariable("METRO_CONSUMER_SECRET", previousSecret);
   }
 });
+
+test("corrige Campo Grande quando o comboio continua para Odivelas", () => {
+  const payload = waitingFixture({ includeDownstreamEvidence: true });
+  const result = resolveWaitingDestinations(payload);
+  const campoPequeno = result.resposta.find((record) => record.stop_id === "CP");
+
+  assert.equal(campoPequeno.destino, "45");
+  assert.equal(campoPequeno.destino1, "43");
+  assert.equal(campoPequeno.origemDestino1, "inferido");
+  assert.equal(waitingPayloadForStation(result, "cp").resposta.length, 1);
+});
+
+test("mantém Campo Grande sem previsões depois do terminal", () => {
+  const payload = waitingFixture({ includeDownstreamEvidence: false });
+  const result = resolveWaitingDestinations(payload);
+  const campoPequeno = result.resposta.find((record) => record.stop_id === "CP");
+
+  assert.equal(campoPequeno.destino, "45");
+  assert.equal(campoPequeno.destino1, undefined);
+});
+
+function waitingFixture({ includeDownstreamEvidence }) {
+  const records = [{
+    stop_id: "CP",
+    hora: "20260711190000",
+    comboio: "2B",
+    tempoChegada1: 300,
+    destino: "45",
+  }];
+
+  if (includeDownstreamEvidence) {
+    records.push({
+      stop_id: "RA",
+      hora: "20260711190002",
+      comboio: "2B",
+      tempoChegada1: 0,
+      destino: "43",
+    });
+  } else {
+    records.push({
+      stop_id: "RA",
+      hora: "20260711190002",
+      comboio: "2B",
+      tempoChegada1: 1800,
+      destino: "43",
+    });
+  }
+
+  return { resposta: records, codigo: "200" };
+}
 
 function restoreEnvironmentVariable(name, value) {
   if (value === undefined) delete process.env[name];

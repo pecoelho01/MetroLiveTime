@@ -195,27 +195,31 @@ function lineFromDestination(value, apiLine) {
 
 function expandTrainItem(item) {
   const rawDestinationCode = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
-  const destinationCode = resolveDestinationCode(rawDestinationCode);
-  const destination = destinationLabel(rawDestinationCode);
   const line = lineFromDestination(rawDestinationCode, getField(item, ["linha", "line"]));
   const apiPredictions = [
-    getField(item, ["tempochegada1"]),
-    getField(item, ["tempochegada2"]),
-    getField(item, ["tempochegada3"]),
-  ].filter((value) => value != null);
+    [getField(item, ["tempochegada1"]), getField(item, ["destino1", "destination1"])],
+    [getField(item, ["tempochegada2"]), getField(item, ["destino2", "destination2"])],
+    [getField(item, ["tempochegada3"]), getField(item, ["destino3", "destination3"])],
+  ].filter(([value]) => value != null);
 
   if (apiPredictions.length) {
     return apiPredictions
-      .map((value) => ({
-        destination: String(destination),
-        destinationCode: String(destinationCode),
-        line: String(line),
-        seconds: parseArrivalSeconds(value),
-        time: formatApiTimestamp(getField(item, ["hora"])),
-        source: "live",
-      }))
+      .map(([value, resolvedDestination]) => {
+        const predictionDestination = resolvedDestination || rawDestinationCode;
+        return {
+          destination: String(destinationLabel(predictionDestination)),
+          destinationCode: String(resolveDestinationCode(predictionDestination)),
+          line: String(line),
+          seconds: parseArrivalSeconds(value),
+          time: formatApiTimestamp(getField(item, ["hora"])),
+          source: "live",
+        };
+      })
       .filter((train) => train.seconds != null);
   }
+
+  const destinationCode = resolveDestinationCode(rawDestinationCode);
+  const destination = destinationLabel(rawDestinationCode);
 
   const waitValue = getField(item, ["tempoespera", "tempo", "minutos", "minutes", "temporestante"]);
   const timeValue = getField(item, ["hora", "horachegada", "previsao", "previsto", "arrival"]);
