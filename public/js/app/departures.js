@@ -269,6 +269,10 @@ function destinationListLabel(group) {
   return destinations.join(" / ") || t("destination");
 }
 
+function hasMixedTrainDestinations(trains) {
+  return new Set(trains.map((train) => normalizeText(train.destination)).filter(Boolean)).size > 1;
+}
+
 function estimatedTrainsForMissingGroups(groups) {
   if (!selectedStation) return [];
 
@@ -357,7 +361,10 @@ function renderTrains(payload) {
   trains.className = "trains";
   const labels = [t("next"), t("following"), t("third")];
   trains.innerHTML = groups
-    .map((group) => `
+    .map((group) => {
+      const showDestinationPerTrain = hasMixedTrainDestinations(group.trains);
+
+      return `
       <article class="direction ${group.source === "estimated" ? "estimated" : "live"} line-${lineClass[group.line] || "default"}">
         <div class="direction-header">
           <strong class="direction-title" aria-label="${group.line} ${t("direction")} ${group.destination}">
@@ -370,11 +377,13 @@ function renderTrains(payload) {
         ${group.trains
           .map((train, index) => {
             const followId = train.source === "live" ? liveMapTrainIdForPrediction(train) : "";
+            const trainLabel = labels[index] || t("prediction", { number: index + 1 });
+            const destinationSuffix = showDestinationPerTrain ? ` - ${train.destination}` : "";
 
             return `
               <div class="train-row">
                 <div>
-                  <strong>${labels[index] || t("prediction", { number: index + 1 })} - ${train.destination}</strong>
+                  <strong>${trainLabel}${destinationSuffix}</strong>
                   ${train.source === "estimated" ? `<div class="train-meta">${t("estimatedBySchedule")}</div>` : ""}
                 </div>
                 <div class="train-actions">
@@ -394,7 +403,8 @@ function renderTrains(payload) {
           })
           .join("")}
       </article>
-    `)
+    `;
+    })
     .join("");
 
   if (hasLive && hasEstimated) {
