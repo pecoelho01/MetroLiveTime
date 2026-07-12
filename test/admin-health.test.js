@@ -53,11 +53,13 @@ test("resume as previsões recebidas individualmente por linha", () => {
 
 test("assinala uma linha sem tempos como indisponível", () => {
   const result = summarizeWaitingLines([
-    { linha: "Azul", tempoChegada1: 60 },
+    { linha: "Azul", tempoChegada1: "--", tempoChegada2: "--", tempoChegada3: "--" },
     { linha: "Amarela", tempoChegada1: 60 },
     { linha: "Verde", tempoChegada1: 60 },
   ]);
 
+  assert.equal(result.find((line) => line.name === "Azul").status, "unavailable");
+  assert.equal(result.find((line) => line.name === "Azul").predictions, 0);
   assert.equal(result.find((line) => line.name === "Vermelha").status, "unavailable");
   assert.equal(result.find((line) => line.name === "Vermelha").predictions, 0);
 });
