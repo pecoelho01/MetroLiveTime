@@ -1,0 +1,36 @@
+// Configuração funcional das redes de Lisboa e do Porto.
+
+const networkConfigs = {
+  lisbon: {
+    id: "lisbon",
+    label: "Metro de Lisboa",
+    sunlightCoordinates: [38.7223, -9.1393],
+    stationLabel: "Estação",
+    mapPrefix: "Metro",
+    dataMode: "live",
+    stations: lisbonStations,
+    lineClass: lisbonLineClass,
+    coordinates: lisbonStationCoordinates,
+    lineRoutes: lisbonLineRoutes,
+    lineTerminals: lisbonLineTerminals,
+    lineHeadwayMinutes: lisbonLineHeadwayMinutes,
+    statusLines: ["Azul", "Amarela", "Verde", "Vermelha"],
+    waitingPath: (code) => `/api/waiting/${code}`,
+  },
+  porto: {
+    id: "porto",
+    label: "Metro do Porto",
+    sunlightCoordinates: [41.1579, -8.6291],
+    stationLabel: "Estação",
+    mapPrefix: "Metro do Porto",
+    dataMode: "estimated",
+    stations: window.PORTO_METRO_DATA?.stations || [],
+    lineClass: window.PORTO_METRO_DATA?.lineClass || {},
+    coordinates: window.PORTO_METRO_DATA?.coordinates || {},
+    lineRoutes: window.PORTO_METRO_DATA?.lineRoutes || {},
+    lineTerminals: window.PORTO_METRO_DATA?.lineTerminals || {},
+    lineHeadwayMinutes: window.PORTO_METRO_DATA?.lineHeadwayMinutes || {},
+    statusLines: ["A", "B", "Bx", "C", "D", "E", "F"],
+    waitingPath: null,
+  },
+};

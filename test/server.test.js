@@ -18,7 +18,7 @@ after(async () => {
   });
 });
 
-test("serve a aplicação e as rotas da SPA", async () => {
+test("serve a escolha de rede e as rotas da aplicação", async () => {
   const home = await fetch(`${baseUrl}/`);
   const stationRoute = await fetch(`${baseUrl}/lisboa/estacoes/alameda`);
 
@@ -27,6 +27,38 @@ test("serve a aplicação e as rotas da SPA", async () => {
   assert.match(await home.text(), /MetroLiveTime/);
   assert.equal(stationRoute.status, 200);
   assert.match(await stationRoute.text(), /id="appShell"/);
+});
+
+test("serve um documento HTML próprio para cada separador", async () => {
+  const pages = [
+    ["/lisboa", 'data-page="homeView"'],
+    ["/lisboa/viagem", 'data-page="journeyView"'],
+    ["/porto/linhas", 'data-page="linesView"'],
+    ["/lisboa/mapa", 'data-page="mapView"'],
+    ["/porto/sobre", 'data-page="aboutView"'],
+  ];
+
+  for (const [path, marker] of pages) {
+    const response = await fetch(`${baseUrl}${path}`);
+    const html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /^text\/html/);
+    assert.ok(html.includes(marker), `${path} deve carregar ${marker}`);
+  }
+});
+
+test("carrega apenas as funcionalidades necessárias em cada página", async () => {
+  const aboutHtml = await (await fetch(`${baseUrl}/porto/sobre`)).text();
+  const journeyHtml = await (await fetch(`${baseUrl}/lisboa/viagem`)).text();
+  const mapHtml = await (await fetch(`${baseUrl}/lisboa/mapa`)).text();
+
+  assert.match(aboutHtml, /\/js\/features\/status\.js/);
+  assert.doesNotMatch(aboutHtml, /\/js\/features\/(departures|journey|map)\.js/);
+  assert.match(journeyHtml, /\/js\/features\/journey\.js/);
+  assert.doesNotMatch(journeyHtml, /\/js\/features\/map\.js/);
+  assert.match(mapHtml, /\/js\/features\/map\.js/);
+  assert.doesNotMatch(mapHtml, /\/js\/features\/journey\.js/);
 });
 
 test("não devolve HTML quando falta um asset", async () => {

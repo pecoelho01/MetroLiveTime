@@ -4,10 +4,11 @@
   "private": true,
   "description": "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "check": "node scripts/check.js",
-    "test": "node --test"
+    "build": "node scripts/build.js",
+    "start": "npm run build && node server.js",
+    "dev": "npm run build && node server.js",
+    "check": "npm run build && node scripts/check.js",
+    "test": "npm run build && node --test"
   },
   "engines": {
     "node": ">=18"

@@ -1,0 +1,43 @@
+<!-- page-title: Viagem | MetroLiveTime -->
+<!-- include: partials/head.html -->
+  <body data-page="journeyView">
+    <main id="appShell" class="shell">
+<!-- include: partials/navigation.html -->
+      <section id="journeyView" class="view active">
+        <section class="results visible journey-panel">
+          <div class="section-heading"><p class="eyebrow">Planeador de viagem</p><h2>Pesquisa a tua viagem</h2></div>
+          <form id="journeyForm" class="journey-form">
+            <div class="journey-fields">
+              <label class="journey-field">
+                <span>Estação de início</span>
+                <input id="journeyOrigin" list="journeyStationOptions" type="search" autocomplete="off" required placeholder="Estação de partida" />
+              </label>
+              <label class="journey-field">
+                <span>Para onde vais?</span>
+                <div class="journey-destination-search">
+                  <input id="journeyDestination" type="search" autocomplete="off" required placeholder="Local, morada ou ponto de interesse" role="combobox" aria-autocomplete="list" aria-controls="journeyDestinationOptions" aria-expanded="false" />
+                  <div id="journeyDestinationOptions" class="journey-destination-options" role="listbox" hidden></div>
+                </div>
+              </label>
+            </div>
+            <datalist id="journeyStationOptions"></datalist>
+            <button class="journey-submit" type="submit">Pesquisar viagem</button>
+          </form>
+          <p id="journeyLocationLimit" class="journey-location-limit">O planeador pesquisa apenas destinos na Área Metropolitana de Lisboa.</p>
+          <p class="journey-attribution">
+            <span>Pesquisa de locais por</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>
+            · <span>Saídas por</span> <a href="https://perturbacoes.pt/" target="_blank" rel="noreferrer">Perturbações.pt</a>
+          </p>
+          <div id="journeyError" class="journey-error" role="alert" hidden></div>
+        </section>
+        <section id="journeyResults" class="results visible journey-results" hidden>
+          <div id="journeySummary" class="journey-summary"></div>
+          <div id="journeyTimeline" class="journey-timeline"></div>
+          <div id="journeyAccess" class="journey-access"></div>
+        </section>
+      </section>
+    </main>
+<!-- include: partials/service-alert.html -->
+<!-- include: partials/scripts.html -->
+  </body>
+</html>

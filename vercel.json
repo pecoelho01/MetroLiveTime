@@ -1,8 +1,18 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
   "rewrites": [
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/lisboa", "destination": "/pages/home.html" },
+    { "source": "/porto", "destination": "/pages/home.html" },
+    { "source": "/lisboa/estacoes/:slug", "destination": "/pages/home.html" },
+    { "source": "/porto/estacoes/:slug", "destination": "/pages/home.html" },
+    { "source": "/lisboa/viagem", "destination": "/pages/journey.html" },
+    { "source": "/porto/viagem", "destination": "/pages/journey.html" },
+    { "source": "/lisboa/linhas", "destination": "/pages/lines.html" },
+    { "source": "/porto/linhas", "destination": "/pages/lines.html" },
+    { "source": "/lisboa/mapa", "destination": "/pages/map.html" },
+    { "source": "/porto/mapa", "destination": "/pages/map.html" },
+    { "source": "/lisboa/sobre", "destination": "/pages/about.html" },
+    { "source": "/porto/sobre", "destination": "/pages/about.html" }
   ]
 }

@@ -1,0 +1,133 @@
+/* Ajustes responsivos comuns e específicos das funcionalidades. */
+
+@media (max-width: 760px) {
+  .network-options {
+    grid-template-columns: 1fr;
+  }
+
+  .shell {
+    padding: 10px;
+  }
+
+  .shell.outage-mode {
+    padding-top: 10px;
+  }
+
+  .picker,
+  .results {
+    padding: 18px;
+  }
+
+  .topbar,
+  .selected {
+    display: grid;
+  }
+
+  .refresh {
+    justify-self: start;
+  }
+
+  .top-actions {
+    align-items: start;
+    grid-template-columns: repeat(3, max-content);
+    justify-items: start;
+  }
+
+  .line-status {
+    grid-template-columns: 1fr;
+  }
+
+  .outage-panel {
+    padding: 18px;
+  }
+
+}
+
+@media (max-width: 520px) {
+  .main-menu {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .train-row {
+    align-items: start;
+    grid-template-columns: 1fr;
+  }
+
+  .train-actions {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    justify-items: stretch;
+    width: 100%;
+  }
+
+  .menu-item {
+    font-size: 10px;
+    min-height: 38px;
+  }
+
+  .network-map__svg {
+    min-width: 980px;
+  }
+
+  .network-map {
+    min-height: 480px;
+  }
+
+  .network-map__scroller {
+    height: 62vh;
+  }
+
+  .network-map__status {
+    left: 12px;
+    right: 58px;
+    top: 12px;
+  }
+
+  .network-map__filters {
+    left: 12px;
+    max-width: calc(100% - 58px);
+    top: 54px;
+  }
+
+  .network-map__filters button {
+    font-size: 9px;
+    min-height: 28px;
+    padding: 0 8px;
+  }
+
+  .network-map__zoom {
+    right: 12px;
+    top: 12px;
+  }
+
+  .network-map__zoom button {
+    height: 34px;
+    width: 34px;
+  }
+
+  .live-train-details {
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+    right: 12px;
+  }
+
+  .journey-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .journey-summary {
+    align-items: start;
+    display: grid;
+  }
+
+  .journey-summary__meta {
+    text-align: left;
+  }
+
+  .journey-access__grid {
+    grid-template-columns: 1fr;
+  }
+
+}

@@ -19,9 +19,12 @@ O projeto combina uma interface simples com dados operacionais, pesquisa por est
 
 ## Como funciona
 
-O frontend está em `public/` e é servido por um pequeno servidor Node.js definido em `server.js`.
-O código da aplicação está separado por domínio em `public/js/app/`: configuração, núcleo, mapa,
-planeador de viagens, partidas, estado da rede e eventos da interface.
+O frontend editável está em `src/`. Cada separador tem um documento próprio em `src/pages/`,
+enquanto o cabeçalho, a navegação, os alertas e a lista de scripts vivem em `src/partials/`.
+
+`npm run build` junta os partials, escolhe os JavaScript e CSS necessários para cada página,
+calcula automaticamente uma versão de cache e gera o resultado final em `public/`. Por isso,
+os ficheiros em `public/` não devem ser editados diretamente.
 
 As chamadas às APIs externas passam pelo backend local ou pelas serverless functions em `api/`. Isto evita expor credenciais no browser e centraliza a integração com serviços externos.
 
@@ -65,6 +68,12 @@ Também podes usar:
 npm run dev
 ```
 
+Para gerar apenas o frontend:
+
+```bash
+npm run build
+```
+
 ## Verificação do código
 
 O projeto usa apenas as ferramentas incluídas no Node.js:
@@ -75,7 +84,7 @@ npm test
 ```
 
 `check` valida a sintaxe de todos os ficheiros JavaScript. Os testes cobrem o servidor local,
-as rotas da SPA, respostas de erro, validação das integrações e interpretação do estado dos elevadores.
+o encaminhamento para cada página, respostas de erro, validação das integrações e interpretação do estado dos elevadores.
 
 ## Variáveis de ambiente
 
@@ -135,7 +144,7 @@ O segundo ficheiro de migração cria automaticamente um Cron Job que invoca a E
 
 O projeto está preparado para deploy na Vercel:
 
-- o frontend está em `public/`;
+- o frontend é gerado de `src/` para `public/` durante o build;
 - as rotas `/api/...` existem como serverless functions em `api/`;
 - as credenciais são configuradas como environment variables;
 - `vercel.json` define a configuração necessária para publicar a aplicação.
@@ -157,24 +166,34 @@ Depois faz o deploy normalmente através do GitHub ou da Vercel CLI.
 ├── lib/
 │   ├── http-client.js           # Pedidos HTTP às fontes externas
 │   ├── http-response.js         # Respostas JSON e erros da API
+│   ├── interruption-summary.js  # Resumo global de interrupções
 │   ├── location.js              # Geocodificação, moradas e saídas
 │   ├── metro-lisboa.js          # Tempos, estado e elevadores de Lisboa
 │   ├── metro-api.js             # Ponto de entrada das integrações
-│   └── text.js                  # Normalização de texto externo
-├── public/
-│   ├── js/app/
-│   │   ├── config.js            # Dados, configuração e estado partilhado
-│   │   ├── core.js              # Navegação, tema e estações
-│   │   ├── map.js               # Mapa da rede em tempo real
-│   │   ├── journey.js           # Planeador de viagens
-│   │   ├── departures.js        # Partidas reais e estimadas
-│   │   ├── status.js            # Estado da rede e acessibilidade
-│   │   └── events.js            # Eventos e arranque da interface
+│   ├── text.js                  # Normalização de texto externo
+│   └── waiting-resolver.js      # Normalização das previsões por estação
+├── src/                          # Fonte editável do frontend
+│   ├── pages/                    # Um HTML por separador
+│   ├── partials/                 # Cabeçalho, navegação, alerta e scripts
+│   ├── js/
+│   │   ├── core/                # DOM, estado, redes, tema e router
+│   │   ├── data/                # Lisboa, planeador e textos
+│   │   ├── features/            # Partidas, mapa, viagem e estado
+│   │   └── pages/               # Arranque e eventos das páginas
 │   ├── css/
-│   │   ├── base.css             # Estrutura e componentes da interface
-│   │   └── refinements.css      # Tema visual e ajustes responsivos atuais
-│   └── ...                      # HTML, PWA, dados do Porto e assets
-├── scripts/check.js             # Verificação de sintaxe
+│   │   ├── foundation.css       # Tema e fundações globais
+│   │   ├── components.css       # Componentes partilhados
+│   │   ├── journey.css          # Planeador de viagens
+│   │   ├── map.css              # Mapa e dashboard
+│   │   ├── content.css          # Sobre e alertas
+│   │   ├── responsive.css       # Adaptação responsiva
+│   │   └── refinements.css      # Refinamentos visuais atuais
+│   ├── assets/                   # SVGs
+│   └── static/                   # PWA, sitemap e dados do Porto
+├── public/                       # Resultado gerado; não editar
+├── scripts/
+│   ├── build.js                 # Gera public/ e versões de cache
+│   └── check.js                 # Verificação de sintaxe e HTML
 ├── test/                        # Testes automáticos
 ├── server.js                    # Servidor local e fábrica para testes
 ├── package.json                 # Scripts e metadados do projeto

@@ -83,7 +83,12 @@ async function handleApi(res, pathname, searchParams) {
 }
 
 async function serveStatic(res, pathname, publicDir = PUBLIC_DIR) {
-  const requestedPath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+  const rawPath = pathname.replace(/^\/+/, "");
+  const requestedPath = pathname === "/"
+    ? "index.html"
+    : extname(rawPath)
+      ? rawPath
+      : pageFileForRoute(pathname);
   const filePath = resolve(publicDir, requestedPath);
 
   if (filePath !== publicDir && !filePath.startsWith(`${publicDir}${sep}`)) {
@@ -109,6 +114,23 @@ async function serveStatic(res, pathname, publicDir = PUBLIC_DIR) {
     res.writeHead(200, { "content-type": mimeTypes[".html"] });
     res.end(body);
   }
+}
+
+function pageFileForRoute(pathname) {
+  const [, network, section] = pathname.split("/");
+  if (!["lisboa", "porto"].includes(network)) return "index.html";
+  if (!section || section === "estacoes" || section === "stations") return "pages/home.html";
+
+  return {
+    viagem: "pages/journey.html",
+    journey: "pages/journey.html",
+    linhas: "pages/lines.html",
+    lines: "pages/lines.html",
+    mapa: "pages/map.html",
+    map: "pages/map.html",
+    sobre: "pages/about.html",
+    about: "pages/about.html",
+  }[section] || "pages/home.html";
 }
 
 function createServer({ publicDir = PUBLIC_DIR } = {}) {
@@ -140,5 +162,6 @@ if (require.main === module) startServer();
 
 module.exports = {
   createServer,
+  pageFileForRoute,
   startServer,
 };

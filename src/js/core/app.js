@@ -12,6 +12,23 @@ function normalizeText(value) {
     .toLowerCase();
 }
 
+function activeViewId() {
+  return document.querySelector(".view.active")?.id || currentPageId;
+}
+
+function mapQuery(station) {
+  return `${activeNetwork.mapPrefix} ${station.name}`;
+}
+
+function findStation(value) {
+  const query = normalizeText(value.trim());
+  if (!query) return null;
+
+  return stations.find((station) => {
+    return normalizeText(station.name) === query || normalizeText(station.code) === query;
+  }) || stations.find((station) => normalizeText(`${station.name} ${station.code}`).includes(query));
+}
+
 function stationMatchKey(value) {
   return normalizeText(value).replace(/[^a-z0-9]/g, "");
 }
@@ -111,7 +128,7 @@ function pushUrl(path) {
 
 function updateDocumentTitle() {
   const networkLabel = activeNetwork?.label || "MetroLiveTime";
-  const activeViewId = document.querySelector(".view.active")?.id || "homeView";
+  const activePage = document.querySelector(".view.active")?.id || currentPageId;
 
   if (selectedStation) {
     document.title = `${selectedStation.name} - ${networkLabel} | MetroLiveTime`;
@@ -126,7 +143,7 @@ function updateDocumentTitle() {
     aboutView: t("aboutMenu"),
     outageView: t("serviceAlertEyebrow"),
   };
-  document.title = activeNetwork ? `${labels[activeViewId] || "MetroLiveTime"} - ${networkLabel}` : "MetroLiveTime";
+  document.title = activeNetwork ? `${labels[activePage] || "MetroLiveTime"} - ${networkLabel}` : "MetroLiveTime";
 }
 
 function updateMenuLinks() {
@@ -154,6 +171,7 @@ function updateNetworkSpecificCopy() {
 }
 
 function resetSelectionText() {
+  if (!selectedLine || !selectedName || !trains || !lastUpdated) return;
   selectedLine.textContent = "";
   selectedLine.setAttribute("aria-label", t("chooseStation"));
   selectedName.textContent = t("realtimeTitle");
@@ -191,12 +209,12 @@ function applyNetworkConfig(networkId) {
   lineTerminals = config.lineTerminals;
   lineHeadwayMinutes = config.lineHeadwayMinutes;
   stationNamesByCode = Object.fromEntries(stations.map((station) => [station.code, station.name]));
-  favoriteStations = loadFavoriteStations();
+  favoriteStations = favoritesCard ? loadFavoriteStations() : [];
   selectedStation = null;
   currentJourney = null;
   serviceAlertShown = false;
-  serviceAlert.hidden = true;
-  appShell.classList.remove("outage-mode");
+  if (serviceAlert) serviceAlert.hidden = true;
+  appShell?.classList.remove("outage-mode");
   applyAutomaticTheme();
   updateMenuLinks();
 
@@ -204,58 +222,45 @@ function applyNetworkConfig(networkId) {
   refreshTimer = null;
   if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
   journeyRefreshTimer = null;
-  stopLiveMapPolling({ clearState: true });
+  if (typeof stopLiveMapPolling === "function") stopLiveMapPolling({ clearState: true });
 
-  networkEyebrow.textContent = config.label;
+  if (networkEyebrow) networkEyebrow.textContent = config.label;
   updateNetworkSpecificCopy();
-  selectedLine.textContent = "";
-  selectedLine.setAttribute("aria-label", t("chooseStation"));
-  selectedName.textContent = t("realtimeTitle");
-  stationSearch.value = "";
-  stationSearch.placeholder = t("stationPlaceholder");
-  stationSelect.value = "";
-  journeyOrigin.value = "";
-  journeyDestination.value = "";
-  cancelJourneyDestinationSuggestions();
-  journeyDestinationSelection = null;
-  journeyError.hidden = true;
-  journeyResults.hidden = true;
-  locationCard.hidden = true;
-  timesCard.hidden = true;
-  accessibilityCard.hidden = true;
-  results.classList.remove("visible");
-  trains.className = "trains empty";
-  trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
-  setNotice("");
-  syncDot.classList.remove("ok", "estimated");
-  lastUpdated.textContent = t("chooseStation");
-  renderStationOptions();
-  renderJourneyStationOptions();
-  renderFavorites();
-  renderNetworkMap();
+
+  if (stationSearch) {
+    stationSearch.value = "";
+    stationSearch.placeholder = t("stationPlaceholder");
+    stationSelect.value = "";
+    locationCard.hidden = true;
+    timesCard.hidden = true;
+    accessibilityCard.hidden = true;
+    results.classList.remove("visible");
+    trains.className = "trains empty";
+    trains.innerHTML = `<p>${t("emptySelectStation")}</p>`;
+    setNotice("");
+    syncDot.classList.remove("ok", "estimated");
+    resetSelectionText();
+    renderStationOptions();
+    renderFavorites();
+  }
+
+  if (journeyOrigin) {
+    journeyOrigin.value = "";
+    journeyDestination.value = "";
+    cancelJourneyDestinationSuggestions();
+    journeyDestinationSelection = null;
+    journeyError.hidden = true;
+    journeyResults.hidden = true;
+    renderJourneyStationOptions();
+  }
+
+  if (networkMap && typeof renderNetworkMap === "function") renderNetworkMap();
   updateDocumentTitle();
-  return loadLineStatus();
+  return typeof loadLineStatus === "function" ? loadLineStatus() : Promise.resolve();
 }
 
-async function selectNetwork(networkId, { updateHistory = true } = {}) {
-  const lineStatusLoad = applyNetworkConfig(networkId);
-
-  networkChoice.hidden = true;
-  appShell.hidden = false;
-
-  activateView("homeView", { clearStation: true, updateHistory: false });
-  if (updateHistory) pushUrl(pathForRoute({ networkId, viewId: "homeView" }));
-
-  await lineStatusLoad;
-}
-
-function showNetworkChoice({ updateHistory = true } = {}) {
-  clearFullServiceOutage();
-  appShell.hidden = true;
-  networkChoice.hidden = false;
-  selectedStation = null;
-  updateDocumentTitle();
-  if (updateHistory) pushUrl("/");
+function showNetworkChoice() {
+  window.location.assign("/");
 }
 
 async function applyRoute(route = parseRoute()) {
@@ -263,18 +268,14 @@ async function applyRoute(route = parseRoute()) {
 
   try {
     if (route.type === "choice") {
-      showNetworkChoice({ updateHistory: false });
-      if (window.location.pathname !== "/") replaceUrl("/");
+      window.location.replace("/");
       return;
     }
 
     const lineStatusLoad = applyNetworkConfig(route.networkId);
     await lineStatusLoad;
 
-    networkChoice.hidden = true;
-    appShell.hidden = false;
-
-    if (appShell.classList.contains("outage-mode")) return;
+    if (appShell?.classList.contains("outage-mode")) return;
 
     if (route.type === "station") {
       if (!route.station) {
@@ -314,6 +315,7 @@ function saveFavoriteStations() {
 }
 
 function renderFavorites() {
+  if (!favoritesCard || !favoriteToggle || !favoritesList) return;
   favoritesCard.hidden = !selectedStation && favoriteStations.length === 0;
 
   const selectedIsFavorite = Boolean(selectedStation && favoriteStations.includes(selectedStation.code));
@@ -487,6 +489,7 @@ function formatDistance(meters) {
 }
 
 function setNearestButtonState(label, disabled = false) {
+  if (!nearestButton) return;
   nearestButton.textContent = label;
   nearestButton.disabled = disabled;
 }
@@ -547,6 +550,7 @@ function useNearestStation() {
 }
 
 function renderStationOptions() {
+  if (!stationOptions || !stationSelect) return;
   stationOptions.innerHTML = stations
     .map((station) => `<option value="${station.name}"></option>`)
     .join("");

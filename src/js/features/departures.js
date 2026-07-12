@@ -250,15 +250,7 @@ function liveMapTrainIdForPrediction(train, station = selectedStation) {
 
 function followTrain(trainId, stationCode = selectedStation?.code || "") {
   if (!trainId || activeNetwork?.id !== "lisbon") return;
-
-  liveMapState.followedTrainId = trainId;
-  liveMapState.followedStationCode = stationCode;
-  liveMapState.selectedTrainId = trainId;
-  liveMapState.followedTrainCentered = false;
-  activateView("mapView", { clearStation: true, updateHistory: false });
-  pushUrl(mapPathForTrain(trainId, activeNetwork.id, stationCode));
-  renderLiveTrainLayer();
-  syncLiveMapPolling();
+  window.location.assign(mapPathForTrain(trainId, activeNetwork.id, stationCode));
 }
 
 function destinationListLabel(group) {

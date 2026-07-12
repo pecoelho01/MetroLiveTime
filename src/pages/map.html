@@ -1,0 +1,41 @@
+<!-- page-title: Mapa | MetroLiveTime -->
+<!-- include: partials/head.html -->
+  <body data-page="mapView">
+    <main id="appShell" class="shell">
+<!-- include: partials/navigation.html -->
+      <section id="mapView" class="view active">
+        <section class="results visible map-results">
+          <div class="section-heading"><p class="eyebrow">Mapa da rede</p><h2 id="networkMapTitle">Diagrama do metro</h2></div>
+          <section id="mapDashboard" class="map-dashboard" aria-label="Resumo operacional">
+            <article class="map-dashboard-card map-dashboard-card--primary">
+              <div class="map-dashboard-card__top">
+                <span class="map-dashboard-card__label"><span class="map-live-dot" aria-hidden="true"></span>Em tempo real</span>
+                <span class="map-dashboard-card__context">Agora</span>
+              </div>
+              <div class="map-live-metric"><strong id="mapActiveTrains">--</strong><span>comboios</span></div>
+              <span id="mapActiveTrainsMeta" class="map-dashboard-card__meta">A ligar ao tempo real</span>
+            </article>
+            <article class="map-dashboard-card map-dashboard-card--interruptions">
+              <div class="map-dashboard-card__top"><span class="map-dashboard-card__label">Interrupções</span><span class="map-dashboard-card__context">Histórico global</span></div>
+              <div class="map-interruption-grid" aria-label="Interrupções observadas">
+                <div class="map-interruption-stat"><span>24 h</span><strong id="mapInterruptions24h">0</strong><small>eventos</small></div>
+                <div class="map-interruption-stat"><span>7 dias</span><strong id="mapInterruptions7d">0</strong><small>eventos</small></div>
+                <div class="map-interruption-stat"><span>30 dias</span><strong id="mapInterruptions30d">0</strong><small>eventos</small></div>
+              </div>
+            </article>
+            <article class="map-dashboard-card map-dashboard-card--wide map-dashboard-card--frequency">
+              <div class="map-dashboard-card__top">
+                <span class="map-dashboard-card__label">Frequência máxima esperada agora</span>
+                <a class="map-dashboard-card__link" href="https://www.metrolisboa.pt/viajar/horarios-e-frequencias/" target="_blank" rel="noreferrer">Fonte</a>
+              </div>
+              <div id="mapLineFrequencies" class="map-frequency-grid" aria-label="Frequências por linha"><span class="map-frequency-placeholder">A calcular faixa horária</span></div>
+            </article>
+          </section>
+          <div id="networkMap" class="network-map" aria-label="Mapa do metro"></div>
+        </section>
+      </section>
+    </main>
+<!-- include: partials/service-alert.html -->
+<!-- include: partials/scripts.html -->
+  </body>
+</html>

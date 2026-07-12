@@ -1,19 +1,16 @@
-// Ligações entre a interface e as ações da aplicação.
+// Ligações entre a interface e as ações da página atual.
 
-menuItems.forEach((item) => {
-  item.addEventListener("click", (event) => {
-    event.preventDefault();
-    activateView(item.dataset.view);
-  });
-});
+function on(element, eventName, listener) {
+  element?.addEventListener(eventName, listener);
+}
 
-journeyForm.addEventListener("submit", (event) => {
+on(journeyForm, "submit", (event) => {
   event.preventDefault();
   cancelJourneyDestinationSuggestions();
   planJourney();
 });
 
-[journeyOrigin, journeyDestination].forEach((field) => {
+[journeyOrigin, journeyDestination].filter(Boolean).forEach((field) => {
   field.addEventListener("input", () => {
     journeyResults.hidden = true;
     journeyError.hidden = true;
@@ -23,9 +20,12 @@ journeyForm.addEventListener("submit", (event) => {
   });
 });
 
-journeyDestination.addEventListener("input", scheduleJourneyDestinationSearch);
-
-journeyDestination.addEventListener("keydown", (event) => {
+on(
+  journeyDestination,
+  "input",
+  typeof scheduleJourneyDestinationSearch === "function" ? scheduleJourneyDestinationSearch : null,
+);
+on(journeyDestination, "keydown", (event) => {
   if (event.key === "ArrowDown" && journeyDestinationSuggestions.length) {
     event.preventDefault();
     setJourneyDestinationActiveIndex(journeyDestinationActiveIndex + 1);
@@ -39,29 +39,22 @@ journeyDestination.addEventListener("keydown", (event) => {
     cancelJourneyDestinationSuggestions();
   }
 });
-
-journeyDestination.addEventListener("focus", () => {
+on(journeyDestination, "focus", () => {
   if (journeyDestinationSuggestions.length) {
     journeyDestinationOptions.hidden = false;
     journeyDestination.setAttribute("aria-expanded", "true");
   }
 });
-
-journeyDestination.addEventListener("blur", () => {
+on(journeyDestination, "blur", () => {
   window.setTimeout(cancelJourneyDestinationSuggestions, 120);
 });
-
-journeyDestinationOptions.addEventListener("mousedown", (event) => {
-  event.preventDefault();
-});
-
-journeyDestinationOptions.addEventListener("click", (event) => {
+on(journeyDestinationOptions, "mousedown", (event) => event.preventDefault());
+on(journeyDestinationOptions, "click", (event) => {
   const option = event.target.closest("[data-destination-index]");
-  if (!option) return;
-  selectJourneyDestinationSuggestion(Number(option.dataset.destinationIndex));
+  if (option) selectJourneyDestinationSuggestion(Number(option.dataset.destinationIndex));
 });
 
-networkMap.addEventListener("click", (event) => {
+on(networkMap, "click", (event) => {
   const lineFilterButton = event.target.closest("[data-map-line-filter]");
   if (lineFilterButton) {
     const lineFilter = lineFilterButton.dataset.mapLineFilter || "all";
@@ -74,8 +67,7 @@ networkMap.addEventListener("click", (event) => {
     if (selectedTrain && !liveMapLineMatches(selectedTrain.line, lineFilter)) {
       liveMapState.selectedTrainId = "";
     }
-
-    renderNetworkMap();
+    if (typeof renderNetworkMap === "function") renderNetworkMap();
     return;
   }
 
@@ -99,13 +91,11 @@ networkMap.addEventListener("click", (event) => {
   }
 
   const stationElement = event.target.closest("[data-map-station]");
-  if (!stationElement) return;
-
-  activateView("homeView", { clearStation: false, updateHistory: false });
-  selectStation(stationElement.dataset.mapStation);
+  const station = stations.find((item) => item.code === stationElement?.dataset.mapStation);
+  if (station) window.location.assign(pathForRoute({ station }));
 });
 
-networkMap.addEventListener("keydown", (event) => {
+on(networkMap, "keydown", (event) => {
   if (event.key !== "Enter" && event.key !== " ") return;
 
   const trainElement = event.target.closest("[data-map-train]");
@@ -116,90 +106,74 @@ networkMap.addEventListener("keydown", (event) => {
   }
 
   const stationElement = event.target.closest("[data-map-station]");
-  if (!stationElement) return;
-
-  event.preventDefault();
-  activateView("homeView", { clearStation: false, updateHistory: false });
-  selectStation(stationElement.dataset.mapStation);
+  const station = stations.find((item) => item.code === stationElement?.dataset.mapStation);
+  if (station) {
+    event.preventDefault();
+    window.location.assign(pathForRoute({ station }));
+  }
 });
 
-trains.addEventListener("click", (event) => {
+on(trains, "click", (event) => {
   const followButton = event.target.closest("[data-follow-train]");
-  if (!followButton) return;
-
-  followTrain(followButton.dataset.followTrain, followButton.dataset.followStation);
+  if (followButton) followTrain(followButton.dataset.followTrain, followButton.dataset.followStation);
 });
-
-serviceAlertClose.addEventListener("click", closeServiceAlert);
-
-serviceAlert.addEventListener("click", (event) => {
+on(serviceAlertClose, "click", closeServiceAlert);
+on(serviceAlert, "click", (event) => {
   if (event.target === serviceAlert) closeServiceAlert();
 });
-
-timesToggle.addEventListener("click", () => {
-  setActiveStationDetail("times");
-});
-
-locationToggle.addEventListener("click", () => {
-  setActiveStationDetail("location");
-});
-
-accessibilityToggle.addEventListener("click", () => {
+on(timesToggle, "click", () => setActiveStationDetail("times"));
+on(locationToggle, "click", () => setActiveStationDetail("location"));
+on(accessibilityToggle, "click", () => {
   setActiveStationDetail("accessibility");
   if (!accessibilityPanel.hidden && selectedStation && activeNetwork.id === "lisbon") {
     loadElevatorOperationality(selectedStation);
   }
 });
 
-stationSearch.addEventListener("change", () => {
+on(stationSearch, "change", () => {
   const station = findStation(stationSearch.value);
   if (station) selectStation(station.code);
 });
-
-stationSelect.addEventListener("change", () => {
+on(stationSelect, "change", () => {
   if (stationSelect.value) selectStation(stationSelect.value);
 });
-
-stationSearch.addEventListener("keydown", (event) => {
+on(stationSearch, "keydown", (event) => {
   if (event.key !== "Enter") return;
-
   event.preventDefault();
   const station = findStation(stationSearch.value);
   if (station) selectStation(station.code);
 });
 
-reloadButton.addEventListener("click", loadStation);
-[themeToggle, themeToggleOutage].forEach((button) => {
+on(reloadButton, "click", typeof loadStation === "function" ? loadStation : null);
+[themeToggle, themeToggleOutage].filter(Boolean).forEach((button) => {
   button.addEventListener("click", () => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", { animate: true });
   });
 });
-nearestButton.addEventListener("click", useNearestStation);
-favoriteToggle.addEventListener("click", toggleSelectedFavorite);
-favoritesList.addEventListener("click", (event) => {
+on(nearestButton, "click", useNearestStation);
+on(favoriteToggle, "click", toggleSelectedFavorite);
+on(favoritesList, "click", (event) => {
   const button = event.target.closest("[data-station]");
   if (button) selectStation(button.dataset.station);
 });
-networkOptions.forEach((button) => {
-  button.addEventListener("click", () => selectNetwork(button.dataset.network));
-});
-[networkSwitch, networkSwitchOutage].forEach((button) => {
+[networkSwitch, networkSwitchOutage].filter(Boolean).forEach((button) => {
   button.addEventListener("click", showNetworkChoice);
 });
-window.addEventListener("popstate", () => {
-  applyRoute();
-});
 
+window.addEventListener("popstate", () => applyRoute());
 window.addEventListener("resize", () => {
-  if (activeViewId() !== "mapView") return;
-  applyLiveMapZoom({ preserveCenter: true });
+  if (activeViewId() === "mapView" && typeof applyLiveMapZoom === "function") {
+    applyLiveMapZoom({ preserveCenter: true });
+  }
 });
 
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 applyRoute();
 window.setInterval(() => {
   loadLineStatus();
-  if (activeViewId() === "mapView") loadInterruptionSummary({ force: true });
+  if (activeViewId() === "mapView" && typeof loadInterruptionSummary === "function") {
+    loadInterruptionSummary({ force: true });
+  }
 }, 60000);
 window.setInterval(applyAutomaticTheme, AUTOMATIC_THEME_REFRESH_MS);
 

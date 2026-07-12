@@ -1,0 +1,22 @@
+<!-- page-title: Escolher rede | MetroLiveTime -->
+<!-- include: partials/head.html -->
+  <body>
+    <main id="networkChoice" class="network-choice" aria-labelledby="networkChoiceTitle">
+      <div class="network-choice__inner">
+        <p class="eyebrow">MetroLiveTime</p>
+        <h1 id="networkChoiceTitle">Qual rede?</h1>
+        <div class="network-options">
+          <button class="network-option" type="button" data-network="lisbon">
+            <strong>Metro de Lisboa</strong>
+            <span>Tempos reais</span>
+          </button>
+          <button class="network-option" type="button" data-network="porto">
+            <strong>Metro do Porto</strong>
+            <span>Horários estimados</span>
+          </button>
+        </div>
+      </div>
+    </main>
+    <script src="/js/pages/network-choice.js?v={{BUILD_ID}}"></script>
+  </body>
+</html>

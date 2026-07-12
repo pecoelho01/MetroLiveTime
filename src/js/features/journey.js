@@ -1,19 +1,5 @@
 // Pesquisa de destinos e cálculo/apresentação de viagens.
 
-function mapQuery(station) {
-  return `${activeNetwork.mapPrefix} ${station.name}`;
-}
-
-function findStation(value) {
-  const query = normalizeText(value.trim());
-
-  if (!query) return null;
-
-  return stations.find((station) => {
-    return normalizeText(station.name) === query || normalizeText(station.code) === query;
-  }) || stations.find((station) => normalizeText(`${station.name} ${station.code}`).includes(query));
-}
-
 function findJourneyPath(origin, destination) {
   const distances = new Map();
   const previous = new Map();

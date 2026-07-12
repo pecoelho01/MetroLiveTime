@@ -4,6 +4,7 @@ async function loadLineStatus() {
   if (!activeNetwork) return;
 
   if (activeNetwork.dataMode === "estimated") {
+    if (!lineStatus) return;
     lineStatus.innerHTML = activeNetwork.statusLines
       .map((line) => `
         <div class="status-card">
@@ -34,9 +35,10 @@ async function loadLineStatus() {
     ];
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
 
-    renderLineStatusCards(lines, lineStatus);
+    if (lineStatus) renderLineStatusCards(lines, lineStatus);
     if (isLisbonFullServiceOutage(lines)) {
-      showFullServiceOutage(lines);
+      if (outageLineStatus) showFullServiceOutage(lines);
+      else if (!serviceAlertShown) showServiceAlert(lines);
       return;
     }
 
@@ -46,11 +48,12 @@ async function loadLineStatus() {
       showServiceAlert(disruptedLines);
     }
   } catch {
-    lineStatus.innerHTML = "";
+    if (lineStatus) lineStatus.innerHTML = "";
   }
 }
 
 function renderLineStatusCards(lines, target) {
+  if (!target) return;
   target.innerHTML = lines
     .map(([line, value]) => {
       const reason = formatLineReason(value);
@@ -107,6 +110,7 @@ function formatLineReason(value) {
 }
 
 function showFullServiceOutage(lines) {
+  if (!appShell || !outageLineStatus || !outageUpdated) return;
   serviceAlert.hidden = true;
   serviceAlertShown = true;
   clearSelectedStation();
@@ -119,6 +123,7 @@ function showFullServiceOutage(lines) {
 }
 
 function clearFullServiceOutage() {
+  if (!appShell) return;
   const wasOutageView = appShell.classList.contains("outage-mode")
     && document.querySelector("#outageView")?.classList.contains("active");
 
@@ -130,6 +135,7 @@ function clearFullServiceOutage() {
 }
 
 function showServiceAlert(lines) {
+  if (!serviceAlert || !serviceAlertBody) return;
   serviceAlertShown = true;
   serviceAlertBody.innerHTML = lines
     .map(([line, value]) => `
@@ -143,7 +149,7 @@ function showServiceAlert(lines) {
 }
 
 function closeServiceAlert() {
-  serviceAlert.hidden = true;
+  if (serviceAlert) serviceAlert.hidden = true;
 }
 
 function setDetailExpanded(toggle, icon, panel, expanded) {
@@ -289,7 +295,7 @@ function renderElevatorOperationality(station, status) {
           <div class="elevator-equipment__row">
             <strong class="elevator-equipment__number">
               <span class="elevator-symbol" aria-hidden="true">
-                <img src="/elevator.svg" alt="" />
+                <img src="/assets/elevator.svg" alt="" />
               </span>
               ${escapeHtml(`Elevador ${item.number}`)}
             </strong>
@@ -339,6 +345,12 @@ async function loadElevatorOperationality(station) {
 
 function clearSelectedStation() {
   selectedStation = null;
+  if (!stationSearch || !stationSelect || !results) {
+    if (refreshTimer) window.clearInterval(refreshTimer);
+    refreshTimer = null;
+    updateDocumentTitle();
+    return;
+  }
   stationSearch.value = "";
   stationSelect.value = "";
   results.classList.remove("visible");
@@ -360,13 +372,14 @@ function clearSelectedStation() {
 }
 
 function selectStation(code, { updateHistory = true } = {}) {
+  if (!stationSearch || !stationSelect) return;
   selectedStation = stations.find((station) => station.code === code);
   if (!selectedStation) return;
 
   stationSearch.value = selectedStation.name;
   stationSelect.value = selectedStation.code;
   renderFavorites();
-  renderNetworkMap();
+  if (typeof renderNetworkMap === "function") renderNetworkMap();
   timesCard.hidden = false;
   updateLocation(selectedStation);
   updateAccessibility(selectedStation);
@@ -380,7 +393,13 @@ function selectStation(code, { updateHistory = true } = {}) {
 }
 
 function activateView(viewId, { clearStation = viewId === "homeView", updateHistory = true } = {}) {
-  if (clearStation || viewId !== "homeView") {
+  const targetView = document.querySelector(`#${viewId}`);
+  if (!targetView) {
+    if (activeNetwork) window.location.assign(pathForRoute({ viewId }));
+    return;
+  }
+
+  if ((clearStation || viewId !== "homeView") && stationSearch) {
     clearSelectedStation();
   }
   if (viewId !== "mapView" || updateHistory) {
@@ -404,7 +423,7 @@ function activateView(viewId, { clearStation = viewId === "homeView", updateHist
     view.classList.toggle("active", view.id === viewId);
   });
 
-  syncLiveMapPolling();
+  if (typeof syncLiveMapPolling === "function") syncLiveMapPolling();
   updateDocumentTitle();
   if (updateHistory && activeNetwork) pushUrl(pathForRoute({ viewId }));
 }

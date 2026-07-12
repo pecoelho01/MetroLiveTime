@@ -228,8 +228,7 @@ button,
 .picker,
 .results,
 .outage-panel,
-.service-alert__panel,
-.widget-panel {
+.service-alert__panel {
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
 }
@@ -246,8 +245,7 @@ button,
 
 .topbar,
 .selected,
-.section-heading,
-.widget-top {
+.section-heading {
   border-bottom-color: var(--line);
 }
 
@@ -600,11 +598,6 @@ h2 {
 
 .service-alert__panel {
   box-shadow: var(--shadow-soft);
-}
-
-.widget-top h1 {
-  font-size: 36px;
-  letter-spacing: 0;
 }
 
 @media (min-width: 960px) {

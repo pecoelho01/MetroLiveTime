@@ -153,16 +153,18 @@ function renderMapStations(positionedStations, projection, lineFilter = liveMapE
       ].filter(Boolean).join(" ");
 
       return `
-        <g class="${classes}" data-map-station="${escapeHtml(code)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkMapStationAria", { name: station.name }))}">
-          <title>${escapeHtml(station.name)}</title>
-          <g class="metro-map-station__icon" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-            <path class="metro-map-station__roof" d="M-9 -2 L0 -9 L9 -2 Z"></path>
-            <rect class="metro-map-station__building" x="-7.5" y="-2" width="15" height="12" rx="2"></rect>
-            <rect class="metro-map-station__door" x="-2.1" y="3" width="4.2" height="7" rx="1"></rect>
+        <a href="${escapeHtml(pathForRoute({ station }))}" data-map-station="${escapeHtml(code)}" aria-label="${escapeHtml(t("networkMapStationAria", { name: station.name }))}">
+          <g class="${classes}" data-map-station="${escapeHtml(code)}">
+            <title>${escapeHtml(station.name)}</title>
+            <g class="metro-map-station__icon" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+              <path class="metro-map-station__roof" d="M-9 -2 L0 -9 L9 -2 Z"></path>
+              <rect class="metro-map-station__building" x="-7.5" y="-2" width="15" height="12" rx="2"></rect>
+              <rect class="metro-map-station__door" x="-2.1" y="3" width="4.2" height="7" rx="1"></rect>
+            </g>
+            <text class="metro-map-station__label" x="${(x + 14).toFixed(1)}" y="${(y - 12).toFixed(1)}">${escapeHtml(station.name)}</text>
+            <circle class="map-hitbox" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18" data-station-path="${escapeHtml(pathForRoute({ station }))}"></circle>
           </g>
-          <text class="metro-map-station__label" x="${(x + 14).toFixed(1)}" y="${(y - 12).toFixed(1)}">${escapeHtml(station.name)}</text>
-          <circle class="map-hitbox" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18"></circle>
-        </g>
+        </a>
       `;
     })
     .join("");
@@ -213,6 +215,9 @@ function renderNetworkMap() {
     <p class="network-map__attribution"><span>Mapa ©</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     <aside id="liveTrainDetails" class="live-train-details" hidden></aside>
   `;
+  networkMap.querySelectorAll("[data-station-path]").forEach((target) => {
+    target.addEventListener("click", () => window.location.assign(target.dataset.stationPath));
+  });
   const scroller = networkMap.querySelector(".network-map__scroller");
   if (scroller) scroller.scrollLeft = 0;
   applyLiveMapZoom();
@@ -262,10 +267,6 @@ function applyLiveMapZoom({ preserveCenter = false } = {}) {
 function setLiveMapZoom(nextZoom) {
   liveMapState.zoom = clamp(nextZoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
   applyLiveMapZoom({ preserveCenter: true });
-}
-
-function activeViewId() {
-  return document.querySelector(".view.active")?.id || "homeView";
 }
 
 function shouldRunLiveMap() {
