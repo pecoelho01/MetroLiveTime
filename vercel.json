@@ -28,6 +28,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/admin/status", "destination": "/pages/admin-status.html" },
     { "source": "/lisboa", "destination": "/pages/home.html" },
     { "source": "/porto", "destination": "/pages/home.html" },
     { "source": "/lisboa/estacoes/:slug", "destination": "/pages/home.html" },

@@ -14,6 +14,8 @@ const {
   sendJson,
 } = require("./lib/metro-api");
 const { getInterruptionSummary } = require("./lib/interruption-summary");
+const adminAuthHandler = require("./api/admin-auth");
+const adminHealthHandler = require("./api/admin-health");
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
@@ -29,7 +31,17 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
 };
 
-async function handleApi(res, pathname, searchParams) {
+async function handleApi(req, res, pathname, searchParams) {
+  if (pathname === "/api/admin-auth") {
+    await adminAuthHandler(req, res);
+    return;
+  }
+
+  if (pathname === "/api/admin-health") {
+    await adminHealthHandler(req, res);
+    return;
+  }
+
   if (pathname === "/api/status") {
     sendJson(res, 200, await getStatus(), {
       cacheControl: "public, max-age=15, stale-while-revalidate=30",
@@ -140,6 +152,8 @@ async function serveStatic(res, pathname, publicDir = PUBLIC_DIR, versioned = fa
 }
 
 function pageFileForRoute(pathname) {
+  if (pathname === "/admin/status") return "pages/admin-status.html";
+
   const [, network, section] = pathname.split("/");
   if (!["lisboa", "porto"].includes(network)) return "index.html";
   if (!section || section === "estacoes" || section === "stations") return "pages/home.html";
@@ -162,7 +176,7 @@ function createServer({ publicDir = PUBLIC_DIR } = {}) {
       const url = new URL(req.url, `http://${req.headers.host || HOST}`);
 
       if (url.pathname.startsWith("/api/")) {
-        await handleApi(res, url.pathname, url.searchParams);
+        await handleApi(req, res, url.pathname, url.searchParams);
         return;
       }
 

@@ -15,6 +15,11 @@ const PUBLIC_DIR = join(ROOT_DIR, "public");
 
 const pageDefinitions = {
   "about.html": { pageId: "aboutView" },
+  "admin-status.html": {
+    pageId: "adminStatus",
+    styles: ["admin"],
+    headMeta: '    <meta name="robots" content="noindex, nofollow, noarchive" />',
+  },
   "home.html": { pageId: "homeView" },
   "index.html": { pageId: "networkChoice" },
   "journey.html": { pageId: "journeyView", styles: ["journey"] },
@@ -84,6 +89,7 @@ function renderPage(sourceFile, definition, buildId) {
     ABOUT_ACTIVE: activeNavigation === "ABOUT" ? " active" : "",
     ABOUT_CURRENT: activeNavigation === "ABOUT" ? ' aria-current="page"' : "",
     BUILD_ID: buildId,
+    HEAD_META: definition.headMeta || "",
     HOME_ACTIVE: activeNavigation === "HOME" ? " active" : "",
     HOME_CURRENT: activeNavigation === "HOME" ? ' aria-current="page"' : "",
     JOURNEY_ACTIVE: activeNavigation === "JOURNEY" ? " active" : "",

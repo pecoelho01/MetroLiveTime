@@ -36,6 +36,7 @@ test("serve um documento HTML próprio para cada separador", async () => {
     ["/porto/linhas", 'data-page="linesView"'],
     ["/lisboa/mapa", 'data-page="mapView"'],
     ["/porto/sobre", 'data-page="aboutView"'],
+    ["/admin/status", 'class="admin-page"'],
   ];
 
   for (const [path, marker] of pages) {
@@ -96,3 +97,40 @@ test("devolve 404 para endpoints inexistentes", async () => {
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "not_found" });
 });
+
+test("protege os diagnósticos administrativos sem sessão", async () => {
+  const response = await fetch(`${baseUrl}/api/admin-health`);
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "authentication_required" });
+});
+
+test("cria uma sessão administrativa apenas com o PIN correto", async () => {
+  const previousPin = process.env.ADMIN_STATUS_PIN;
+  const previousSecret = process.env.ADMIN_SESSION_SECRET;
+  process.env.ADMIN_STATUS_PIN = "4826";
+  process.env.ADMIN_SESSION_SECRET = "segredo-de-integracao-com-mais-de-trinta-e-dois-carateres";
+
+  try {
+    const login = await fetch(`${baseUrl}/api/admin-auth`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pin: "4826" }),
+    });
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const session = await fetch(`${baseUrl}/api/admin-auth`, { headers: { cookie } });
+
+    assert.equal(login.status, 200);
+    assert.deepEqual(await login.json(), { authenticated: true });
+    assert.equal(session.status, 200);
+    assert.deepEqual(await session.json(), { authenticated: true });
+  } finally {
+    restoreEnvironmentVariable("ADMIN_STATUS_PIN", previousPin);
+    restoreEnvironmentVariable("ADMIN_SESSION_SECRET", previousSecret);
+  }
+});
+
+function restoreEnvironmentVariable(name, value) {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
