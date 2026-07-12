@@ -13,7 +13,6 @@ const results = document.querySelector(".results");
 const trains = document.querySelector("#trains");
 const notice = document.querySelector("#notice");
 const lineStatus = document.querySelector("#lineStatus");
-const lineInterruptionSummary = document.querySelector("#lineInterruptionSummary");
 const reloadButton = document.querySelector("#reloadButton");
 const lastUpdated = document.querySelector("#lastUpdated");
 const syncDot = document.querySelector("#syncDot");

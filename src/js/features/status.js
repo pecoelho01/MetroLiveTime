@@ -3,10 +3,7 @@
 async function loadLineStatus() {
   if (!activeNetwork) return;
 
-  if (lineInterruptionSummary) {
-    lineInterruptionSummary.hidden = activeNetwork.id !== "lisbon";
-    if (activeNetwork.id === "lisbon") loadInterruptionSummary();
-  }
+  if (lineStatus && activeNetwork.id === "lisbon") loadInterruptionSummary();
 
   if (activeNetwork.dataMode === "estimated") {
     if (!lineStatus) return;
@@ -70,7 +67,12 @@ function renderLineStatusCards(lines, target) {
         <article class="status-card ${lineClass[line] || ""}${disrupted ? " disrupted" : ""}">
           <button class="status-card__toggle" type="button" aria-expanded="true" aria-label="Ocultar histórico da Linha ${escapeHtml(line)}">
           <div class="status-top">
-            <span class="selected-line ${lineClass[line]}"></span>
+            <span class="status-train-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="6" y="3" width="12" height="15" rx="3"></rect>
+                <path d="M8.5 7.5h7M8 13h.01M16 13h.01M9 18l-2 3M15 18l2 3"></path>
+              </svg>
+            </span>
             <span class="status-code">Linha ${escapeHtml(line)}</span>
             <span class="status-chevron" aria-hidden="true"></span>
           </div>
@@ -96,7 +98,7 @@ function renderInterruptionMetric(label, value) {
 }
 
 async function loadInterruptionSummary({ force = false } = {}) {
-  if (!lineInterruptionSummary || activeNetwork?.id !== "lisbon" || interruptionSummaryLoading) return;
+  if (!lineStatus || activeNetwork?.id !== "lisbon" || interruptionSummaryLoading) return;
   if (!force && interruptionSummaryFetchedAt && Date.now() - interruptionSummaryFetchedAt < INTERRUPTION_SUMMARY_CACHE_MS) {
     renderLineInterruptionSummary();
     return;
@@ -128,21 +130,7 @@ async function loadInterruptionSummary({ force = false } = {}) {
 }
 
 function renderLineInterruptionSummary() {
-  if (!lineInterruptionSummary) return;
-  if (interruptionSummaryError) {
-    lineInterruptionSummary.classList.add("is-unavailable");
-    lineInterruptionSummary.lastElementChild.textContent = "Histórico de interrupções indisponível";
-    return;
-  }
-
-  lineInterruptionSummary.classList.remove("is-unavailable");
-  if (!interruptionSummary) {
-    lineInterruptionSummary.lastElementChild.textContent = "A carregar interrupções recentes";
-    return;
-  }
-
-  const count = interruptionSummary.last24Hours;
-  lineInterruptionSummary.lastElementChild.innerHTML = `<strong>${count}</strong> ${count === 1 ? "interrupção" : "interrupções"} nas últimas 24 h`;
+  return interruptionSummary;
 }
 
 function isLineOperational(value) {

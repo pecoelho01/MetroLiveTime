@@ -520,46 +520,8 @@ h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.line-interruption-summary {
-  align-items: center;
-  background: var(--notice-bg);
-  border: 1px solid var(--notice-border);
-  color: var(--notice-ink);
-  display: flex;
-  font-size: 13px;
-  font-weight: 700;
-  gap: 12px;
-  margin: 18px 0 14px;
-  min-height: 54px;
-  padding: 12px 14px;
-}
-
-.line-interruption-summary[hidden] {
-  display: none;
-}
-
 #linesView .line-status {
   grid-template-columns: 1fr;
-}
-
-.line-interruption-summary__icon {
-  align-items: center;
-  background: var(--warn);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  color: #fff;
-  display: inline-flex;
-  flex: 0 0 24px;
-  font-size: 13px;
-  font-weight: 900;
-  height: 22px;
-  justify-content: center;
-  padding-top: 5px;
-}
-
-.line-interruption-summary.is-unavailable {
-  background: var(--panel);
-  border-color: var(--line);
-  color: var(--muted);
 }
 
 .outage-view.active {
@@ -630,6 +592,27 @@ h2 {
   justify-content: normal;
 }
 
+.status-train-icon {
+  align-items: center;
+  background: var(--status-accent);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  height: 42px;
+  justify-content: center;
+  width: 42px;
+}
+
+.status-train-icon svg {
+  fill: none;
+  height: 24px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+  width: 24px;
+}
+
 .status-card .status-code {
   color: var(--ink);
   font-size: 17px;
@@ -686,22 +669,22 @@ h2 {
 
 .status-card.blue {
   --status-accent: var(--blue);
-  --status-tint: color-mix(in srgb, var(--blue) 9%, var(--surface));
+  --status-tint: color-mix(in srgb, var(--blue) 11%, var(--surface));
 }
 
 .status-card.yellow {
   --status-accent: var(--yellow);
-  --status-tint: color-mix(in srgb, var(--yellow) 15%, var(--surface));
+  --status-tint: color-mix(in srgb, var(--yellow) 17%, var(--surface));
 }
 
 .status-card.green {
   --status-accent: var(--green);
-  --status-tint: color-mix(in srgb, var(--green) 9%, var(--surface));
+  --status-tint: color-mix(in srgb, var(--green) 11%, var(--surface));
 }
 
 .status-card.red {
   --status-accent: var(--red);
-  --status-tint: color-mix(in srgb, var(--red) 9%, var(--surface));
+  --status-tint: color-mix(in srgb, var(--red) 11%, var(--surface));
 }
 
 .status-card.blue,
