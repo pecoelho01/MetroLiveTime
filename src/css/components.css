@@ -520,6 +520,48 @@ h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.line-interruption-summary {
+  align-items: center;
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-ink);
+  display: flex;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 12px;
+  margin: 18px 0 14px;
+  min-height: 54px;
+  padding: 12px 14px;
+}
+
+.line-interruption-summary[hidden] {
+  display: none;
+}
+
+#linesView .line-status {
+  grid-template-columns: 1fr;
+}
+
+.line-interruption-summary__icon {
+  align-items: center;
+  background: var(--warn);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 24px;
+  font-size: 13px;
+  font-weight: 900;
+  height: 22px;
+  justify-content: center;
+  padding-top: 5px;
+}
+
+.line-interruption-summary.is-unavailable {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
 .outage-view.active {
   display: block;
 }
@@ -567,6 +609,79 @@ h2 {
   gap: 16px;
   min-height: 132px;
   padding: 14px;
+}
+
+.status-card__toggle {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.status-card .status-top {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  justify-content: normal;
+}
+
+.status-card .status-code {
+  color: var(--ink);
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.status-chevron {
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  height: 8px;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+  width: 8px;
+}
+
+.status-card__toggle[aria-expanded="true"] .status-chevron {
+  transform: rotate(225deg);
+}
+
+.status-history {
+  border-top: 1px solid color-mix(in srgb, var(--status-accent) 22%, var(--line));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 -14px -14px;
+  padding: 12px 14px 0;
+}
+
+.status-history[hidden] {
+  display: none;
+}
+
+.status-history > div {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.status-history > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.status-history span {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.status-history strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-card.blue {

@@ -121,6 +121,15 @@ on(serviceAlertClose, "click", closeServiceAlert);
 on(serviceAlert, "click", (event) => {
   if (event.target === serviceAlert) closeServiceAlert();
 });
+on(lineStatus, "click", (event) => {
+  const toggle = event.target.closest(".status-card__toggle");
+  if (!toggle) return;
+  const history = toggle.nextElementSibling;
+  const expanded = toggle.getAttribute("aria-expanded") !== "true";
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.setAttribute("aria-label", `${expanded ? "Ocultar" : "Mostrar"} histórico da ${toggle.querySelector(".status-code")?.textContent || "linha"}`);
+  history.hidden = !expanded;
+});
 on(timesToggle, "click", () => setActiveStationDetail("times"));
 on(locationToggle, "click", () => setActiveStationDetail("location"));
 on(accessibilityToggle, "click", () => {
@@ -171,7 +180,7 @@ setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro
 applyRoute();
 window.setInterval(() => {
   loadLineStatus();
-  if (activeViewId() === "mapView" && typeof loadInterruptionSummary === "function") {
+  if (activeViewId() === "linesView" && typeof loadInterruptionSummary === "function") {
     loadInterruptionSummary({ force: true });
   }
 }, 60000);

@@ -3,6 +3,11 @@
 async function loadLineStatus() {
   if (!activeNetwork) return;
 
+  if (lineInterruptionSummary) {
+    lineInterruptionSummary.hidden = activeNetwork.id !== "lisbon";
+    if (activeNetwork.id === "lisbon") loadInterruptionSummary();
+  }
+
   if (activeNetwork.dataMode === "estimated") {
     if (!lineStatus) return;
     lineStatus.innerHTML = activeNetwork.statusLines
@@ -58,22 +63,86 @@ function renderLineStatusCards(lines, target) {
     .map(([line, value]) => {
       const reason = formatLineReason(value);
 
+      const metrics = interruptionSummary?.lines?.[line] || { last24Hours: 0, last7Days: 0, last30Days: 0 };
+      const disrupted = !isLineOperational(value);
+
       return `
-        <div class="status-card ${lineClass[line] || ""}${isLineOperational(value) ? "" : " disrupted"}">
+        <article class="status-card ${lineClass[line] || ""}${disrupted ? " disrupted" : ""}">
+          <button class="status-card__toggle" type="button" aria-expanded="true" aria-label="Ocultar histórico da Linha ${escapeHtml(line)}">
           <div class="status-top">
             <span class="selected-line ${lineClass[line]}"></span>
-            <span class="status-code">${escapeHtml(line)}</span>
+            <span class="status-code">Linha ${escapeHtml(line)}</span>
+            <span class="status-chevron" aria-hidden="true"></span>
           </div>
           <div class="status-state">
             <span class="status-led"></span>
             <strong>${escapeHtml(formatLineStatus(value))}</strong>
           </div>
           ${reason ? `<p class="status-detail">${escapeHtml(reason)}</p>` : ""}
-          <span class="status-note">${isLineOperational(value) ? t("statusNormal") : t("statusAttention")}</span>
-        </div>
+          </button>
+          <div class="status-history">
+            ${renderInterruptionMetric("24 h", metrics.last24Hours)}
+            ${renderInterruptionMetric("7 dias", metrics.last7Days)}
+            ${renderInterruptionMetric("30 dias", metrics.last30Days)}
+          </div>
+        </article>
       `;
     })
     .join("");
+}
+
+function renderInterruptionMetric(label, value) {
+  return `<div><span>${label}</span><strong>${Number.isFinite(value) ? value : "--"}</strong></div>`;
+}
+
+async function loadInterruptionSummary({ force = false } = {}) {
+  if (!lineInterruptionSummary || activeNetwork?.id !== "lisbon" || interruptionSummaryLoading) return;
+  if (!force && interruptionSummaryFetchedAt && Date.now() - interruptionSummaryFetchedAt < INTERRUPTION_SUMMARY_CACHE_MS) {
+    renderLineInterruptionSummary();
+    return;
+  }
+
+  interruptionSummaryLoading = true;
+  interruptionSummaryError = false;
+  renderLineInterruptionSummary();
+
+  try {
+    const response = await fetch("/api/interruptions");
+    const data = await response.json();
+    if (!response.ok) throw data;
+    interruptionSummary = {
+      last24Hours: Number(data.last24Hours),
+      last7Days: Number(data.last7Days),
+      last30Days: Number(data.last30Days),
+      lines: data.lines || {},
+      updatedAt: data.updatedAt || null,
+    };
+    interruptionSummaryFetchedAt = Date.now();
+  } catch {
+    interruptionSummaryError = true;
+  } finally {
+    interruptionSummaryLoading = false;
+    renderLineInterruptionSummary();
+    if (lineStatus) loadLineStatus();
+  }
+}
+
+function renderLineInterruptionSummary() {
+  if (!lineInterruptionSummary) return;
+  if (interruptionSummaryError) {
+    lineInterruptionSummary.classList.add("is-unavailable");
+    lineInterruptionSummary.lastElementChild.textContent = "Histórico de interrupções indisponível";
+    return;
+  }
+
+  lineInterruptionSummary.classList.remove("is-unavailable");
+  if (!interruptionSummary) {
+    lineInterruptionSummary.lastElementChild.textContent = "A carregar interrupções recentes";
+    return;
+  }
+
+  const count = interruptionSummary.last24Hours;
+  lineInterruptionSummary.lastElementChild.innerHTML = `<strong>${count}</strong> ${count === 1 ? "interrupção" : "interrupções"} nas últimas 24 h`;
 }
 
 function isLineOperational(value) {

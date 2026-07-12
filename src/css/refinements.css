@@ -833,7 +833,7 @@ h2 {
   border-radius: var(--radius);
   box-shadow: var(--shadow-tight);
   gap: 0;
-  grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.6fr);
+  grid-template-columns: 1fr;
   margin-bottom: 14px;
   overflow: hidden;
 }
