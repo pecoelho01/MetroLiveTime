@@ -32,17 +32,17 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101416;
-  --surface: #171d20;
+  --bg: #000000;
+  --surface: #080808;
   --ink: #f2f6f7;
   --muted: #a2adb3;
   --subtle: #7f8b91;
-  --line: #2a3439;
-  --line-strong: #3b474d;
-  --panel: #12181b;
+  --line: #242424;
+  --line-strong: #3a3a3a;
+  --panel: #040404;
   --active: #f2f6f7;
-  --on-active: #101416;
-  --chrome: rgba(23, 29, 32, 0.94);
+  --on-active: #000000;
+  --chrome: rgba(8, 8, 8, 0.96);
   --notice-bg: #2b2112;
   --notice-border: #6c4b17;
   --notice-ink: #f2d38a;

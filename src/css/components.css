@@ -307,7 +307,7 @@ h2 {
 
 [data-theme="dark"] .station-picker input:focus,
 [data-theme="dark"] .station-picker select:focus {
-  background: #0f1518;
+  background: var(--surface);
 }
 
 .nearest-button {

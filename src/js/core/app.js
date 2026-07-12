@@ -455,7 +455,7 @@ function applyTheme(nextTheme, persist) {
     button.title = nextTheme === "dark" ? lightLabel : darkLabel;
     button.setAttribute("aria-label", nextTheme === "dark" ? "Ativar modo claro" : "Ativar modo escuro");
   });
-  themeColor.content = nextTheme === "dark" ? "#030507" : "#f5f7f8";
+  themeColor.content = nextTheme === "dark" ? "#000000" : "#f5f7f8";
 }
 
 function setTheme(theme, { persist = true, animate = false } = {}) {

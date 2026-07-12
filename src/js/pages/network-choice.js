@@ -4,6 +4,7 @@ const initialTheme = storedTheme === "dark" || storedTheme === "light" ? storedT
 
 document.documentElement.dataset.theme = initialTheme;
 document.documentElement.style.colorScheme = initialTheme;
+document.querySelector("#themeColor")?.setAttribute("content", initialTheme === "dark" ? "#000000" : "#f5f7f8");
 
 document.querySelectorAll("[data-network]").forEach((button) => {
   button.addEventListener("click", () => {
