@@ -485,6 +485,46 @@ h2 {
   color: #101416;
 }
 
+.blue {
+  background: var(--blue);
+}
+
+.yellow {
+  background: var(--yellow);
+}
+
+.green {
+  background: var(--green);
+}
+
+.red {
+  background: var(--red);
+}
+
+.porto-a {
+  background: #199fda;
+}
+
+.porto-b {
+  background: #c63920;
+}
+
+.porto-c {
+  background: #a3be31;
+}
+
+.porto-d {
+  background: #ebbc14;
+}
+
+.porto-e {
+  background: #736eb0;
+}
+
+.porto-f {
+  background: #ee731c;
+}
+
 #reloadButton {
   background: var(--active);
   border: 1px solid var(--active);
@@ -679,22 +719,18 @@ h2 {
 
 .status-card.blue {
   --status-accent: var(--blue);
-  --status-tint: color-mix(in srgb, var(--blue) 11%, var(--surface));
 }
 
 .status-card.yellow {
   --status-accent: var(--yellow);
-  --status-tint: color-mix(in srgb, var(--yellow) 17%, var(--surface));
 }
 
 .status-card.green {
   --status-accent: var(--green);
-  --status-tint: color-mix(in srgb, var(--green) 11%, var(--surface));
 }
 
 .status-card.red {
   --status-accent: var(--red);
-  --status-tint: color-mix(in srgb, var(--red) 11%, var(--surface));
 }
 
 .status-card.blue,
@@ -703,7 +739,7 @@ h2 {
 .status-card.red {
   background:
     linear-gradient(90deg, var(--status-accent) 0 6px, transparent 6px),
-    var(--status-tint);
+    var(--surface);
   border-color: color-mix(in srgb, var(--status-accent) 36%, var(--line));
 }
 
