@@ -170,15 +170,29 @@ on(favoritesList, "click", (event) => {
 });
 
 window.addEventListener("popstate", () => applyRoute());
+let resizeFrame = null;
 window.addEventListener("resize", () => {
-  if (activeViewId() === "mapView" && typeof applyLiveMapZoom === "function") {
-    applyLiveMapZoom({ preserveCenter: true });
-  }
+  if (resizeFrame) return;
+  resizeFrame = window.requestAnimationFrame(() => {
+    resizeFrame = null;
+    if (activeViewId() === "mapView" && typeof applyLiveMapZoom === "function") {
+      applyLiveMapZoom({ preserveCenter: true });
+    }
+  });
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (typeof syncLiveMapPolling === "function") syncLiveMapPolling();
+  if (document.hidden) return;
+  loadLineStatus();
+  if (selectedStation && typeof loadStation === "function") loadStation();
+  if (currentJourney && typeof refreshJourneyLiveTimes === "function") refreshJourneyLiveTimes();
 });
 
 setTheme(preferredTheme(), { persist: Boolean(window.localStorage.getItem("metro-theme")) });
 applyRoute();
 window.setInterval(() => {
+  if (document.hidden) return;
   loadLineStatus();
   if (activeViewId() === "linesView" && typeof loadInterruptionSummary === "function") {
     loadInterruptionSummary({ force: true });
@@ -187,5 +201,9 @@ window.setInterval(() => {
 window.setInterval(applyAutomaticTheme, AUTOMATIC_THEME_REFRESH_MS);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  window.addEventListener("load", () => {
+    const register = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("requestIdleCallback" in window) window.requestIdleCallback(register, { timeout: 2000 });
+    else window.setTimeout(register, 500);
+  }, { once: true });
 }

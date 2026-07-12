@@ -48,6 +48,20 @@ test("serve um documento HTML próprio para cada separador", async () => {
   }
 });
 
+test("comprime e mantém em cache os assets versionados", async () => {
+  const asset = await fetch(`${baseUrl}/css/components.css?v=teste`, {
+    headers: { "accept-encoding": "gzip" },
+  });
+  const page = await fetch(`${baseUrl}/lisboa`);
+  const serviceWorker = await fetch(`${baseUrl}/sw.js`);
+
+  assert.equal(asset.status, 200);
+  assert.equal(asset.headers.get("content-encoding"), "gzip");
+  assert.equal(asset.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  assert.equal(page.headers.get("cache-control"), "no-cache");
+  assert.equal(serviceWorker.headers.get("cache-control"), "no-cache");
+});
+
 test("carrega apenas as funcionalidades necessárias em cada página", async () => {
   const aboutHtml = await (await fetch(`${baseUrl}/porto/sobre`)).text();
   const journeyHtml = await (await fetch(`${baseUrl}/lisboa/viagem`)).text();

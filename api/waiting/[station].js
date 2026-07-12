@@ -9,7 +9,9 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    sendJson(res, 200, await getResolvedWaiting(station));
+    sendJson(res, 200, await getResolvedWaiting(station), {
+      cacheControl: "public, max-age=5, s-maxage=5, stale-while-revalidate=10",
+    });
   } catch (error) {
     handleError(res, error);
   }

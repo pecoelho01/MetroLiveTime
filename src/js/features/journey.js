@@ -723,7 +723,9 @@ async function planJourney() {
       await loadJourneyLiveTimes(currentJourney);
       renderJourney(currentJourney);
       if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
-      journeyRefreshTimer = window.setInterval(refreshJourneyLiveTimes, 20000);
+      journeyRefreshTimer = window.setInterval(() => {
+        if (!document.hidden) refreshJourneyLiveTimes();
+      }, 20000);
       return;
     }
     const recommendedExit = await recommendedStationExit(recommendation.station, place.coordinates);
@@ -746,7 +748,9 @@ async function planJourney() {
     await loadJourneyLiveTimes(currentJourney);
     renderJourney(currentJourney);
     if (journeyRefreshTimer) window.clearInterval(journeyRefreshTimer);
-    journeyRefreshTimer = window.setInterval(refreshJourneyLiveTimes, 20000);
+    journeyRefreshTimer = window.setInterval(() => {
+      if (!document.hidden) refreshJourneyLiveTimes();
+    }, 20000);
   } catch (error) {
     journeyError.textContent = error.message === "route_not_found"
       ? t("journeyErrorUnavailable")

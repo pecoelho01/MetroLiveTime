@@ -269,7 +269,7 @@ function setLiveMapZoom(nextZoom) {
 }
 
 function shouldRunLiveMap() {
-  return activeNetwork?.id === "lisbon" && activeViewId() === "mapView";
+  return !document.hidden && activeNetwork?.id === "lisbon" && activeViewId() === "mapView";
 }
 
 function resetLiveMapState() {
@@ -706,10 +706,14 @@ function liveMapActiveTrainCount() {
 function renderMapFrequencies() {
   if (!mapLineFrequencies) return;
   if (activeNetwork?.id !== "lisbon") {
-    mapLineFrequencies.innerHTML = `<span class="map-frequency-placeholder">Frequencias indisponiveis para esta rede</span>`;
+    const unavailableMarkup = `<span class="map-frequency-placeholder">Frequencias indisponiveis para esta rede</span>`;
+    if (mapLineFrequencies.innerHTML !== unavailableMarkup) mapLineFrequencies.innerHTML = unavailableMarkup;
     return;
   }
   const now = new Date();
+  const renderKey = `${dateKey(now)}-${now.getHours()}-${now.getMinutes()}`;
+  if (mapLineFrequencies.dataset.renderKey === renderKey) return;
+  mapLineFrequencies.dataset.renderKey = renderKey;
   mapLineFrequencies.innerHTML = ["Azul", "Amarela", "Verde", "Vermelha"].map((line) => {
     const frequency = currentLineFrequency(line, now);
     return `<div class="map-frequency-pill"><span class="selected-line ${lineClass[line] || ""}"></span><span class="map-frequency-pill__line">${escapeHtml(line)}</span><strong>${escapeHtml(frequency.value)}</strong><small>${escapeHtml(frequency.period)}</small></div>`;
@@ -765,21 +769,49 @@ function renderLiveTrainLayer() {
     .map((train) => ({ train, position: liveTrainPosition(train, nowSeconds) }))
     .filter((item) => item.position);
 
-  layer.innerHTML = visibleTrains
-    .map(({ train, position }) => {
-      const selected = liveMapState.selectedTrainId === train.id;
-      return `
-        <g class="metro-map-train ${lineClass[train.line] || ""} ${selected ? "selected" : ""} ${position.stopped ? "stopped" : ""}" data-map-train="${escapeHtml(train.id)}" role="button" tabindex="0" aria-label="${escapeHtml(t("networkTrainAria", { line: train.line, direction: train.direction }))}" transform="translate(${position.x.toFixed(1)} ${position.y.toFixed(1)}) rotate(${position.angle.toFixed(1)})">
-          <title>${escapeHtml(`${train.line} - ${train.direction}`)}</title>
-          <rect class="metro-map-train__shadow" x="-18" y="-11" width="36" height="22" rx="8"></rect>
-          <rect class="metro-map-train__body" x="-16" y="-9" width="32" height="18" rx="6"></rect>
-          <rect class="metro-map-train__window" x="-9" y="-5" width="6" height="5" rx="1.5"></rect>
-          <rect class="metro-map-train__window" x="1" y="-5" width="6" height="5" rx="1.5"></rect>
-          <circle class="metro-map-train__light" cx="11" cy="4" r="2"></circle>
-        </g>
+  const existingElements = new Map(
+    [...layer.children].map((element) => [element.dataset.mapTrain, element]),
+  );
+  const visibleIds = new Set();
+
+  visibleTrains.forEach(({ train, position }) => {
+    const selected = liveMapState.selectedTrainId === train.id;
+    const classes = [
+      "metro-map-train",
+      lineClass[train.line] || "",
+      selected ? "selected" : "",
+      position.stopped ? "stopped" : "",
+    ].filter(Boolean).join(" ");
+    let element = existingElements.get(train.id);
+
+    if (!element) {
+      element = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      element.dataset.mapTrain = train.id;
+      element.setAttribute("role", "button");
+      element.setAttribute("tabindex", "0");
+      element.setAttribute("aria-label", t("networkTrainAria", { line: train.line, direction: train.direction }));
+      element.innerHTML = `
+        <title>${escapeHtml(`${train.line} - ${train.direction}`)}</title>
+        <rect class="metro-map-train__shadow" x="-18" y="-11" width="36" height="22" rx="8"></rect>
+        <rect class="metro-map-train__body" x="-16" y="-9" width="32" height="18" rx="6"></rect>
+        <rect class="metro-map-train__window" x="-9" y="-5" width="6" height="5" rx="1.5"></rect>
+        <rect class="metro-map-train__window" x="1" y="-5" width="6" height="5" rx="1.5"></rect>
+        <circle class="metro-map-train__light" cx="11" cy="4" r="2"></circle>
       `;
-    })
-    .join("");
+      layer.append(element);
+    }
+
+    visibleIds.add(train.id);
+    if (element.getAttribute("class") !== classes) element.setAttribute("class", classes);
+    element.setAttribute(
+      "transform",
+      `translate(${position.x.toFixed(1)} ${position.y.toFixed(1)}) rotate(${position.angle.toFixed(1)})`,
+    );
+  });
+
+  existingElements.forEach((element, trainId) => {
+    if (!visibleIds.has(trainId)) element.remove();
+  });
 
   updateLiveMapStatus();
   renderMapDashboard();

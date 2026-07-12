@@ -1,6 +1,8 @@
 const http = require("node:http");
 const { readFile } = require("node:fs/promises");
 const { extname, join, resolve, sep } = require("node:path");
+const { gzip } = require("node:zlib");
+const { promisify } = require("node:util");
 const {
   getElevatorStatus,
   getExitAddress,
@@ -16,6 +18,7 @@ const { getInterruptionSummary } = require("./lib/interruption-summary");
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
 const PUBLIC_DIR = join(__dirname, "public");
+const gzipAsync = promisify(gzip);
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -28,22 +31,30 @@ const mimeTypes = {
 
 async function handleApi(res, pathname, searchParams) {
   if (pathname === "/api/status") {
-    sendJson(res, 200, await getStatus());
+    sendJson(res, 200, await getStatus(), {
+      cacheControl: "public, max-age=15, stale-while-revalidate=30",
+    });
     return;
   }
 
   if (pathname === "/api/interruptions") {
-    sendJson(res, 200, await getInterruptionSummary());
+    sendJson(res, 200, await getInterruptionSummary(), {
+      cacheControl: "public, max-age=60, stale-while-revalidate=120",
+    });
     return;
   }
 
   if (pathname === "/api/elevators") {
-    sendJson(res, 200, await getElevatorStatus());
+    sendJson(res, 200, await getElevatorStatus(), {
+      cacheControl: "public, max-age=60, stale-while-revalidate=300",
+    });
     return;
   }
 
   if (pathname === "/api/waiting/all") {
-    sendJson(res, 200, await getResolvedWaiting("ALL"));
+    sendJson(res, 200, await getResolvedWaiting("ALL"), {
+      cacheControl: "public, max-age=5, stale-while-revalidate=10",
+    });
     return;
   }
 
@@ -75,14 +86,16 @@ async function handleApi(res, pathname, searchParams) {
 
   const stationMatch = pathname.match(/^\/api\/waiting\/([A-Z]{2})$/);
   if (stationMatch) {
-    sendJson(res, 200, await getResolvedWaiting(stationMatch[1]));
+    sendJson(res, 200, await getResolvedWaiting(stationMatch[1]), {
+      cacheControl: "public, max-age=5, stale-while-revalidate=10",
+    });
     return;
   }
 
   sendJson(res, 404, { error: "not_found" });
 }
 
-async function serveStatic(res, pathname, publicDir = PUBLIC_DIR) {
+async function serveStatic(res, pathname, publicDir = PUBLIC_DIR, versioned = false) {
   const rawPath = pathname.replace(/^\/+/, "");
   const requestedPath = pathname === "/"
     ? "index.html"
@@ -97,9 +110,19 @@ async function serveStatic(res, pathname, publicDir = PUBLIC_DIR) {
   }
 
   try {
-    const body = await readFile(filePath);
+    const source = await readFile(filePath);
+    const contentType = mimeTypes[extname(filePath)] || "application/octet-stream";
+    const acceptsGzip = /\bgzip\b/.test(String(res.req.headers["accept-encoding"] || ""));
+    const compressible = /^(text\/|application\/(?:json|javascript|manifest\+json))/.test(contentType);
+    const shouldCompress = acceptsGzip && compressible && source.length >= 1024;
+    const body = shouldCompress ? await gzipAsync(source) : source;
+    const isAsset = extname(filePath) && extname(filePath) !== ".html" && pathname !== "/sw.js";
     res.writeHead(200, {
+      "cache-control": isAsset
+        ? versioned ? "public, max-age=31536000, immutable" : "public, max-age=3600"
+        : "no-cache",
       "content-type": mimeTypes[extname(filePath)] || "application/octet-stream",
+      ...(shouldCompress ? { "content-encoding": "gzip", vary: "Accept-Encoding" } : {}),
     });
     res.end(body);
   } catch {
@@ -143,7 +166,7 @@ function createServer({ publicDir = PUBLIC_DIR } = {}) {
         return;
       }
 
-      await serveStatic(res, url.pathname, publicDir);
+      await serveStatic(res, url.pathname, publicDir, url.searchParams.has("v"));
     } catch (error) {
       handleError(res, error);
     }

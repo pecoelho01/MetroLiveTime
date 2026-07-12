@@ -1,5 +1,7 @@
 // Estado da rede, alertas e detalhes da estação selecionada.
 
+let lastLineStatusLines = null;
+
 async function loadLineStatus() {
   if (!activeNetwork) return;
 
@@ -36,6 +38,7 @@ async function loadLineStatus() {
       ["Vermelha", status.vermelha],
     ];
     const disruptedLines = lines.filter(([, value]) => !isLineOperational(value));
+    lastLineStatusLines = lines;
 
     if (lineStatus) renderLineStatusCards(lines, lineStatus);
     if (isLisbonFullServiceOutage(lines)) {
@@ -126,7 +129,7 @@ async function loadInterruptionSummary({ force = false } = {}) {
   } finally {
     interruptionSummaryLoading = false;
     renderLineInterruptionSummary();
-    if (lineStatus) loadLineStatus();
+    if (lineStatus && lastLineStatusLines) renderLineStatusCards(lastLineStatusLines, lineStatus);
   }
 }
 
@@ -447,7 +450,9 @@ function selectStation(code, { updateHistory = true } = {}) {
   if (updateHistory) pushUrl(pathForRoute({ station: selectedStation }));
 
   if (refreshTimer) window.clearInterval(refreshTimer);
-  refreshTimer = window.setInterval(loadStation, 20000);
+  refreshTimer = window.setInterval(() => {
+    if (!document.hidden) loadStation();
+  }, 20000);
 }
 
 function activateView(viewId, { clearStation = viewId === "homeView", updateHistory = true } = {}) {

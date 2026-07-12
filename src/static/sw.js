@@ -2,36 +2,8 @@ const CACHE_NAME = "metro-live-time-{{BUILD_ID}}";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/pages/home.html",
-  "/pages/journey.html",
-  "/pages/lines.html",
-  "/pages/map.html",
-  "/pages/about.html",
-  "/css/foundation.css?v={{BUILD_ID}}",
-  "/css/components.css?v={{BUILD_ID}}",
-  "/css/journey.css?v={{BUILD_ID}}",
-  "/css/map.css?v={{BUILD_ID}}",
-  "/css/content.css?v={{BUILD_ID}}",
-  "/css/responsive.css?v={{BUILD_ID}}",
-  "/css/refinements.css?v={{BUILD_ID}}",
-  "/js/data/lisbon.js?v={{BUILD_ID}}",
-  "/js/data/journey.js?v={{BUILD_ID}}",
-  "/js/data/copy.js?v={{BUILD_ID}}",
-  "/js/core/networks.js?v={{BUILD_ID}}",
-  "/js/core/runtime.js?v={{BUILD_ID}}",
-  "/js/core/dom.js?v={{BUILD_ID}}",
-  "/js/core/state.js?v={{BUILD_ID}}",
-  "/js/core/app.js?v={{BUILD_ID}}",
-  "/js/features/departures.js?v={{BUILD_ID}}",
-  "/js/features/journey.js?v={{BUILD_ID}}",
-  "/js/features/map.js?v={{BUILD_ID}}",
-  "/js/features/status.js?v={{BUILD_ID}}",
-  "/js/pages/app.js?v={{BUILD_ID}}",
   "/js/pages/network-choice.js?v={{BUILD_ID}}",
-  "/analytics.js",
-  "/porto-data.js",
   "/assets/favicon.svg",
-  "/assets/elevator.svg",
   "/manifest.webmanifest",
 ];
 
@@ -86,8 +58,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(request).then((cached) => {
       return cached || fetch(request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
         return response;
       });
     }),
