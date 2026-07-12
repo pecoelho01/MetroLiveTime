@@ -94,7 +94,8 @@ function renderLineStatusCards(lines, target) {
 }
 
 function renderInterruptionMetric(label, value) {
-  return `<div><span>${label}</span><strong>${Number.isFinite(value) ? value : "--"}</strong></div>`;
+  const count = Number.isFinite(value) ? value : "--";
+  return `<div><span>${label}</span><strong>${count}</strong><small>${count === 1 ? "interrupção" : "interrupções"}</small></div>`;
 }
 
 async function loadInterruptionSummary({ force = false } = {}) {

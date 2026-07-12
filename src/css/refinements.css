@@ -833,7 +833,8 @@ h2 {
   border-radius: var(--radius);
   box-shadow: var(--shadow-tight);
   gap: 0;
-  grid-template-columns: 1fr;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.8fr);
   margin-bottom: 14px;
   overflow: hidden;
 }
@@ -843,6 +844,7 @@ h2 {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+  display: grid;
   gap: 14px;
   min-height: 136px;
   padding: 18px 20px;
@@ -874,8 +876,8 @@ h2 {
 }
 
 #mapView .map-dashboard-card--wide {
-  border-top: 1px solid var(--line);
-  grid-column: 1 / -1;
+  border-left: 1px solid var(--line);
+  grid-column: auto;
   min-height: 0;
   padding-bottom: 16px;
   padding-top: 16px;
@@ -883,6 +885,9 @@ h2 {
 
 #mapView .map-dashboard-card__top {
   align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
   min-height: 14px;
 }
 
@@ -983,6 +988,7 @@ h2 {
 }
 
 #mapView .map-frequency-grid {
+  display: grid;
   gap: 0;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -991,6 +997,7 @@ h2 {
   background: transparent;
   border: 0;
   border-radius: 0;
+  display: grid;
   gap: 3px 8px;
   grid-template-columns: auto 1fr auto;
   min-height: 52px;
@@ -1047,6 +1054,9 @@ h2 {
   }
 
   #mapView .map-dashboard-card--wide {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    grid-column: 1 / -1;
     padding-bottom: 14px;
     padding-top: 14px;
   }
