@@ -156,7 +156,7 @@ on(stationSearch, "keydown", (event) => {
 on(reloadButton, "click", typeof loadStation === "function" ? loadStation : null);
 [themeToggle, themeToggleOutage].filter(Boolean).forEach((button) => {
   button.addEventListener("click", () => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", { animate: true });
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 });
 on(nearestButton, "click", useNearestStation);

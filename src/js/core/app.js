@@ -412,31 +412,6 @@ function applyAutomaticTheme() {
   setTheme(daylightTheme(), { persist: false });
 }
 
-let themeTransitionTimeout;
-let themeApplyTimeout;
-
-function shouldReduceMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-}
-
-function animateThemeTransition(nextTheme, onPeak) {
-  if (shouldReduceMotion()) {
-    onPeak();
-    return;
-  }
-
-  const root = document.documentElement;
-  window.clearTimeout(themeTransitionTimeout);
-  window.clearTimeout(themeApplyTimeout);
-  root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
-  void root.offsetWidth;
-  root.classList.add("theme-transitioning", `theme-transition-to-${nextTheme}`);
-  themeApplyTimeout = window.setTimeout(onPeak, 900);
-  themeTransitionTimeout = window.setTimeout(() => {
-    root.classList.remove("theme-transitioning", "theme-transition-to-dark", "theme-transition-to-light");
-  }, 1500);
-}
-
 function applyTheme(nextTheme, persist) {
   if (document.activeElement?.matches?.("#stationSearch, #stationSelect")) {
     document.activeElement.blur();
@@ -458,14 +433,8 @@ function applyTheme(nextTheme, persist) {
   themeColor.content = nextTheme === "dark" ? "#000000" : "#f5f7f8";
 }
 
-function setTheme(theme, { persist = true, animate = false } = {}) {
+function setTheme(theme, { persist = true } = {}) {
   const nextTheme = theme === "dark" ? "dark" : "light";
-  const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  if (animate && nextTheme !== currentTheme) {
-    animateThemeTransition(nextTheme, () => applyTheme(nextTheme, persist));
-    return;
-  }
-
   applyTheme(nextTheme, persist);
 }
 
