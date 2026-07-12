@@ -23,6 +23,22 @@ test("interpreta o estado dos elevadores por estação", () => {
   assert.equal(result.stations[1].outOfService, 1);
 });
 
+test("ignora tabelas que aparecem depois do equipamento da última estação", () => {
+  const html = `
+    <div class="accordionElev__title"><div>São Sebastião</div></div>
+    <table><tbody>
+      <tr><td>Tipo</td><td>01</td><td>Átrio</td><td>Operacional</td></tr>
+    </tbody></table>
+    <table><tbody>
+      <tr><td>Outro</td><td>99</td><td>Conteúdo externo</td><td></td></tr>
+    </tbody></table>
+  `;
+  const result = parseElevatorStatus(html);
+
+  assert.equal(result.stations[0].total, 1);
+  assert.equal(result.stations[0].operational, 1);
+});
+
 test("valida pedidos de localização antes de usar serviços externos", async () => {
   await assert.rejects(getGeocode("ab"), { status: 400 });
   await assert.rejects(getStationExits("", "xx", 0, 0), { status: 400 });

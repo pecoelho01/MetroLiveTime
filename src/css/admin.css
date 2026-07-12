@@ -183,6 +183,72 @@
   text-transform: uppercase;
 }
 
+.admin-line-checks {
+  border-top: 1px solid var(--line);
+  display: grid;
+}
+
+.admin-line-check {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  font-size: 12px;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 38px;
+}
+
+.admin-line-check > span:first-child {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.admin-line-marker {
+  background: var(--line-strong);
+  border-radius: 999px;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.admin-line-marker.is-azul {
+  background: var(--blue);
+}
+
+.admin-line-marker.is-amarela {
+  background: var(--yellow);
+}
+
+.admin-line-marker.is-verde {
+  background: var(--green);
+}
+
+.admin-line-marker.is-vermelha {
+  background: var(--red);
+}
+
+.admin-line-state {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  max-width: 58%;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.admin-line-state[data-status="available"] {
+  color: var(--ok);
+}
+
+.admin-line-state[data-status="unavailable"] {
+  color: var(--red);
+}
+
+.admin-line-state[data-status="degraded"] {
+  color: var(--warn);
+}
+
 .admin-configuration {
   display: grid;
   gap: 20px;

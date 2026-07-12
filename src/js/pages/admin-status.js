@@ -134,7 +134,9 @@ function renderHealth(data) {
     detail.textContent = check.detail;
     const latency = document.createElement("small");
     latency.textContent = `${check.latencyMs} ms${check.statusCode ? ` · HTTP ${check.statusCode}` : ""}`;
-    article.append(top, detail, latency);
+    article.append(top, detail);
+    if (Array.isArray(check.lineChecks)) article.append(renderLineChecks(check.lineChecks));
+    article.append(latency);
     return article;
   }));
 
@@ -142,6 +144,35 @@ function renderHealth(data) {
     configurationRow("Credenciais do Metro", data.configuration.metroCredentials),
     configurationRow("Histórico de interrupções", data.configuration.interruptionHistory),
   );
+}
+
+function renderLineChecks(lines) {
+  const list = document.createElement("div");
+  list.className = "admin-line-checks";
+
+  lines.forEach((line) => {
+    const row = document.createElement("div");
+    row.className = "admin-line-check";
+
+    const identity = document.createElement("span");
+    const marker = document.createElement("i");
+    marker.className = `admin-line-marker is-${line.name.toLowerCase()}`;
+    marker.setAttribute("aria-hidden", "true");
+    const name = document.createElement("strong");
+    name.textContent = `Linha ${line.name}`;
+    identity.append(marker, name);
+
+    const state = document.createElement("span");
+    state.className = "admin-line-state";
+    state.dataset.status = line.status;
+    state.textContent = line.detail || (line.predictions === 1
+      ? "1 previsão"
+      : line.predictions > 1 ? `${line.predictions} previsões` : "Sem tempos");
+    row.append(identity, state);
+    list.append(row);
+  });
+
+  return list;
 }
 
 function configurationRow(label, configured) {
