@@ -8,10 +8,18 @@
 }
 
 .network-map__scroller {
+  cursor: grab;
   height: min(68vh, 720px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.network-map__scroller.is-panning {
+  cursor: grabbing;
 }
 
 .network-map__svg {

@@ -162,7 +162,7 @@ function renderMapStations(positionedStations, projection, lineFilter = liveMapE
               <rect class="metro-map-station__door" x="-2.1" y="3" width="4.2" height="7" rx="1"></rect>
             </g>
             <text class="metro-map-station__label" x="${(x + 14).toFixed(1)}" y="${(y - 12).toFixed(1)}">${escapeHtml(station.name)}</text>
-            <circle class="map-hitbox" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18" data-station-path="${escapeHtml(pathForRoute({ station }))}"></circle>
+            <circle class="map-hitbox" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18"></circle>
           </g>
         </a>
       `;
@@ -215,28 +215,30 @@ function renderNetworkMap() {
     <p class="network-map__attribution"><span>Mapa ©</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     <aside id="liveTrainDetails" class="live-train-details" hidden></aside>
   `;
-  networkMap.querySelectorAll("[data-station-path]").forEach((target) => {
-    target.addEventListener("click", () => window.location.assign(target.dataset.stationPath));
-  });
   const scroller = networkMap.querySelector(".network-map__scroller");
-  if (scroller) scroller.scrollLeft = 0;
+  if (scroller) {
+    scroller.scrollLeft = 0;
+    attachLiveMapGestures(scroller);
+  }
   applyLiveMapZoom();
   renderLiveTrainLayer();
   renderMapDashboard();
   syncLiveMapPolling();
 }
 
-function applyLiveMapZoom({ preserveCenter = false } = {}) {
+function applyLiveMapZoom({ preserveCenter = false, anchor = null } = {}) {
   const scroller = networkMap?.querySelector(".network-map__scroller");
   const svg = networkMap?.querySelector(".network-map__svg");
   if (!scroller || !svg || !liveMapState.projection) return;
 
   const previousWidth = svg.getBoundingClientRect().width || liveMapState.projection.width;
   const previousHeight = svg.getBoundingClientRect().height || liveMapState.projection.height;
-  const centerX = scroller.scrollLeft + scroller.clientWidth / 2;
-  const centerY = scroller.scrollTop + scroller.clientHeight / 2;
-  const relativeX = previousWidth ? centerX / previousWidth : 0.5;
-  const relativeY = previousHeight ? centerY / previousHeight : 0.5;
+  const viewportX = anchor?.viewportX ?? scroller.clientWidth / 2;
+  const viewportY = anchor?.viewportY ?? scroller.clientHeight / 2;
+  const contentX = scroller.scrollLeft + viewportX;
+  const contentY = scroller.scrollTop + viewportY;
+  const relativeX = anchor?.relativeX ?? (previousWidth ? contentX / previousWidth : 0.5);
+  const relativeY = anchor?.relativeY ?? (previousHeight ? contentY / previousHeight : 0.5);
   const zoom = clamp(liveMapState.zoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
 
   liveMapState.zoom = zoom;
@@ -250,9 +252,9 @@ function applyLiveMapZoom({ preserveCenter = false } = {}) {
     ? `${Math.ceil(renderedHeight)}px`
     : "";
 
-  if (preserveCenter) {
-    scroller.scrollLeft = Math.max(0, relativeX * renderedWidth - scroller.clientWidth / 2);
-    scroller.scrollTop = Math.max(0, relativeY * renderedHeight - scroller.clientHeight / 2);
+  if (preserveCenter || anchor) {
+    scroller.scrollLeft = Math.max(0, relativeX * renderedWidth - viewportX);
+    scroller.scrollTop = Math.max(0, relativeY * renderedHeight - viewportY);
   }
 
   networkMap.querySelectorAll("[data-map-zoom]").forEach((button) => {
@@ -263,9 +265,144 @@ function applyLiveMapZoom({ preserveCenter = false } = {}) {
   });
 }
 
-function setLiveMapZoom(nextZoom) {
+function setLiveMapZoom(nextZoom, { anchor = null } = {}) {
   liveMapState.zoom = clamp(nextZoom, LIVE_MAP_MIN_ZOOM, LIVE_MAP_MAX_ZOOM);
-  applyLiveMapZoom({ preserveCenter: true });
+  applyLiveMapZoom({ preserveCenter: !anchor, anchor });
+}
+
+function liveMapZoomAnchor(scroller, clientX, clientY) {
+  const svg = scroller.querySelector(".network-map__svg");
+  const scrollerBounds = scroller.getBoundingClientRect();
+  const svgBounds = svg?.getBoundingClientRect();
+  const viewportX = clamp(clientX - scrollerBounds.left, 0, scroller.clientWidth);
+  const viewportY = clamp(clientY - scrollerBounds.top, 0, scroller.clientHeight);
+  const renderedWidth = svgBounds?.width || liveMapState.projection?.width || 1;
+  const renderedHeight = svgBounds?.height || liveMapState.projection?.height || 1;
+
+  return {
+    relativeX: (scroller.scrollLeft + viewportX) / renderedWidth,
+    relativeY: (scroller.scrollTop + viewportY) / renderedHeight,
+    viewportX,
+    viewportY,
+  };
+}
+
+function attachLiveMapGestures(scroller) {
+  const pointers = new Map();
+  let panStart = null;
+  let pinchStart = null;
+  let gestureMoved = false;
+  let suppressClickUntil = 0;
+
+  const pointerCoordinates = (event) => ({ x: event.clientX, y: event.clientY });
+  const pointerDistance = ([first, second]) => Math.hypot(second.x - first.x, second.y - first.y);
+  const pointerMidpoint = ([first, second]) => ({
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+  });
+
+  function beginPan() {
+    const pointer = pointers.values().next().value;
+    panStart = pointer ? {
+      x: pointer.x,
+      y: pointer.y,
+      scrollLeft: scroller.scrollLeft,
+      scrollTop: scroller.scrollTop,
+    } : null;
+    pinchStart = null;
+  }
+
+  function beginPinch() {
+    const activePointers = [...pointers.values()].slice(0, 2);
+    if (activePointers.length < 2) return;
+    const midpoint = pointerMidpoint(activePointers);
+    pinchStart = {
+      anchor: liveMapZoomAnchor(scroller, midpoint.x, midpoint.y),
+      distance: Math.max(pointerDistance(activePointers), 1),
+      midpoint,
+      zoom: liveMapState.zoom,
+    };
+    panStart = null;
+  }
+
+  scroller.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const deltaMultiplier = event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2 ? scroller.clientHeight : 1;
+    const delta = clamp(event.deltaY * deltaMultiplier, -160, 160);
+    const zoomFactor = Math.exp(-delta * 0.0025);
+    const anchor = liveMapZoomAnchor(scroller, event.clientX, event.clientY);
+    setLiveMapZoom(liveMapState.zoom * zoomFactor, { anchor });
+  }, { passive: false });
+
+  scroller.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointers.set(event.pointerId, pointerCoordinates(event));
+    scroller.setPointerCapture?.(event.pointerId);
+    gestureMoved = false;
+    scroller.classList.add("is-panning");
+    if (pointers.size >= 2) beginPinch();
+    else beginPan();
+  });
+
+  scroller.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, pointerCoordinates(event));
+
+    if (pointers.size >= 2) {
+      event.preventDefault();
+      const activePointers = [...pointers.values()].slice(0, 2);
+      if (!pinchStart) beginPinch();
+      if (!pinchStart) return;
+      const midpoint = pointerMidpoint(activePointers);
+      const distance = Math.max(pointerDistance(activePointers), 1);
+      const anchor = {
+        ...pinchStart.anchor,
+        viewportX: pinchStart.anchor.viewportX + midpoint.x - pinchStart.midpoint.x,
+        viewportY: pinchStart.anchor.viewportY + midpoint.y - pinchStart.midpoint.y,
+      };
+      if (Math.abs(distance - pinchStart.distance) > 3
+        || Math.hypot(midpoint.x - pinchStart.midpoint.x, midpoint.y - pinchStart.midpoint.y) > 3) {
+        gestureMoved = true;
+      }
+      setLiveMapZoom(pinchStart.zoom * (distance / pinchStart.distance), { anchor });
+      return;
+    }
+
+    const pointer = pointers.values().next().value;
+    if (!pointer || !panStart) return;
+    const deltaX = pointer.x - panStart.x;
+    const deltaY = pointer.y - panStart.y;
+    if (!gestureMoved && Math.hypot(deltaX, deltaY) <= 4) return;
+    event.preventDefault();
+    gestureMoved = true;
+    scroller.scrollLeft = panStart.scrollLeft - deltaX;
+    scroller.scrollTop = panStart.scrollTop - deltaY;
+  });
+
+  function finishPointer(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (gestureMoved) suppressClickUntil = Date.now() + 500;
+    if (pointers.size >= 2) beginPinch();
+    else if (pointers.size === 1) beginPan();
+    else {
+      panStart = null;
+      pinchStart = null;
+      gestureMoved = false;
+      scroller.classList.remove("is-panning");
+    }
+  }
+
+  scroller.addEventListener("pointerup", finishPointer);
+  scroller.addEventListener("pointercancel", finishPointer);
+  scroller.addEventListener("click", (event) => {
+    if (Date.now() > suppressClickUntil) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClickUntil = 0;
+  }, true);
 }
 
 function shouldRunLiveMap() {
