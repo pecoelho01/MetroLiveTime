@@ -165,9 +165,9 @@ function renderLineChecks(lines) {
     const state = document.createElement("span");
     state.className = "admin-line-state";
     state.dataset.status = line.status;
-    state.textContent = line.detail || (line.predictions === 1
-      ? "1 previsão"
-      : line.predictions > 1 ? `${line.predictions} previsões` : "Sem tempos");
+    state.textContent = line.detail || (Number.isFinite(line.totalPredictions)
+      ? `${line.predictions} / ${line.totalPredictions} válidas (${line.percentage}%)`
+      : line.predictions === 1 ? "1 previsão" : `${line.predictions || 0} previsões`);
     row.append(identity, state);
     list.append(row);
   });

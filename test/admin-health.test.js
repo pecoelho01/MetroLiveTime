@@ -30,7 +30,7 @@ test("resume equipamentos operacionais em relação ao total", () => {
   ]);
 
   assert.deepEqual(result, {
-    detail: "5 / 6 elevadores operacionais em 2 estações",
+    detail: "5 / 6 elevadores operacionais (83%) em 2 estações",
     status: "degraded",
   });
 });
@@ -44,10 +44,10 @@ test("resume as previsões recebidas individualmente por linha", () => {
   ]);
 
   assert.deepEqual(result, [
-    { name: "Azul", status: "available", predictions: 2 },
-    { name: "Amarela", status: "available", predictions: 1 },
-    { name: "Verde", status: "available", predictions: 1 },
-    { name: "Vermelha", status: "available", predictions: 1 },
+    { name: "Azul", status: "available", predictions: 2, totalPredictions: 2, percentage: 100 },
+    { name: "Amarela", status: "available", predictions: 1, totalPredictions: 1, percentage: 100 },
+    { name: "Verde", status: "available", predictions: 1, totalPredictions: 1, percentage: 100 },
+    { name: "Vermelha", status: "available", predictions: 1, totalPredictions: 1, percentage: 100 },
   ]);
 });
 
@@ -60,6 +60,8 @@ test("assinala uma linha sem tempos como indisponível", () => {
 
   assert.equal(result.find((line) => line.name === "Azul").status, "unavailable");
   assert.equal(result.find((line) => line.name === "Azul").predictions, 0);
+  assert.equal(result.find((line) => line.name === "Azul").totalPredictions, 3);
+  assert.equal(result.find((line) => line.name === "Azul").percentage, 0);
   assert.equal(result.find((line) => line.name === "Vermelha").status, "unavailable");
   assert.equal(result.find((line) => line.name === "Vermelha").predictions, 0);
 });
