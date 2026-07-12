@@ -49,14 +49,14 @@ test("explica quando faltam credenciais para tempos reais", async () => {
   }
 });
 
-test("corrige Campo Grande quando o comboio continua para Odivelas", () => {
+test("mantém Campo Grande mesmo quando existem previsões para Odivelas", () => {
   const payload = waitingFixture({ includeDownstreamEvidence: true });
   const result = resolveWaitingDestinations(payload);
   const campoPequeno = result.resposta.find((record) => record.stop_id === "CP");
 
   assert.equal(campoPequeno.destino, "45");
-  assert.equal(campoPequeno.destino1, "43");
-  assert.equal(campoPequeno.origemDestino1, "inferido");
+  assert.equal(campoPequeno.destino1, undefined);
+  assert.equal(campoPequeno.origemDestino1, undefined);
   assert.equal(waitingPayloadForStation(result, "cp").resposta.length, 1);
 });
 
