@@ -15,11 +15,11 @@ const PUBLIC_DIR = join(ROOT_DIR, "public");
 
 const pageDefinitions = {
   "about.html": { pageId: "aboutView" },
-  "home.html": { pageId: "homeView", features: ["departures"] },
+  "home.html": { pageId: "homeView" },
   "index.html": { pageId: "networkChoice" },
-  "journey.html": { pageId: "journeyView", data: ["journey"], features: ["departures", "journey"], styles: ["journey"] },
+  "journey.html": { pageId: "journeyView", styles: ["journey"] },
   "lines.html": { pageId: "linesView" },
-  "map.html": { pageId: "mapView", features: ["departures", "map"], styles: ["map"] },
+  "map.html": { pageId: "mapView", styles: ["map"] },
 };
 
 const navigationTokens = {
@@ -61,27 +61,6 @@ function expandIncludes(template) {
   });
 }
 
-function scriptsForPage(definition, buildId) {
-  const paths = [
-    "/porto-data.js",
-    "/js/data/lisbon.js",
-    "/js/core/networks.js",
-    "/js/core/runtime.js",
-    ...(definition.data || []).map((name) => `/js/data/${name}.js`),
-    "/js/core/dom.js",
-    "/js/core/state.js",
-    "/js/data/copy.js",
-    "/js/core/app.js",
-    ...(definition.features || []).map((name) => `/js/features/${name}.js`),
-    "/js/features/status.js",
-    "/js/pages/app.js",
-  ];
-
-  return paths
-    .map((path) => `    <script src="${path}?v=${buildId}"></script>`)
-    .join("\n");
-}
-
 function stylesForPage(definition, buildId) {
   const paths = [
     "/css/foundation.css",
@@ -113,7 +92,6 @@ function renderPage(sourceFile, definition, buildId) {
     LINES_CURRENT: activeNavigation === "LINES" ? ' aria-current="page"' : "",
     MAP_ACTIVE: activeNavigation === "MAP" ? " active" : "",
     MAP_CURRENT: activeNavigation === "MAP" ? ' aria-current="page"' : "",
-    PAGE_SCRIPTS: scriptsForPage(definition, buildId),
     PAGE_STYLES: stylesForPage(definition, buildId),
     TITLE: title,
   };
