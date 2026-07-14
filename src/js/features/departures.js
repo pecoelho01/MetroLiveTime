@@ -288,7 +288,8 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
   const groups = new Map();
 
   const liveTrains = items
-    .flatMap((item) => expandTrainItem(item));
+    .flatMap((item) => expandTrainItem(item))
+    .filter((train) => isReachableDirection(train.line, selectedStation?.code, train.destinationCode));
   liveTrains.forEach((train) => {
     const key = trainDirectionKey(train);
     if (!groups.has(key)) groups.set(key, []);
