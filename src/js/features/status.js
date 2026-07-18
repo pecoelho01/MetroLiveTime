@@ -452,7 +452,7 @@ function selectStation(code, { updateHistory = true } = {}) {
   if (refreshTimer) window.clearInterval(refreshTimer);
   refreshTimer = window.setInterval(() => {
     if (!document.hidden) loadStation();
-  }, 20000);
+  }, 10000);
 }
 
 function activateView(viewId, { clearStation = viewId === "homeView", updateHistory = true } = {}) {
