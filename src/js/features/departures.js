@@ -80,6 +80,20 @@ function resolveDestinationCode(value) {
   return station?.code || key;
 }
 
+function canonicalDirectionDestinationCode(line, stationCode, destinationCode) {
+  const route = lineRoutes[line] || [];
+  const terminals = lineTerminals[line] || [];
+  if (!line || !stationCode || !destinationCode || !route.length || terminals.includes(destinationCode)) {
+    return destinationCode;
+  }
+
+  const side = directionSide(line, stationCode, destinationCode);
+  if (!side) return destinationCode;
+
+  const terminalCode = side === "toward-start" ? route[0] : route[route.length - 1];
+  return terminals.includes(terminalCode) ? terminalCode : destinationCode;
+}
+
 function normalizeLine(value) {
   const text = normalizeText(String(value || ""));
 
@@ -117,9 +131,12 @@ function expandTrainItem(item, station = selectedStation) {
     return apiPredictions
       .map(([key, value, vehicleId, resolvedDestination]) => {
         const predictionDestination = resolvedDestination || rawDestinationCode;
+        const destinationCode = resolveDestinationCode(predictionDestination);
+        const directionDestinationCode = canonicalDirectionDestinationCode(line, station?.code, destinationCode);
         return {
           destination: String(destinationLabel(predictionDestination)),
-          destinationCode: String(resolveDestinationCode(predictionDestination)),
+          destinationCode: String(destinationCode),
+          directionDestinationCode: String(directionDestinationCode),
           line: String(line),
           vehicleId: vehicleId == null ? "" : String(vehicleId),
           seconds: parseArrivalSeconds(value),
@@ -133,6 +150,7 @@ function expandTrainItem(item, station = selectedStation) {
   }
 
   const destinationCode = resolveDestinationCode(rawDestinationCode);
+  const directionDestinationCode = canonicalDirectionDestinationCode(line, station?.code, destinationCode);
   const destination = destinationLabel(rawDestinationCode);
 
   const entries = Object.entries(item || {});
@@ -142,6 +160,7 @@ function expandTrainItem(item, station = selectedStation) {
     return predictionEntries.map(([key, value]) => ({
       destination: String(destination),
       destinationCode: String(destinationCode),
+      directionDestinationCode: String(directionDestinationCode),
       line: String(line),
       minutes: /hora|previs|arrival/i.test(normalizeText(key)) ? null : parseMinutes(value),
       time: /hora|previs|arrival/i.test(normalizeText(key)) ? String(value) : null,
@@ -156,6 +175,7 @@ function expandTrainItem(item, station = selectedStation) {
   return [{
     destination: String(destination),
     destinationCode: String(destinationCode),
+    directionDestinationCode: String(directionDestinationCode),
     line: String(line),
     minutes: parseMinutes(waitValue),
     time: timeValue ? String(timeValue) : null,
@@ -232,7 +252,7 @@ function estimateArrivals(line, stationCode, destinationCode, now = new Date()) 
 }
 
 function trainDirectionKey(train) {
-  const destinationCode = train.destinationCode || resolveDestinationCode(train.destination);
+  const destinationCode = train.directionDestinationCode || train.destinationCode || resolveDestinationCode(train.destination);
   const side = directionSide(train.line, selectedStation?.code, destinationCode);
 
   return side ? `${train.line} ${side}` : `${train.line} ${normalizeText(train.destination)}`;
@@ -240,7 +260,7 @@ function trainDirectionKey(train) {
 
 function liveMapTrainIdForPrediction(train, station = selectedStation) {
   const line = normalizeLine(train.line);
-  const destinationCode = resolveDestinationCode(train.destinationCode || train.destination);
+  const destinationCode = resolveDestinationCode(train.directionDestinationCode || train.destinationCode || train.destination);
   const side = directionSide(line, station?.code, destinationCode);
   const vehicleId = String(train.vehicleId || "").trim();
 
@@ -289,7 +309,11 @@ function groupByDestination(items, { includeEstimates = true } = {}) {
 
   const liveTrains = items
     .flatMap((item) => expandTrainItem(item))
-    .filter((train) => isReachableDirection(train.line, selectedStation?.code, train.destinationCode));
+    .filter((train) => isReachableDirection(
+      train.line,
+      selectedStation?.code,
+      train.directionDestinationCode || train.destinationCode,
+    ));
   liveTrains.forEach((train) => {
     const key = trainDirectionKey(train);
     if (!groups.has(key)) groups.set(key, []);

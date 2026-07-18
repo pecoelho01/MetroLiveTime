@@ -527,7 +527,7 @@ function buildLiveMapTrains(payload, fetchedAt = Date.now()) {
         const line = normalizeLine(train.line);
         const route = lineRoutes[line] || [];
         const stationIndex = route.indexOf(stationCode);
-        const destinationCode = resolveDestinationCode(train.destinationCode || train.destination);
+        const destinationCode = resolveDestinationCode(train.directionDestinationCode || train.destinationCode || train.destination);
         const side = directionSide(line, stationCode, destinationCode);
 
         if (!line || !route.length || stationIndex < 0 || !side) return;

@@ -432,7 +432,7 @@ async function loadJourneyLiveTimes(journey) {
       return asArray(data)
         .flatMap((item) => expandTrainItem(item, station))
         .filter((train) => {
-          const destinationCode = train.destinationCode || resolveDestinationCode(train.destination);
+          const destinationCode = train.directionDestinationCode || train.destinationCode || resolveDestinationCode(train.destination);
           return train.source === "live"
             && train.line === segment.line
             && directionSide(segment.line, station.code, destinationCode) === targetSide
