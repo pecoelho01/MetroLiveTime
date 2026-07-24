@@ -4,14 +4,14 @@ import type {
   HealthStatus,
 } from "@/features/admin-status/types";
 import { normalizeText } from "@/lib/text";
+import { elevatorsService } from "@/server/features/elevators/elevators.service";
+import { lineStatusService } from "@/server/features/line-status/line-status.service";
+import {
+  isWaitingPayload,
+  stationsService,
+} from "@/server/features/stations/stations.service";
 import { getInterruptionSummary } from "@/server/interruptions";
 import { asRecord, createHttpError, type HttpError } from "@/server/http";
-import {
-  getElevatorStatus,
-  getResolvedWaiting,
-  getStatus,
-  isWaitingPayload,
-} from "@/server/metro-lisboa";
 
 const LINES = ["Azul", "Amarela", "Verde", "Vermelha"];
 
@@ -24,7 +24,7 @@ interface CheckResult {
 export async function getAdminHealth() {
   const checks = await Promise.all([
     runCheck("line-status", "Estado das linhas", async () => {
-      const result = asRecord(await getStatus());
+      const result = asRecord(await lineStatusService.getStatus());
       const response = asRecord(result?.resposta);
       if (!response) throw createHttpError("Resposta inválida.", 502);
       const lineChecks = LINES.map((name) => {
@@ -47,12 +47,12 @@ export async function getAdminHealth() {
       };
     }),
     runCheck("waiting-times", "Tempos em tempo real", async () => {
-      const result = await getResolvedWaiting("ALL");
+      const result = await stationsService.getDepartures("ALL");
       if (!isWaitingPayload(result)) throw createHttpError("Resposta inválida.", 502);
       return `${result.resposta.length} registos recebidos`;
     }),
     runCheck("elevators", "Elevadores", async () => {
-      const result = await getElevatorStatus();
+      const result = await elevatorsService.getStatus();
       const total = result.stations.reduce((sum, station) => sum + station.total, 0);
       const operational = result.stations.reduce((sum, station) => sum + station.operational, 0);
       return {

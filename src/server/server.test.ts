@@ -6,9 +6,9 @@ import {
   hasValidSession,
   parseCookies,
 } from "@/server/admin-auth";
+import { parseElevatorStatus } from "@/server/features/elevators/elevators.mapper";
+import { waitingPayloadForStation } from "@/server/features/stations/stations.mapper";
 import { normalizeLineBreakdown, safeCount } from "@/server/interruptions";
-import { parseElevatorStatus } from "@/server/metro-lisboa";
-import { waitingPayloadForStation } from "@/server/waiting";
 
 describe("serviços do servidor", () => {
   it("filtra o snapshot de tempos por estação", () => {
