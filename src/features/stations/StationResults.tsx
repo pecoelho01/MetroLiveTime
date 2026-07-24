@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { DepartureCards } from "@/features/stations/DepartureCards";
 import { StationDetails } from "@/features/stations/StationDetails";
@@ -75,10 +77,18 @@ function SelectedStationHeader({
         </p>
         <h2>{station.name}</h2>
       </div>
-      <RefreshButton
-        loading={loading}
-        onRefresh={() => void onRefresh()}
-      />
+      <div className="selected-actions">
+        <RefreshButton
+          loading={loading}
+          onRefresh={() => void onRefresh()}
+        />
+        <Link
+          className="station-change-link"
+          href={`/${network.slug}` as Route}
+        >
+          Mudar estação
+        </Link>
+      </div>
     </div>
   );
 }

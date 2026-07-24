@@ -1,4 +1,4 @@
-const CACHE_NAME = "metro-live-time-next-v1";
+const CACHE_NAME = "metro-live-time-next-v2";
 const APP_SHELL = [
   "/",
   "/assets/favicon.svg",

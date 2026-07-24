@@ -49,16 +49,20 @@
   padding: 0;
 }
 
-.status-card__toggle {
+.status-card__toggle,
+.status-card__summary {
   background: transparent;
   border: 0;
   color: inherit;
-  cursor: pointer;
   display: grid;
   gap: 10px;
   padding: 18px 20px;
   text-align: left;
   width: 100%;
+}
+
+.status-card__toggle {
+  cursor: pointer;
 }
 
 .status-card .status-top {
@@ -113,8 +117,10 @@
   border-top: 1px solid color-mix(in srgb, var(--status-accent) 22%, var(--line));
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 100%;
   margin: 0;
   padding: 14px 18px 16px;
+  width: 100%;
 }
 
 .status-history[hidden] {
@@ -125,6 +131,7 @@
   display: grid;
   gap: 3px;
   justify-items: center;
+  min-width: 0;
 }
 
 .status-history > div + div {
@@ -149,6 +156,9 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
   text-transform: lowercase;
 }
 
@@ -168,14 +178,51 @@
   --status-accent: var(--red);
 }
 
+.status-card.porto-a {
+  --status-accent: #199fda;
+}
+
+.status-card.porto-b {
+  --status-accent: #c63920;
+}
+
+.status-card.porto-c {
+  --status-accent: #a3be31;
+}
+
+.status-card.porto-d {
+  --status-accent: #ebbc14;
+}
+
+.status-card.porto-e {
+  --status-accent: #736eb0;
+}
+
+.status-card.porto-f {
+  --status-accent: #ee731c;
+}
+
 .status-card.blue,
 .status-card.yellow,
 .status-card.green,
-.status-card.red {
+.status-card.red,
+.status-card.porto-a,
+.status-card.porto-b,
+.status-card.porto-c,
+.status-card.porto-d,
+.status-card.porto-e,
+.status-card.porto-f {
   background:
     linear-gradient(90deg, var(--status-accent) 0 6px, transparent 6px),
     var(--surface);
   border-color: color-mix(in srgb, var(--status-accent) 36%, var(--line));
+}
+
+.status-card.yellow .status-train-icon,
+.status-card.porto-c .status-train-icon,
+.status-card.porto-d .status-train-icon,
+.status-card.porto-f .status-train-icon {
+  color: #101416;
 }
 
 .status-top {
@@ -199,6 +246,7 @@
 }
 
 .status-card__toggle .status-state,
+.status-card__summary .status-state,
 .status-card__toggle .status-detail {
   margin-left: 62px;
 }

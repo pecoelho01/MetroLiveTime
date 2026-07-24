@@ -82,6 +82,44 @@ export function StationAccessibility({
   );
 }
 
+export function StationAccessibilityOverview({
+  station,
+  network,
+}: {
+  station: Station;
+  network: NetworkConfig;
+}) {
+  const details = useMemo(
+    () => getAccessibilityDetails(station, network),
+    [network, station],
+  );
+  const title = details.full
+    ? "Acessibilidade plena"
+    : "Acessibilidade condicionada";
+  const description = details.full
+    ? "Percurso acessível entre a rua e os cais."
+    : "O percurso entre a rua e os cais inclui escadas.";
+
+  return (
+    <div className="station-accessibility-overview">
+      <div className={`accessibility-overview__status${details.full ? "" : " limited"}`}>
+        <span className="accessibility-status__dot" aria-hidden="true" />
+        <div>
+          <strong>{title}</strong>
+          <p>{description}</p>
+        </div>
+      </div>
+      {network.id === "lisbon" ? (
+        <ElevatorStatus station={station} compact />
+      ) : (
+        <p className="accessibility-overview__operator">
+          Estado dos elevadores não disponibilizado em tempo real.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AccessibilitySummary({
   details,
 }: {
@@ -106,7 +144,13 @@ function AccessibilitySummary({
   );
 }
 
-function ElevatorStatus({ station }: { station: Station }) {
+function ElevatorStatus({
+  station,
+  compact = false,
+}: {
+  station: Station;
+  compact?: boolean;
+}) {
   const [status, setStatus] =
     useState<ElevatorStationStatus | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -171,7 +215,7 @@ function ElevatorStatus({ station }: { station: Station }) {
     );
   }
 
-  return <ElevatorEquipmentList status={status} />;
+  return <ElevatorEquipmentList status={status} compact={compact} />;
 }
 
 function ElevatorMessage({
@@ -193,11 +237,29 @@ function ElevatorMessage({
 
 function ElevatorEquipmentList({
   status,
+  compact,
 }: {
   status: ElevatorStationStatus;
+  compact: boolean;
 }) {
   const disrupted = status.outOfService > 0;
   const state = disrupted ? "disrupted" : "operational";
+
+  if (compact) {
+    return (
+      <div className={`elevator-operationality ${state}`}>
+        <div className="elevator-summary">
+          <span className={`elevator-state-dot ${state}`} />
+          <span>
+            <strong>
+              {status.operational} de {status.total} elevadores operacionais
+            </strong>
+            {disrupted ? ` · ${status.outOfService} fora de serviço` : ""}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`elevator-operationality ${state}`}>

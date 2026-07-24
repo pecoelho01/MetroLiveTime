@@ -71,7 +71,7 @@ function DepartureDirection({
         </span>
       </div>
 
-      {group.trains.map((train, index) => (
+      {group.trains.slice(0, 3).map((train, index) => (
         <DepartureRow
           key={`${train.vehicleId}-${train.destination}-${index}`}
           train={train}
@@ -95,7 +95,7 @@ function DepartureRow({
   station: Station;
   network: NetworkConfig;
 }) {
-  const followId = train.source === "live"
+  const followId = train.source === "live" && index === 0
     ? liveMapTrainId(train, station, network)
     : "";
 

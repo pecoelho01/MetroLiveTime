@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { MainNavigation } from "@/components/layout/MainNavigation";
 import { ServiceAlert } from "@/components/layout/ServiceAlert";
 import { NetworkStatusProvider } from "@/features/line-status/NetworkStatusProvider";
@@ -19,6 +20,17 @@ export default async function MetroLayout({
   return (
     <NetworkStatusProvider network={network}>
       <main id="appShell" className="shell">
+        <header className="mobile-app-header">
+          <strong>MetroLiveTime</strong>
+          <div>
+            <span>{network.label}</span>
+            <span className="mobile-app-header__live">
+              <span aria-hidden="true" />
+              Ao vivo
+            </span>
+            <ThemeToggle />
+          </div>
+        </header>
         <MainNavigation network={network} />
         {children}
       </main>

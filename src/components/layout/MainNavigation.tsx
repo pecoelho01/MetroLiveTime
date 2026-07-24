@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import type { NetworkConfig } from "@/networks/types";
 
 const navigation = [
@@ -75,25 +76,40 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
 
   return (
     <nav className="main-menu" aria-label="Menu principal">
-      {navigation.map((item) => {
-        const suffix = item.segment ? `/${item.segment}` : "";
-        const href = `/${network.slug}${suffix}`;
-        const active = item.segment
-          ? pathname === href || pathname.startsWith(`${href}/`)
-          : pathname === href || pathname.startsWith(`${href}/estacoes/`);
+      <Link className="main-menu__brand" href={`/${network.slug}` as Route}>
+        MetroLiveTime
+      </Link>
 
-        return (
-          <Link
-            key={item.segment || "home"}
-            className={`menu-item${active ? " active" : ""}`}
-            href={href as Route}
-            aria-current={active ? "page" : undefined}
-          >
-            <NavigationIcon name={item.icon} />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+      <div className="main-menu__links">
+        {navigation.map((item) => {
+          const suffix = item.segment ? `/${item.segment}` : "";
+          const href = `/${network.slug}${suffix}`;
+          const active = item.segment
+            ? pathname === href || pathname.startsWith(`${href}/`)
+            : pathname === href || pathname.startsWith(`${href}/estacoes/`);
+
+          return (
+            <Link
+              key={item.segment || "home"}
+              className={`menu-item${active ? " active" : ""}`}
+              href={href as Route}
+              aria-current={active ? "page" : undefined}
+            >
+              <NavigationIcon name={item.icon} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="main-menu__meta">
+        <span>{network.label}</span>
+        <span className="main-menu__live">
+          <span aria-hidden="true" />
+          Ao vivo
+        </span>
+        <ThemeToggle />
+      </div>
     </nav>
   );
 }

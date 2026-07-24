@@ -96,15 +96,17 @@ function EstimatedLineCard({
 
   return (
     <article className={`status-card ${lineClass}`}>
-      <div className="status-top">
-        <span className={`selected-line ${lineClass}`} />
-        <span className="status-code">Linha {line}</span>
+      <div className="status-card__summary">
+        <div className="status-top">
+          <LineTrainIcon />
+          <span className="status-code">Linha {line}</span>
+        </div>
+        <div className="status-state">
+          <span className="status-led" />
+          <strong>Estimado</strong>
+        </div>
+        <span className="status-note">dados GTFS locais</span>
       </div>
-      <div className="status-state">
-        <span className="status-led" />
-        <strong>Estimado</strong>
-      </div>
-      <span className="status-note">dados GTFS locais</span>
     </article>
   );
 }
@@ -141,12 +143,7 @@ function LiveLineCard({
         onClick={() => onToggle(line)}
       >
         <div className="status-top">
-          <span className="status-train-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <rect x="6" y="3" width="12" height="15" rx="3" />
-              <path d="M8.5 7.5h7M8 13h.01M16 13h.01M9 18l-2 3M15 18l2 3" />
-            </svg>
-          </span>
+          <LineTrainIcon />
           <span className="status-code">Linha {line}</span>
           <span className="status-chevron" aria-hidden="true" />
         </div>
@@ -159,6 +156,17 @@ function LiveLineCard({
 
       {expanded ? <InterruptionHistory metrics={metrics} /> : null}
     </article>
+  );
+}
+
+function LineTrainIcon() {
+  return (
+    <span className="status-train-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <rect x="6" y="3" width="12" height="15" rx="3" />
+        <path d="M8.5 7.5h7M8 13h.01M16 13h.01M9 18l-2 3M15 18l2 3" />
+      </svg>
+    </span>
   );
 }
 
