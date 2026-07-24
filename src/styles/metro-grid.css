@@ -687,11 +687,6 @@
     box-shadow: none;
   }
 
-  [data-theme="dark"] .network-map__tile {
-    filter: grayscale(1) brightness(0.46) contrast(1.18);
-    opacity: 0.42;
-  }
-
   .network-map__status,
   .network-map__filters,
   .network-map__zoom,

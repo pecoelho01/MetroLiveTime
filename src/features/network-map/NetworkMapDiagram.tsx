@@ -2,11 +2,20 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { useRef, useState } from "react";
 import {
   liveTrainPosition,
   type LiveTrain,
   type LiveTrainPosition,
 } from "@/features/network-map/live-map";
+import {
+  MAP_ZOOM_STEP,
+  mapZoomFromWheel,
+  MAXIMUM_MAP_ZOOM,
+  MINIMUM_MAP_ZOOM,
+  scrollPositionAfterZoom,
+  shouldZoomMapWithWheel,
+} from "@/features/network-map/map-interactions";
 import {
   routePoints,
   type MapProjection,
@@ -24,6 +33,7 @@ export function NetworkMapDiagram({
   selectedTrain,
   zoom,
   now,
+  onZoomChange,
   onSelectTrain,
 }: {
   network: NetworkConfig;
@@ -34,10 +44,195 @@ export function NetworkMapDiagram({
   selectedTrain: LiveTrain | null;
   zoom: number;
   now: number;
+  onZoomChange: (zoom: number) => void;
   onSelectTrain: (train: LiveTrain) => void;
 }) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
+  const draggedRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) {
+      return;
+    }
+
+    const scroller = event.currentTarget;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: scroller.scrollLeft,
+      scrollTop: scroller.scrollTop,
+    };
+    draggedRef.current = false;
+    scroller.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const horizontalMovement = event.clientX - drag.startX;
+    const verticalMovement = event.clientY - drag.startY;
+    if (Math.hypot(horizontalMovement, verticalMovement) > 4) {
+      draggedRef.current = true;
+      setIsDragging(true);
+    }
+
+    event.currentTarget.scrollLeft = drag.scrollLeft - horizontalMovement;
+    event.currentTarget.scrollTop = drag.scrollTop - verticalMovement;
+  }
+
+  function endPointerDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+    setIsDragging(false);
+
+    if (draggedRef.current) {
+      window.setTimeout(() => {
+        draggedRef.current = false;
+      }, 0);
+    }
+  }
+
+  function handleClickCapture(event: React.MouseEvent<HTMLDivElement>) {
+    if (!draggedRef.current) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
+    const nativeEvent = event.nativeEvent as WheelEvent & {
+      wheelDelta?: number;
+    };
+    const shouldZoom = shouldZoomMapWithWheel({
+      ctrlKey: event.ctrlKey,
+      deltaMode: event.deltaMode,
+      deltaX: event.deltaX,
+      deltaY: event.deltaY,
+      metaKey: event.metaKey,
+      wheelDelta: nativeEvent.wheelDelta,
+    });
+
+    event.preventDefault();
+
+    if (!shouldZoom) {
+      scroller.scrollBy({
+        left: event.shiftKey && event.deltaX === 0
+          ? event.deltaY
+          : event.deltaX,
+        top: event.shiftKey ? 0 : event.deltaY,
+      });
+      return;
+    }
+
+    const nextZoom = mapZoomFromWheel(zoom, event.deltaY);
+    if (nextZoom === zoom) {
+      return;
+    }
+
+    const bounds = scroller.getBoundingClientRect();
+    const viewportX = event.clientX - bounds.left;
+    const viewportY = event.clientY - bounds.top;
+    const nextScrollLeft = scrollPositionAfterZoom({
+      currentScroll: scroller.scrollLeft,
+      currentZoom: zoom,
+      nextZoom,
+      viewportCoordinate: viewportX,
+    });
+    const nextScrollTop = scrollPositionAfterZoom({
+      currentScroll: scroller.scrollTop,
+      currentZoom: zoom,
+      nextZoom,
+      viewportCoordinate: viewportY,
+    });
+
+    onZoomChange(nextZoom);
+    window.requestAnimationFrame(() => {
+      scroller.scrollLeft = nextScrollLeft;
+      scroller.scrollTop = nextScrollTop;
+    });
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    const movement = event.shiftKey ? 120 : 48;
+    const scroller = event.currentTarget;
+
+    switch (event.key) {
+      case "ArrowLeft":
+        scroller.scrollBy({ left: -movement });
+        break;
+      case "ArrowRight":
+        scroller.scrollBy({ left: movement });
+        break;
+      case "ArrowUp":
+        scroller.scrollBy({ top: -movement });
+        break;
+      case "ArrowDown":
+        scroller.scrollBy({ top: movement });
+        break;
+      case "+":
+      case "=":
+        onZoomChange(Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP));
+        break;
+      case "-":
+        onZoomChange(Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP));
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+  }
+
   return (
-    <div className="network-map__scroller">
+    <div
+      ref={scrollerRef}
+      className={[
+        "network-map__scroller",
+        isDragging ? "is-dragging" : "",
+      ].filter(Boolean).join(" ")}
+      tabIndex={0}
+      aria-label={[
+        "Mapa interativo.",
+        "Arraste para deslocar.",
+        "Use a roda do rato ou a pinça no trackpad para ampliar.",
+      ].join(" ")}
+      onClickCapture={handleClickCapture}
+      onKeyDown={handleKeyDown}
+      onPointerCancel={endPointerDrag}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endPointerDrag}
+      onWheel={handleWheel}
+    >
       <svg
         className="network-map__svg"
         viewBox={`0 0 ${projection.width} ${projection.height}`}
