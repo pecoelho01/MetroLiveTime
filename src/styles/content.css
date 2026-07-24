@@ -1,17 +1,7 @@
 /* Página Sobre e alertas de circulação. */
 
-.about-copy {
-  color: var(--muted);
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.6;
-}
+@layer features {
 
-.about-copy p {
-  margin: 0;
-}
 
 .about-copy a {
   color: var(--ink);
@@ -23,6 +13,19 @@
 
 .about-copy a:hover {
   text-decoration-color: var(--ink);
+}
+
+.about-copy {
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.about-copy p {
+  margin: 0;
 }
 
 .feedback-box {
@@ -115,4 +118,62 @@
   padding: 0 14px;
   text-transform: uppercase;
   width: 100%;
+}
+}
+
+@layer refinements {
+
+
+@media (min-width: 960px) {
+  #aboutView .results {
+    margin: 0 auto;
+    max-width: 920px;
+    width: 100%;
+  }
+}
+
+
+.service-alert__panel {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+
+
+.feedback-link,
+.service-alert__close {
+  border-radius: var(--radius);
+}
+
+
+.feedback-link,
+.service-alert__close {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  line-height: 1.15;
+  min-height: 42px;
+  text-align: center;
+}
+
+
+.feedback-box,
+.service-alert__line {
+  border-radius: var(--radius);
+}
+
+
+.feedback-box {
+  background: var(--surface);
+}
+
+
+.about-copy {
+  font-size: 15px;
+  max-width: 760px;
+}
+
+
+.service-alert__panel {
+  box-shadow: var(--shadow-soft);
+}
 }

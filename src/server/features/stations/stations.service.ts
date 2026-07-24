@@ -1,6 +1,5 @@
 import {
   isWaitingPayload,
-  resolveWaitingDestinations,
   waitingPayloadForStation,
 } from "@/server/features/stations/stations.mapper";
 import {
@@ -59,7 +58,6 @@ export class StationsService {
 
     this.snapshotRequest = this.gateway
       .fetchWaitingTimes("ALL")
-      .then(resolveWaitingDestinations)
       .then((snapshot) => {
         this.cachedSnapshot = {
           value: snapshot,

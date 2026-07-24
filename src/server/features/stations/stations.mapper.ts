@@ -3,10 +3,6 @@ export interface WaitingPayload {
   [key: string]: unknown;
 }
 
-export function resolveWaitingDestinations<T>(payload: T): T {
-  return payload;
-}
-
 export function waitingPayloadForStation(
   payload: unknown,
   stationCode: string,

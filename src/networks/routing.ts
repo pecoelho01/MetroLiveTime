@@ -1,4 +1,4 @@
-import { normalizeText, slugify } from "@/lib/text";
+import { slugify } from "@/lib/text";
 import type { NetworkConfig, Station } from "@/networks/types";
 
 export function stationSlug(station: Station, network: NetworkConfig): string {
@@ -15,17 +15,5 @@ export function stationFromSlug(slug: string, network: NetworkConfig): Station |
 
   return network.stations.find((station) => {
     return stationSlug(station, network) === normalizedSlug || slugify(station.code) === normalizedSlug;
-  }) ?? null;
-}
-
-export function findStation(query: string, network: NetworkConfig): Station | null {
-  const normalizedQuery = normalizeText(query.trim());
-  if (!normalizedQuery) return null;
-
-  return network.stations.find((station) => {
-    return normalizeText(station.name) === normalizedQuery
-      || normalizeText(station.code) === normalizedQuery;
-  }) ?? network.stations.find((station) => {
-    return normalizeText(`${station.name} ${station.code}`).includes(normalizedQuery);
   }) ?? null;
 }

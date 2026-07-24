@@ -55,11 +55,3 @@ export function getNetworkBySlug(slug: string): NetworkConfig | null {
   const networkId = networkIdsBySlug[slug as NetworkSlug];
   return networkId ? networks[networkId] : null;
 }
-
-export function isNetworkSlug(slug: string): slug is NetworkSlug {
-  return slug in networkIdsBySlug;
-}
-
-export function allNetworks(): NetworkConfig[] {
-  return Object.values(networks);
-}

@@ -59,7 +59,10 @@ npm run check
 npm test
 ```
 
-`check` executa a validação TypeScript e o ESLint. Os testes cobrem dados das redes, rotas de estação, sentidos dos comboios, planeamento de viagens, sessões administrativas e normalização das integrações.
+`check` gera os tipos das rotas do Next.js, executa a validação TypeScript e
+o ESLint. Os testes cobrem dados das redes, rotas de estação, sentidos dos
+comboios, planeamento de viagens, sessões administrativas e normalização das
+integrações.
 
 ## Variáveis de ambiente
 
@@ -113,7 +116,7 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 │   ├── lib/                        # Utilitários universais
 │   ├── networks/                   # Dados e configuração das duas redes
 │   ├── server/                     # Integrações externas, autenticação e serviços
-│   └── styles/                     # Sistema visual e estilos responsivos
+│   └── styles/                     # Estilos globais organizados por funcionalidade
 ├── supabase/                       # Migrações e monitor de interrupções
 ├── next.config.ts
 ├── tsconfig.json

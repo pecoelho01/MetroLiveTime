@@ -1,9 +1,12 @@
 supabase/.temp/
 .next/
 node_modules/
-.env
-.env.local
+.env*
+!.env.example
 .vercel/
 coverage/
 *.tsbuildinfo
 AGENTS.md
+next-env.d.ts
+.DS_Store
+npm-debug.log*

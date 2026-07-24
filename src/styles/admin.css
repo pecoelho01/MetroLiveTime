@@ -1,3 +1,50 @@
+/* Área administrativa e diagnóstico dos serviços. */
+
+@layer features {
+
+
+.admin-pin-row input {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.34em;
+  min-width: 0;
+  padding: 11px 14px;
+  width: 100%;
+}
+
+.admin-pin-row input:focus {
+  border-color: var(--ink);
+  outline: 2px solid transparent;
+}
+
+.admin-pin-row button {
+  align-items: center;
+  border: 1px solid var(--active);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 800;
+  justify-content: center;
+  line-height: 1;
+  min-height: 46px;
+  padding: 0 18px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.admin-pin-row button {
+  background: var(--active);
+  color: var(--on-active);
+}
+
+.admin-pin-row button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .admin-page {
   min-height: 100vh;
 }
@@ -13,7 +60,6 @@
 
 .admin-header,
 .admin-summary,
-.admin-health-top,
 .admin-summary-actions,
 .admin-pin-row,
 .admin-config-list > div {
@@ -60,24 +106,6 @@
   text-transform: uppercase;
 }
 
-.admin-pin-row input {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.34em;
-  min-width: 0;
-  padding: 11px 14px;
-  width: 100%;
-}
-
-.admin-pin-row input:focus {
-  border-color: var(--ink);
-  outline: 2px solid transparent;
-}
-
-.admin-pin-row button,
 .admin-secondary {
   align-items: center;
   border: 1px solid var(--active);
@@ -93,18 +121,12 @@
   text-transform: uppercase;
 }
 
-.admin-pin-row button {
-  background: var(--active);
-  color: var(--on-active);
-}
-
 .admin-secondary {
   background: var(--surface);
   border-color: var(--line-strong);
   color: var(--ink);
 }
 
-.admin-pin-row button:disabled,
 .admin-secondary:disabled {
   cursor: wait;
   opacity: 0.6;
@@ -157,10 +179,6 @@
   min-height: 18px;
 }
 
-.admin-message.is-error {
-  color: var(--red);
-}
-
 .admin-health-grid {
   display: grid;
   gap: 12px;
@@ -188,11 +206,6 @@
   text-transform: uppercase;
 }
 
-.admin-line-checks {
-  border-top: 1px solid var(--line);
-  display: grid;
-}
-
 .admin-line-check {
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -207,51 +220,6 @@
   align-items: center;
   display: inline-flex;
   gap: 8px;
-}
-
-.admin-line-marker {
-  background: var(--line-strong);
-  border-radius: 999px;
-  display: inline-block;
-  height: 8px;
-  width: 8px;
-}
-
-.admin-line-marker.is-azul {
-  background: var(--blue);
-}
-
-.admin-line-marker.is-amarela {
-  background: var(--yellow);
-}
-
-.admin-line-marker.is-verde {
-  background: var(--green);
-}
-
-.admin-line-marker.is-vermelha {
-  background: var(--red);
-}
-
-.admin-line-state {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  max-width: 58%;
-  text-align: right;
-  text-transform: uppercase;
-}
-
-.admin-line-state[data-status="available"] {
-  color: var(--ok);
-}
-
-.admin-line-state[data-status="unavailable"] {
-  color: var(--red);
-}
-
-.admin-line-state[data-status="degraded"] {
-  color: var(--warn);
 }
 
 .admin-configuration {
@@ -283,7 +251,7 @@
   }
 
   .admin-header,
-  .admin-summary {
+.admin-summary {
     align-items: flex-start;
   }
 
@@ -299,4 +267,5 @@
   .admin-login {
     margin-top: 24px;
   }
+}
 }
