@@ -120,6 +120,21 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 └── vitest.config.ts
 ```
 
+### Convenções de organização
+
+- Os ficheiros `page.tsx` tratam apenas da rota, metadados e validação dos
+  parâmetros recebidos pelo Next.js.
+- Cada pasta em `features/` agrupa a interface, hooks, tipos e regras de uma
+  funcionalidade concreta.
+- Os componentes de ecrã coordenam o estado; componentes menores tratam apenas
+  de apresentar uma secção da interface.
+- Os hooks com prefixo `use` concentram efeitos, atualizações periódicas e
+  persistência no browser.
+- `server/` contém código que nunca deve ser importado diretamente por um
+  componente cliente.
+- `networks/` é a fonte única para diferenças entre Lisboa e Porto.
+- Funções reutilizáveis e sem dependências de React ficam em `lib/`.
+
 ## Rotas
 
 - `/` — escolha da rede.

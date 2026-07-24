@@ -150,9 +150,9 @@ export function parseElevatorStatus(html: string): ElevatorStatus {
     const equipment = [...stationBlock.matchAll(
       /<tr[^>]*>\s*<td>[\s\S]*?<\/td>\s*<td>([\s\S]*?)<\/td>\s*<td>([\s\S]*?)<\/td>\s*<td>([\s\S]*?)<\/td>/g,
     )].map((row) => {
-      const number = decodeHtml(row[1]);
-      const location = decodeHtml(row[2]);
-      const label = decodeHtml(row[3]);
+      const number = textFromHtml(row[1]);
+      const location = textFromHtml(row[2]);
+      const label = textFromHtml(row[3]);
       return { number, location, label, operational: /^operacional$/i.test(label) };
     });
     if (equipment.length === 0) return;
@@ -198,7 +198,12 @@ export async function getElevatorStatus(): Promise<ElevatorStatus> {
       },
       body: "action=estado_linha_ajax_2022_nova_action",
     });
-    if (!response.ok) throw createHttpError(`Estado dos elevadores indisponível: HTTP ${response.status}`, response.status);
+    if (!response.ok) {
+      throw createHttpError(
+        `Estado dos elevadores indisponível: HTTP ${response.status}`,
+        response.status,
+      );
+    }
     const result = parseElevatorStatus(response.text);
     if (result.stations.length === 0) throw createHttpError("O Metro não devolveu o estado dos elevadores.", 502);
     cachedElevatorStatus = { value: result, expiresAt: Date.now() + ELEVATOR_CACHE_MS };
@@ -208,6 +213,16 @@ export async function getElevatorStatus(): Promise<ElevatorStatus> {
   });
 
   return elevatorStatusPromise;
+}
+
+function textFromHtml(value: unknown): string {
+  return decodeHtml(
+    String(value ?? "")
+      .replace(/<br\s*\/?>/gi, " / ")
+      .replace(/<[^>]+>/g, " "),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function missingCredentialsError() {

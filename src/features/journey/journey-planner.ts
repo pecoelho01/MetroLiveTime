@@ -1,4 +1,7 @@
+import { distanceInMeters } from "@/lib/geo";
 import type { NetworkConfig, Station } from "@/networks/types";
+
+export { distanceInMeters } from "@/lib/geo";
 
 export interface JourneySegment {
   line: string;
@@ -101,20 +104,6 @@ export function journeyDirection(segment: JourneySegment, network: NetworkConfig
   const endIndex = route.indexOf(segment.codes.at(-1) || "");
   const terminalCode = endIndex > startIndex ? route.at(-1) : route[0];
   return network.stations.find((station) => station.code === terminalCode) ?? null;
-}
-
-export function distanceInMeters(
-  first: [number, number],
-  second: [number, number],
-): number {
-  const toRadians = (value: number) => value * Math.PI / 180;
-  const latitudeDelta = toRadians(second[0] - first[0]);
-  const longitudeDelta = toRadians(second[1] - first[1]);
-  const a = Math.sin(latitudeDelta / 2) ** 2
-    + Math.cos(toRadians(first[0]))
-    * Math.cos(toRadians(second[0]))
-    * Math.sin(longitudeDelta / 2) ** 2;
-  return 6_371_000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 export function bestDestinationStation(

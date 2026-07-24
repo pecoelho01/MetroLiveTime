@@ -27,8 +27,18 @@ describe("serviços do servidor", () => {
     const html = `
       <div class="accordionElev__title"><div>Alameda</div></div>
       <tbody>
-        <tr><td></td><td>1</td><td>Átrio - cais</td><td>Operacional</td></tr>
-        <tr><td></td><td>2</td><td>Rua - átrio</td><td>Fora de serviço</td></tr>
+        <tr>
+          <td></td>
+          <td>1</td>
+          <td>Átrio <br/> cais</td>
+          <td><div><div>Operacional</div></div></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>2</td>
+          <td>Rua - átrio</td>
+          <td><div><div>Fora de serviço</div></div></td>
+        </tr>
       </tbody>
     `;
     const result = parseElevatorStatus(html);
@@ -37,6 +47,19 @@ describe("serviços do servidor", () => {
       total: 2,
       operational: 1,
       outOfService: 1,
+      equipment: [
+        {
+          number: "1",
+          location: "Átrio / cais",
+          label: "Operacional",
+          operational: true,
+        },
+        {
+          number: "2",
+          label: "Fora de serviço",
+          operational: false,
+        },
+      ],
     });
   });
 

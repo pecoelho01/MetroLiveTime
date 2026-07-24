@@ -33,11 +33,16 @@
 }
 
 .network-map__tiles {
-  opacity: 0.9;
+  opacity: 0.82;
 }
 
 .network-map__tile {
   pointer-events: none;
+}
+
+[data-theme="dark"] .network-map__tiles {
+  filter: grayscale(0.45) brightness(0.5) contrast(1.22);
+  opacity: 0.72;
 }
 
 .metro-map-line {

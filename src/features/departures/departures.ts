@@ -149,7 +149,16 @@ export function directionSide(
   const route = network.lineRoutes[line] || [];
   const stationIndex = route.indexOf(stationCode);
   const destinationIndex = route.indexOf(destinationCode);
-  if (!route.length || stationIndex < 0 || destinationIndex < 0 || stationIndex === destinationIndex) return "";
+  const hasKnownDirection = (
+    route.length > 0
+    && stationIndex >= 0
+    && destinationIndex >= 0
+    && stationIndex !== destinationIndex
+  );
+  if (!hasKnownDirection) {
+    return "";
+  }
+
   return destinationIndex < stationIndex ? "toward-start" : "toward-end";
 }
 
@@ -161,36 +170,54 @@ function canonicalDestination(
 ): string {
   const route = network.lineRoutes[line] || [];
   const terminals = network.lineTerminals[line] || [];
-  if (!route.length || terminals.includes(destinationCode)) return destinationCode;
+  if (!route.length || terminals.includes(destinationCode)) {
+    return destinationCode;
+  }
 
   const side = directionSide(line, stationCode, destinationCode, network);
-  if (!side) return destinationCode;
+  if (!side) {
+    return destinationCode;
+  }
+
   const terminal = side === "toward-start" ? route[0] : route.at(-1);
   return terminal && terminals.includes(terminal) ? terminal : destinationCode;
 }
 
-function expandDeparture(item: DataRecord, station: Station, network: NetworkConfig): Departure[] {
-  const rawDestination = getField(item, ["destino", "destination", "sentido", "direcao", "direccao"]);
-  const line = lineFromDestination(rawDestination, station, getField(item, ["linha", "line"]), network);
-  const predictions = [
-    [getField(item, ["tempochegada1"]), getField(item, ["comboio", "train", "vehicle", "vehicleid"]), getField(item, ["destino1", "destination1"])],
-    [getField(item, ["tempochegada2"]), getField(item, ["comboio2", "train2", "vehicle2", "vehicleid2"]), getField(item, ["destino2", "destination2"])],
-    [getField(item, ["tempochegada3"]), getField(item, ["comboio3", "train3", "vehicle3", "vehicleid3"]), getField(item, ["destino3", "destination3"])],
-  ].filter(([arrival]) => arrival != null);
+function expandDeparture(
+  item: DataRecord,
+  station: Station,
+  network: NetworkConfig,
+): Departure[] {
+  const rawDestination = getField(
+    item,
+    ["destino", "destination", "sentido", "direcao", "direccao"],
+  );
+  const line = lineFromDestination(
+    rawDestination,
+    station,
+    getField(item, ["linha", "line"]),
+    network,
+  );
+  const predictions = getArrivalPredictions(item);
 
   if (predictions.length > 0) {
-    return predictions.flatMap(([arrival, vehicleId, predictionDestination]) => {
-      const destinationValue = predictionDestination || rawDestination;
+    return predictions.flatMap((prediction) => {
+      const destinationValue = prediction.destination || rawDestination;
       const destinationCode = resolveDestinationCode(destinationValue, network);
-      const seconds = parseArrivalSeconds(arrival);
+      const seconds = parseArrivalSeconds(prediction.arrival);
       if (seconds == null) return [];
 
       return [{
         destination: destinationLabel(destinationValue, network),
         destinationCode,
-        directionDestinationCode: canonicalDestination(line, station.code, destinationCode, network),
+        directionDestinationCode: canonicalDestination(
+          line,
+          station.code,
+          destinationCode,
+          network,
+        ),
         line,
-        vehicleId: String(vehicleId ?? ""),
+        vehicleId: String(prediction.vehicleId ?? ""),
         seconds,
         minutes: null,
         time: formatApiTimestamp(getField(item, ["hora"])),
@@ -203,14 +230,58 @@ function expandDeparture(item: DataRecord, station: Station, network: NetworkCon
   return [{
     destination: destinationLabel(rawDestination, network),
     destinationCode,
-    directionDestinationCode: canonicalDestination(line, station.code, destinationCode, network),
+    directionDestinationCode: canonicalDestination(
+      line,
+      station.code,
+      destinationCode,
+      network,
+    ),
     line,
-    vehicleId: String(getField(item, ["comboio", "train", "vehicle", "vehicleid"]) ?? ""),
+    vehicleId: String(
+      getField(item, ["comboio", "train", "vehicle", "vehicleid"]) ?? "",
+    ),
     seconds: null,
-    minutes: parseMinutes(getField(item, ["tempoespera", "tempo", "minutos", "minutes", "temporestante"])),
-    time: String(getField(item, ["hora", "horachegada", "previsao", "previsto", "arrival"]) ?? "") || null,
+    minutes: parseMinutes(getField(
+      item,
+      ["tempoespera", "tempo", "minutos", "minutes", "temporestante"],
+    )),
+    time: String(
+      getField(
+        item,
+        ["hora", "horachegada", "previsao", "previsto", "arrival"],
+      ) ?? "",
+    ) || null,
     source: "live",
   }];
+}
+
+function getArrivalPredictions(item: DataRecord) {
+  return [
+    {
+      arrival: getField(item, ["tempochegada1"]),
+      vehicleId: getField(
+        item,
+        ["comboio", "train", "vehicle", "vehicleid"],
+      ),
+      destination: getField(item, ["destino1", "destination1"]),
+    },
+    {
+      arrival: getField(item, ["tempochegada2"]),
+      vehicleId: getField(
+        item,
+        ["comboio2", "train2", "vehicle2", "vehicleid2"],
+      ),
+      destination: getField(item, ["destino2", "destination2"]),
+    },
+    {
+      arrival: getField(item, ["tempochegada3"]),
+      vehicleId: getField(
+        item,
+        ["comboio3", "train3", "vehicle3", "vehicleid3"],
+      ),
+      destination: getField(item, ["destino3", "destination3"]),
+    },
+  ].filter((prediction) => prediction.arrival != null);
 }
 
 function isReachableDirection(
@@ -222,12 +293,29 @@ function isReachableDirection(
   const route = network.lineRoutes[line] || [];
   const stationIndex = route.indexOf(stationCode);
   const destinationIndex = route.indexOf(destinationCode);
-  if (!line || !stationCode || !destinationCode || !route.length || stationIndex < 0 || destinationIndex < 0) return true;
-  if (stationIndex === destinationIndex) return false;
+  const cannotDetermineDirection = (
+    !line
+    || !stationCode
+    || !destinationCode
+    || !route.length
+    || stationIndex < 0
+    || destinationIndex < 0
+  );
+  if (cannotDetermineDirection) {
+    return true;
+  }
+  if (stationIndex === destinationIndex) {
+    return false;
+  }
 
   const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
-  if (destinationIndex > originIndex && stationIndex > destinationIndex) return false;
-  if (destinationIndex < originIndex && stationIndex < destinationIndex) return false;
+  if (destinationIndex > originIndex && stationIndex > destinationIndex) {
+    return false;
+  }
+  if (destinationIndex < originIndex && stationIndex < destinationIndex) {
+    return false;
+  }
+
   return true;
 }
 
@@ -246,7 +334,14 @@ function estimateArrivals(
   const route = network.lineRoutes[line] || [];
   const stationIndex = route.indexOf(station.code);
   const destinationIndex = route.indexOf(destinationCode);
-  if (!isReachableDirection(line, station.code, destinationCode, network) || stationIndex < 0 || destinationIndex < 0) return [];
+  const cannotEstimate = (
+    !isReachableDirection(line, station.code, destinationCode, network)
+    || stationIndex < 0
+    || destinationIndex < 0
+  );
+  if (cannotEstimate) {
+    return [];
+  }
 
   const originIndex = destinationIndex === 0 ? route.length - 1 : 0;
   const headwaySeconds = (network.lineHeadwayMinutes[line] || 9) * 60;

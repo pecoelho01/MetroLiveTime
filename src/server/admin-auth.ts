@@ -43,13 +43,15 @@ export function createSessionCookie(
   const expiresAt = now + SESSION_DURATION_MS;
   const payload = `${expiresAt}.${randomBytes(18).toString("base64url")}`;
   const signature = sign(payload, configuration.secret);
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${ADMIN_COOKIE_NAME}=${payload}.${signature}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_DURATION_MS / 1_000}${secure}`;
+
+  return createCookieValue(
+    `${payload}.${signature}`,
+    SESSION_DURATION_MS / 1_000,
+  );
 }
 
 export function clearSessionCookie(): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${ADMIN_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`;
+  return createCookieValue("", 0);
 }
 
 export function hasValidSession(
@@ -120,6 +122,20 @@ function cleanExpiredAttempts(now: number) {
 
 function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+function createCookieValue(value: string, maxAgeSeconds: number): string {
+  const attributes = [
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Strict",
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (process.env.NODE_ENV === "production") {
+    attributes.push("Secure");
+  }
+
+  return `${ADMIN_COOKIE_NAME}=${value}; ${attributes.join("; ")}`;
 }
 
 export function configurationError() {

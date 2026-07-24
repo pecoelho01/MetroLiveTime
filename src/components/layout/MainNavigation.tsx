@@ -13,16 +13,61 @@ const navigation = [
   { segment: "sobre", label: "Sobre", icon: "about" },
 ] as const;
 
-function NavigationIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
-  const paths = {
-    home: <><path d="M4 10.5 12 4l8 6.5" /><path d="M6.5 9.5V20h11V9.5" /><path d="M10 20v-5h4v5" /></>,
-    journey: <><path d="M6 19c3.8-5.2 8.2-8.8 12-14" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8.2 16.2h4.3" /><path d="M11.5 11.8h4.3" /></>,
-    lines: <><path d="M5 7h14" /><path d="M5 12h14" /><path d="M5 17h14" /><circle cx="8" cy="7" r="1.5" /><circle cx="16" cy="12" r="1.5" /><circle cx="11" cy="17" r="1.5" /></>,
-    map: <><path d="M4 6.5 9 4l6 2.5 5-2.5v13.5L15 20l-6-2.5L4 20Z" /><path d="M9 4v13.5" /><path d="M15 6.5V20" /></>,
-    about: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5" /><path d="M12 8h.01" /></>,
-  };
+type NavigationIconName = (typeof navigation)[number]["icon"];
 
-  return <svg className="menu-icon" viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>;
+function NavigationIcon({ name }: { name: NavigationIconName }) {
+  const paths = {
+    home: (
+      <>
+        <path d="M4 10.5 12 4l8 6.5" />
+        <path d="M6.5 9.5V20h11V9.5" />
+        <path d="M10 20v-5h4v5" />
+      </>
+    ),
+    journey: (
+      <>
+        <path d="M6 19c3.8-5.2 8.2-8.8 12-14" />
+        <circle cx="6" cy="19" r="2" />
+        <circle cx="18" cy="5" r="2" />
+        <path d="M8.2 16.2h4.3" />
+        <path d="M11.5 11.8h4.3" />
+      </>
+    ),
+    lines: (
+      <>
+        <path d="M5 7h14" />
+        <path d="M5 12h14" />
+        <path d="M5 17h14" />
+        <circle cx="8" cy="7" r="1.5" />
+        <circle cx="16" cy="12" r="1.5" />
+        <circle cx="11" cy="17" r="1.5" />
+      </>
+    ),
+    map: (
+      <>
+        <path d="M4 6.5 9 4l6 2.5 5-2.5v13.5L15 20l-6-2.5L4 20Z" />
+        <path d="M9 4v13.5" />
+        <path d="M15 6.5V20" />
+      </>
+    ),
+    about: (
+      <>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 11v5" />
+        <path d="M12 8h.01" />
+      </>
+    ),
+  } satisfies Record<NavigationIconName, React.ReactNode>;
+
+  return (
+    <svg
+      className="menu-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
 }
 
 export function MainNavigation({ network }: { network: NetworkConfig }) {
@@ -31,7 +76,8 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
   return (
     <nav className="main-menu" aria-label="Menu principal">
       {navigation.map((item) => {
-        const href = `/${network.slug}${item.segment ? `/${item.segment}` : ""}`;
+        const suffix = item.segment ? `/${item.segment}` : "";
+        const href = `/${network.slug}${suffix}`;
         const active = item.segment
           ? pathname === href || pathname.startsWith(`${href}/`)
           : pathname === href || pathname.startsWith(`${href}/estacoes/`);

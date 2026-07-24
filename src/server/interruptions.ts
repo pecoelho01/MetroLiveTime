@@ -1,12 +1,23 @@
-import { asRecord, createHttpError, requestText, type ExternalRequestOptions } from "@/server/http";
+import {
+  asRecord,
+  createHttpError,
+  requestText,
+  type ExternalRequestOptions,
+} from "@/server/http";
 
 const SUMMARY_RPC = "get_metro_interruption_summary";
 
-type RequestFunction = (url: string, options?: ExternalRequestOptions) => ReturnType<typeof requestText>;
+type RequestFunction = (
+  url: string,
+  options?: ExternalRequestOptions,
+) => ReturnType<typeof requestText>;
 
 export function supabaseConfiguration(environment: NodeJS.ProcessEnv = process.env) {
   const url = String(environment.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = environment.SUPABASE_SECRET_KEY || environment.SUPABASE_SERVICE_ROLE_KEY;
+  const key = (
+    environment.SUPABASE_SECRET_KEY
+    || environment.SUPABASE_SERVICE_ROLE_KEY
+  );
   if (!url || !key) {
     throw createHttpError(
       "O histórico global de interrupções ainda não está configurado.",
@@ -44,11 +55,21 @@ export async function getInterruptionSummary({
   }
   const payloadRecord = asRecord(payload);
   if (!response.ok) {
-    throw createHttpError(String(payloadRecord?.message || `Supabase indisponível: HTTP ${response.status}`), response.status || 502, payload);
+    const message = (
+      payloadRecord?.message
+      || `Supabase indisponível: HTTP ${response.status}`
+    );
+    throw createHttpError(
+      String(message),
+      response.status || 502,
+      payload,
+    );
   }
 
   const row = asRecord(Array.isArray(payload) ? payload[0] : payload);
-  if (!row) throw createHttpError("O resumo de interrupções está vazio.", 502);
+  if (!row) {
+    throw createHttpError("O resumo de interrupções está vazio.", 502);
+  }
   return {
     last24Hours: safeCount(row.last_24_hours),
     last7Days: safeCount(row.last_7_days),

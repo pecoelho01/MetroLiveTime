@@ -219,6 +219,7 @@ button,
 .icon-button,
 .switch-button,
 .refresh,
+.refresh-button,
 .nearest-button,
 #reloadButton,
 .journey-submit,
@@ -236,13 +237,19 @@ button,
 
 
 .switch-button,
+.refresh-button,
 .nearest-button,
 #reloadButton,
 .journey-submit,
 .maps-link,
 .feedback-link,
 .service-alert__close {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  line-height: 1.15;
   min-height: 42px;
+  text-align: center;
 }
 
 .icon-button,
@@ -250,6 +257,10 @@ button,
 .live-train-details__close,
 .network-map__zoom button {
   aspect-ratio: 1;
+}
+
+.refresh-button {
+  aspect-ratio: auto;
 }
 
 .eyebrow {

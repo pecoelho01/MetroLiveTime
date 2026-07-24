@@ -1,3 +1,8 @@
+import type {
+  HealthCheck,
+  HealthLineCheck,
+  HealthStatus,
+} from "@/features/admin-status/types";
 import { normalizeText } from "@/lib/text";
 import { getInterruptionSummary } from "@/server/interruptions";
 import { asRecord, createHttpError, type HttpError } from "@/server/http";
@@ -8,19 +13,13 @@ import {
   isWaitingPayload,
 } from "@/server/metro-lisboa";
 
-type CheckStatus = "available" | "degraded" | "unavailable";
-
-interface HealthCheck {
-  id: string;
-  name: string;
-  status: CheckStatus;
-  latencyMs: number;
-  detail: string;
-  statusCode?: number | null;
-  lineChecks?: Array<Record<string, unknown>>;
-}
-
 const LINES = ["Azul", "Amarela", "Verde", "Vermelha"];
+
+interface CheckResult {
+  detail: string;
+  status: HealthStatus;
+  lineChecks?: HealthLineCheck[];
+}
 
 export async function getAdminHealth() {
   const checks = await Promise.all([
@@ -33,14 +32,17 @@ export async function getAdminHealth() {
         return {
           name,
           received: Boolean(value),
-          status: normalizeText(value) === "ok" ? "available" : value ? "degraded" : "unavailable",
-          detail: normalizeText(value) === "ok" ? "Operacional" : value || "Sem informação",
-        };
+          status: lineStatus(value),
+          detail: normalizeText(value) === "ok"
+            ? "Operacional"
+            : value || "Sem informação",
+        } satisfies HealthLineCheck;
       });
       const received = lineChecks.filter((line) => line.received).length;
+
       return {
         detail: `${received} / ${LINES.length} linhas com estado atualizado`,
-        status: received === LINES.length ? "available" as const : received ? "degraded" as const : "unavailable" as const,
+        status: statusFromAvailableCount(received, LINES.length),
         lineChecks,
       };
     }),
@@ -55,7 +57,7 @@ export async function getAdminHealth() {
       const operational = result.stations.reduce((sum, station) => sum + station.operational, 0);
       return {
         detail: `${operational} / ${total} elevadores operacionais em ${result.stations.length} estações`,
-        status: total > 0 && operational === total ? "available" as const : operational ? "degraded" as const : "unavailable" as const,
+        status: statusFromAvailableCount(operational, total),
       };
     }),
     runCheck("interruptions", "Histórico de interrupções", async () => {
@@ -64,9 +66,12 @@ export async function getAdminHealth() {
     }),
   ]);
 
-  const available = checks.filter((check) => check.status === "available").length;
+  const availableChecks = checks.filter(
+    (check) => check.status === "available",
+  ).length;
+
   return {
-    status: available === checks.length ? "available" : available > 0 ? "degraded" : "unavailable",
+    status: statusFromAvailableCount(availableChecks, checks.length),
     checkedAt: new Date().toISOString(),
     checks,
     configuration: {
@@ -85,16 +90,14 @@ export async function getAdminHealth() {
 async function runCheck(
   id: string,
   name: string,
-  operation: () => Promise<string | {
-    detail: string;
-    status: CheckStatus;
-    lineChecks?: Array<Record<string, unknown>>;
-  }>,
+  operation: () => Promise<string | CheckResult>,
 ): Promise<HealthCheck> {
   const startedAt = process.hrtime.bigint();
   try {
     const result = await operation();
-    const metadata = typeof result === "string" ? { detail: result, status: "available" as const } : result;
+    const metadata: CheckResult = typeof result === "string"
+      ? { detail: result, status: "available" }
+      : result;
     return {
       id,
       name,
@@ -121,10 +124,39 @@ function elapsedMilliseconds(startedAt: bigint): number {
 }
 
 function safeErrorMessage(error: Partial<HttpError>): string {
-  if (error.status === 401 || error.status === 403) return "A fonte recusou as credenciais configuradas.";
+  if (error.status === 401 || error.status === 403) {
+    return "A fonte recusou as credenciais configuradas.";
+  }
+
   const payload = asRecord(error.payload);
-  if (error.status === 503 && payload?.error === "missing_credentials") return "As credenciais do Metro não estão configuradas.";
-  if (error.status === 503 && payload?.error === "missing_supabase_config") return "A ligação ao histórico não está configurada.";
-  if (error.status === 504) return "A fonte excedeu o tempo limite.";
+  if (error.status === 503 && payload?.error === "missing_credentials") {
+    return "As credenciais do Metro não estão configuradas.";
+  }
+  if (error.status === 503 && payload?.error === "missing_supabase_config") {
+    return "A ligação ao histórico não está configurada.";
+  }
+  if (error.status === 504) {
+    return "A fonte excedeu o tempo limite.";
+  }
+
   return "Não foi possível obter uma resposta válida da fonte.";
+}
+
+function lineStatus(value: string): HealthStatus {
+  if (!value) {
+    return "unavailable";
+  }
+
+  return normalizeText(value) === "ok" ? "available" : "degraded";
+}
+
+function statusFromAvailableCount(
+  available: number,
+  total: number,
+): HealthStatus {
+  if (total > 0 && available === total) {
+    return "available";
+  }
+
+  return available > 0 ? "degraded" : "unavailable";
 }

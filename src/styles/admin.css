@@ -79,12 +79,17 @@
 
 .admin-pin-row button,
 .admin-secondary {
+  align-items: center;
   border: 1px solid var(--active);
   cursor: pointer;
+  display: inline-flex;
   font-size: 11px;
   font-weight: 800;
+  justify-content: center;
+  line-height: 1;
   min-height: 46px;
   padding: 0 18px;
+  text-align: center;
   text-transform: uppercase;
 }
 

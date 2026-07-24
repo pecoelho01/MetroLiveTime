@@ -14,5 +14,12 @@ export default async function MapPage({
   const { network: networkSlug } = await params;
   const network = getNetworkBySlug(networkSlug);
   if (!network) notFound();
-  return <Suspense fallback={<div className="page-loading">A preparar o mapa…</div>}><NetworkMap network={network} /></Suspense>;
+
+  return (
+    <Suspense
+      fallback={<div className="page-loading">A preparar o mapa…</div>}
+    >
+      <NetworkMap network={network} />
+    </Suspense>
+  );
 }

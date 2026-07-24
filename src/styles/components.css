@@ -186,14 +186,20 @@
 }
 
 .switch-button {
+  align-items: center;
   background: var(--active);
   border: 1px solid var(--active);
   color: var(--on-active);
   cursor: pointer;
+  display: inline-flex;
   font-size: 10px;
   font-weight: 800;
+  justify-content: center;
+  line-height: 1;
   min-height: 32px;
   padding: 0 11px;
+  text-align: center;
+  text-decoration: none;
   text-transform: uppercase;
 }
 
@@ -445,6 +451,13 @@ h2 {
   padding-bottom: 16px;
 }
 
+.section-heading--actions {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
 .selected-lines {
   align-items: center;
   display: flex;
@@ -525,22 +538,48 @@ h2 {
   background: #ee731c;
 }
 
+.refresh-button,
 #reloadButton {
+  align-items: center;
   background: var(--active);
   border: 1px solid var(--active);
   color: var(--on-active);
   cursor: pointer;
+  display: inline-flex;
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 800;
+  gap: 7px;
   height: 36px;
+  justify-content: center;
+  line-height: 1;
   padding: 0 13px;
+  text-align: center;
   text-transform: uppercase;
 }
 
+.refresh-button:disabled,
 #reloadButton:disabled {
   cursor: progress;
   opacity: 0.65;
+}
+
+.refresh-button__icon {
+  display: inline-block;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  width: 16px;
+}
+
+.refresh-button:disabled .refresh-button__icon {
+  animation: refresh-button-spin 900ms linear infinite;
+}
+
+@keyframes refresh-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .notice {
