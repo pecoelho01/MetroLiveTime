@@ -116,10 +116,7 @@ export function StationExplorer({
   }
 
   return (
-    <section
-      id="homeView"
-      className={`view active${selectedStation ? " station-selected" : ""}`}
-    >
+    <section id="homeView" className="view active">
       <StationPicker
         network={network}
         selectedStation={selectedStation}

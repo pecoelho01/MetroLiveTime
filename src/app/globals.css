@@ -8,7 +8,6 @@
 @import "../styles/map.css";
 @import "../styles/content.css";
 @import "../styles/admin.css";
-@import "../styles/metro-grid.css";
 
 @layer foundation {
   * {
