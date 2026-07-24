@@ -1,16 +1,36 @@
 {
   "name": "metro-live-time",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.",
   "scripts": {
-    "build": "node scripts/build.js",
-    "start": "npm run build && node server.js",
-    "dev": "npm run build && node server.js",
-    "check": "npm run build && node scripts/check.js",
-    "test": "npm run build && node --test"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "next": "16.2.11",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.0",
+    "@types/node": "26.1.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.2",
+    "eslint-config-next": "16.2.11",
+    "jsdom": "28.0.0",
+    "typescript": "5.9.3",
+    "vitest": "4.0.18"
   }
 }

@@ -1,0 +1,427 @@
+/* Mapa da rede, comboios e dashboard operacional. */
+
+.network-map {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-height: 560px;
+  position: relative;
+}
+
+.network-map__scroller {
+  cursor: grab;
+  height: min(68vh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.network-map__scroller.is-panning {
+  cursor: grabbing;
+}
+
+.network-map__svg {
+  display: block;
+  min-width: 1240px;
+  width: 100%;
+}
+
+.network-map__background {
+  fill: #e8edf0;
+}
+
+.network-map__tiles {
+  opacity: 0.9;
+}
+
+.network-map__tile {
+  pointer-events: none;
+}
+
+.metro-map-line {
+  filter: drop-shadow(0 1px 2px rgba(11, 18, 21, 0.34));
+  fill: none;
+  opacity: 0.92;
+  stroke: var(--line-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 8;
+}
+
+.metro-map-line.blue {
+  stroke: var(--blue);
+}
+
+.metro-map-line.yellow {
+  stroke: var(--yellow);
+}
+
+.metro-map-line.green {
+  stroke: var(--green);
+}
+
+.metro-map-line.red {
+  stroke: var(--red);
+}
+
+.metro-map-line.porto-a {
+  stroke: #199fda;
+}
+
+.metro-map-line.porto-b {
+  stroke: #c63920;
+}
+
+.metro-map-line.porto-c {
+  stroke: #a3be31;
+}
+
+.metro-map-line.porto-d {
+  stroke: #ebbc14;
+}
+
+.metro-map-line.porto-e {
+  stroke: #736eb0;
+}
+
+.metro-map-line.porto-f {
+  stroke: #ee731c;
+}
+
+.metro-map-station {
+  cursor: pointer;
+  outline: 0;
+}
+
+.metro-map-station__roof {
+  fill: var(--active);
+  stroke: var(--surface);
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.metro-map-station__building {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.metro-map-station__door {
+  fill: var(--line-strong);
+}
+
+.metro-map-station.interchange .metro-map-station__building {
+  stroke-width: 3;
+}
+
+.metro-map-station__label {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+  transition: opacity 0.15s ease;
+}
+
+.metro-map-station .map-hitbox {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.metro-map-station:hover .metro-map-station__building,
+.metro-map-station:focus .metro-map-station__building,
+.metro-map-station.active .metro-map-station__building {
+  fill: var(--active);
+  stroke: var(--active);
+}
+
+.metro-map-station:hover .metro-map-station__door,
+.metro-map-station:focus .metro-map-station__door,
+.metro-map-station.active .metro-map-station__door {
+  fill: var(--on-active);
+}
+
+.metro-map-station:hover .metro-map-station__label,
+.metro-map-station:focus .metro-map-station__label,
+.metro-map-station.active .metro-map-station__label {
+  fill: var(--active);
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.network-map__status {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  left: 18px;
+  letter-spacing: 0.04em;
+  padding: 8px 10px;
+  position: absolute;
+  text-transform: uppercase;
+  top: 18px;
+  z-index: 2;
+}
+
+.network-map__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  left: 18px;
+  max-width: calc(100% - 92px);
+  position: absolute;
+  top: 58px;
+  z-index: 2;
+}
+
+.network-map__filters button {
+  align-items: center;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 800;
+  gap: 6px;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  min-height: 30px;
+  padding: 0 9px;
+  text-transform: uppercase;
+}
+
+.network-map__filters button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.network-map__filter-dot {
+  border-radius: 999px;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.network-map__filter-dot.blue {
+  background: var(--blue);
+}
+
+.network-map__filter-dot.yellow {
+  background: var(--yellow);
+}
+
+.network-map__filter-dot.green {
+  background: var(--green);
+}
+
+.network-map__filter-dot.red {
+  background: var(--red);
+}
+
+.network-map__zoom {
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 2;
+}
+
+.network-map__zoom button {
+  align-items: center;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 18px;
+  font-weight: 800;
+  height: 36px;
+  justify-content: center;
+  line-height: 1;
+  width: 36px;
+}
+
+.network-map__zoom button:disabled {
+  color: var(--subtle);
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.live-train-layer {
+  pointer-events: all;
+}
+
+.metro-map-train {
+  cursor: pointer;
+  outline: 0;
+}
+
+.metro-map-train__shadow {
+  fill: rgba(11, 18, 21, 0.18);
+}
+
+.metro-map-train__body {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2.4;
+}
+
+.metro-map-train.blue .metro-map-train__body {
+  fill: var(--blue);
+}
+
+.metro-map-train.yellow .metro-map-train__body {
+  fill: var(--yellow);
+}
+
+.metro-map-train.green .metro-map-train__body {
+  fill: var(--green);
+}
+
+.metro-map-train.red .metro-map-train__body {
+  fill: var(--red);
+}
+
+.metro-map-train__window {
+  fill: rgba(255, 255, 255, 0.78);
+}
+
+.metro-map-train__label {
+  fill: #ffffff;
+  font-size: 8px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.metro-map-train.yellow .metro-map-train__label {
+  fill: #111820;
+}
+
+.metro-map-train__light {
+  fill: #ffffff;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.metro-map-train:hover .metro-map-train__body,
+.metro-map-train:focus .metro-map-train__body,
+.metro-map-train.selected .metro-map-train__body {
+  stroke: var(--active);
+  stroke-width: 3.2;
+}
+
+.metro-map-train.stopped .metro-map-train__body {
+  stroke-width: 3.6;
+}
+
+.metro-map-train.stopped .metro-map-train__light {
+  fill: var(--warn);
+}
+
+.network-map__attribution {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  bottom: 18px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  left: 18px;
+  margin: 0;
+  padding: 5px 7px;
+  position: absolute;
+  z-index: 2;
+}
+
+.network-map__attribution a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.live-train-details {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  bottom: 18px;
+  box-shadow: 0 18px 50px rgba(11, 18, 21, 0.16);
+  color: var(--ink);
+  max-width: min(320px, calc(100% - 36px));
+  padding: 14px;
+  position: absolute;
+  right: 18px;
+  z-index: 3;
+}
+
+.live-train-details[hidden] {
+  display: none;
+}
+
+.live-train-details__top {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.live-train-details__top strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.live-train-details__close {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  height: 28px;
+  justify-content: center;
+  line-height: 1;
+  width: 28px;
+}
+
+.live-train-details dl {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.live-train-details dl div {
+  display: grid;
+  gap: 3px;
+}
+
+.live-train-details dt {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.live-train-details dd {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.map-empty {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 18px;
+  text-transform: uppercase;
+}
