@@ -3,11 +3,6 @@
 @layer features {
 
 
-[data-theme="dark"] .network-map__tiles {
-  filter: grayscale(0.45) brightness(0.5) contrast(1.22);
-  opacity: 0.72;
-}
-
 .network-map__filters button {
   align-items: center;
   background: var(--chrome);
@@ -192,10 +187,18 @@
   -webkit-user-select: none;
 }
 
+.network-map__scroller.is-dragging {
+  cursor: grabbing;
+}
+
+.network-map__scroller:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue) 72%, white);
+  outline-offset: -3px;
+}
+
 .network-map__svg {
   display: block;
-  min-width: 1240px;
-  width: 100%;
+  min-width: 0;
 }
 
 .network-map__background {
@@ -558,10 +561,6 @@
 
 @media (max-width: 520px) {
 
-  .network-map__svg {
-    min-width: 980px;
-  }
-
   .network-map {
     min-height: 480px;
   }
@@ -612,10 +611,6 @@
 .network-map__zoom button {
   border-radius: var(--radius);
   box-shadow: var(--shadow-tight);
-}
-
-[data-theme="dark"] .network-map__background {
-  fill: var(--panel);
 }
 
 @media (max-width: 520px) {

@@ -11,12 +11,13 @@ import {
   createMapProjection,
   type ProjectedPoint,
 } from "@/features/network-map/map-projection";
+import {
+  MAP_ZOOM_STEP,
+  MAXIMUM_MAP_ZOOM,
+  MINIMUM_MAP_ZOOM,
+} from "@/features/network-map/map-interactions";
 import { useLiveNetworkMap } from "@/features/network-map/useLiveNetworkMap";
 import type { NetworkConfig } from "@/networks/types";
-
-const MINIMUM_ZOOM = 0.75;
-const MAXIMUM_ZOOM = 2.4;
-const ZOOM_STEP = 0.25;
 
 export function NetworkMap({ network }: { network: NetworkConfig }) {
   const searchParams = useSearchParams();
@@ -92,6 +93,7 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
             selectedTrain={liveMap.selectedTrain}
             zoom={zoom}
             now={liveMap.now}
+            onZoomChange={setZoom}
             onSelectTrain={liveMap.setSelectedTrain}
           />
           <p className="network-map__attribution">
@@ -242,16 +244,20 @@ function ZoomControls({
       <button
         type="button"
         aria-label="Aumentar zoom"
-        disabled={zoom >= MAXIMUM_ZOOM}
-        onClick={() => onChange(Math.min(MAXIMUM_ZOOM, zoom + ZOOM_STEP))}
+        disabled={zoom >= MAXIMUM_MAP_ZOOM}
+        onClick={() => onChange(
+          Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP),
+        )}
       >
         +
       </button>
       <button
         type="button"
         aria-label="Diminuir zoom"
-        disabled={zoom <= MINIMUM_ZOOM}
-        onClick={() => onChange(Math.max(MINIMUM_ZOOM, zoom - ZOOM_STEP))}
+        disabled={zoom <= MINIMUM_MAP_ZOOM}
+        onClick={() => onChange(
+          Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP),
+        )}
       >
         −
       </button>

@@ -76,6 +76,7 @@ export function StationPicker({
       </button>
 
       <FavoritesCard
+        network={network}
         selectedStation={selectedStation}
         favoriteStations={favoriteStations}
         isFavorite={isFavorite}
@@ -121,12 +122,14 @@ function StationHeader({
 }
 
 function FavoritesCard({
+  network,
   selectedStation,
   favoriteStations,
   isFavorite,
   onSelect,
   onToggle,
 }: {
+  network: NetworkConfig;
   selectedStation: Station | null;
   favoriteStations: Station[];
   isFavorite: (station: Station) => boolean;
@@ -159,15 +162,32 @@ function FavoritesCard({
         ) : null}
       </div>
       <div className="favorites-list">
-        {favoriteStations.map((station) => (
-          <button
-            type="button"
-            key={station.code}
-            onClick={() => onSelect(station)}
-          >
-            {station.name}
-          </button>
-        ))}
+        {favoriteStations.map((station) => {
+          const stationIsSelected = selectedStation?.code === station.code;
+
+          return (
+            <button
+              className={`favorite-item${stationIsSelected ? " active" : ""}`}
+              type="button"
+              key={station.code}
+              onClick={() => onSelect(station)}
+            >
+              <span className="favorite-item__name">{station.name}</span>
+              <span
+                className="favorite-line-strip"
+                aria-label={station.lines.join(" + ")}
+              >
+                {station.lines.map((line) => (
+                  <span
+                    className={`favorite-line-segment ${network.lineClass[line] || ""}`}
+                    title={line}
+                    key={line}
+                  />
+                ))}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
