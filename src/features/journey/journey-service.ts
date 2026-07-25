@@ -55,12 +55,18 @@ export async function resolveDestination(
   selection: DestinationSuggestion | null,
   network: NetworkConfig,
 ): Promise<DestinationSuggestion> {
-  if (selection && normalizeText(selection.label) === normalizeText(input)) {
+  const query = input.trim();
+  const normalizedQuery = normalizeJourneyInput(query);
+
+  if (
+    selection
+    && normalizeJourneyInput(selection.label) === normalizedQuery
+  ) {
     return selection;
   }
 
   const station = network.stations.find(
-    (candidate) => normalizeText(candidate.name) === normalizeText(input),
+    (candidate) => normalizeJourneyInput(candidate.name) === normalizedQuery,
   );
   const stationSuggestion = station && createStationSuggestion(station, network);
 
@@ -68,12 +74,24 @@ export async function resolveDestination(
     return stationSuggestion;
   }
 
-  const [place] = await searchPlaces(input, network);
+  const [place] = await searchPlaces(query, network);
   if (!place) {
     throw new JourneyPlanningError("destination_not_found");
   }
 
   return place;
+}
+
+export function findStation(
+  input: string,
+  network: NetworkConfig,
+): Station | undefined {
+  const query = normalizeJourneyInput(input);
+
+  return network.stations.find((station) => (
+    normalizeJourneyInput(station.name) === query
+    || normalizeJourneyInput(station.code) === query
+  ));
 }
 
 export async function createJourney(
@@ -216,6 +234,10 @@ function findTransportInterface(
       normalizedQuery.includes(normalizeText(keyword))
     ))
   )) ?? null;
+}
+
+function normalizeJourneyInput(value: string): string {
+  return normalizeText(value.trim());
 }
 
 async function findRecommendedExit(

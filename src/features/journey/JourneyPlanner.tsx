@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { JourneyResults } from "@/features/journey/JourneyResults";
 import {
   createJourney,
+  findStation,
   JourneyPlanningError,
   resolveDestination,
 } from "@/features/journey/journey-service";
@@ -12,8 +13,7 @@ import type {
   JourneyResult,
 } from "@/features/journey/types";
 import { useDestinationSuggestions } from "@/features/journey/useDestinationSuggestions";
-import { normalizeText } from "@/lib/text";
-import type { NetworkConfig, Station } from "@/networks/types";
+import type { NetworkConfig } from "@/networks/types";
 
 export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   const [originInput, setOriginInput] = useState("");
@@ -243,18 +243,6 @@ function JourneySearchNotes({ network }: { network: NetworkConfig }) {
       </p>
     </>
   );
-}
-
-function findStation(
-  input: string,
-  network: NetworkConfig,
-): Station | undefined {
-  const query = normalizeText(input);
-
-  return network.stations.find((station) => (
-    normalizeText(station.name) === query
-    || normalizeText(station.code) === query
-  ));
 }
 
 function journeyErrorMessage(error: unknown): string {
