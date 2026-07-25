@@ -1,11 +1,31 @@
 import { describe, expect, it } from "vitest";
 import {
   createDepartureGroups,
+  formatWait,
   liveMapTrainId,
+  type Departure,
 } from "@/features/departures/departures";
 import { getNetworkById } from "@/networks/config";
 
 describe("partidas", () => {
+  it("apresenta as unidades junto aos valores de espera", () => {
+    const departure: Departure = {
+      destination: "Odivelas",
+      destinationCode: "OD",
+      directionDestinationCode: "OD",
+      line: "Amarela",
+      vehicleId: "1",
+      seconds: 125,
+      minutes: null,
+      time: null,
+      source: "live",
+    };
+
+    expect(formatWait(departure)).toBe("2m 05s");
+    expect(formatWait({ ...departure, seconds: 45 })).toBe("45s");
+    expect(formatWait({ ...departure, seconds: null, minutes: 7 })).toBe("7m");
+  });
+
   it("mantém o sentido operacional da linha Amarela", () => {
     const network = getNetworkById("lisbon");
     const station = network.stations.find((item) => item.code === "MP")!;

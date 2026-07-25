@@ -430,9 +430,11 @@ export function formatWait(departure: Departure): string {
   if (departure.seconds != null) {
     const minutes = Math.floor(departure.seconds / 60);
     const seconds = departure.seconds % 60;
-    return minutes === 0 ? `${seconds} s` : `${minutes} m ${String(seconds).padStart(2, "0")} s`;
+    return minutes === 0
+      ? `${seconds}s`
+      : `${minutes}m ${String(seconds).padStart(2, "0")}s`;
   }
-  if (departure.minutes != null) return `${departure.minutes} m`;
+  if (departure.minutes != null) return `${departure.minutes}m`;
   return departure.time || "–";
 }
 

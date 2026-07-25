@@ -564,26 +564,26 @@
     padding: 0;
   }
 
-  .train-row {
-    border-top: 0;
+  .train-times {
     border-bottom: 1px solid var(--line);
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 82px;
-    min-width: 0;
-    padding: 14px 2px;
   }
 
-  .train-actions {
+  .train-time {
+    border-left-color: var(--line);
+    min-height: 118px;
     min-width: 0;
+    padding: 14px 12px;
   }
 
-  .train-row strong {
-    font-size: 13px;
+  .train-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
   }
 
   .time {
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    font-size: 27px;
+    font-size: 24px;
     font-weight: 500;
     letter-spacing: -0.06em;
   }
@@ -927,16 +927,17 @@
       margin-top: 16px;
     }
 
-    .train-row {
-      grid-template-columns: 1fr auto;
-      min-height: 68px;
+    .train-time {
+      min-height: 104px;
+      padding: 12px 8px;
     }
 
-    .train-actions {
-      align-items: flex-end;
-      display: grid;
-      justify-items: end;
-      width: auto;
+    .train-label {
+      font-size: 10px;
+    }
+
+    .time {
+      font-size: 20px;
     }
 
     .station-quick-facts {
