@@ -16,7 +16,7 @@
     --live-ink: #007e75;
     --ok: #00a896;
     --warn: #bb7200;
-    --radius: 4px;
+    --radius: 2px;
     --shadow-soft: none;
     --shadow-tight: none;
     --grid-line: rgba(17, 25, 26, 0.035);
@@ -111,7 +111,6 @@
     letter-spacing: 0.08em;
     padding: 0 18px;
     text-decoration: none;
-    text-transform: uppercase;
   }
 
   .main-menu__links {
@@ -375,6 +374,7 @@
     font-weight: 750;
     min-height: 44px;
     padding: 0 16px;
+    text-transform: uppercase;
   }
 
   .station-detail-tabs button + button {
@@ -774,10 +774,6 @@
       grid-template-columns: repeat(5, minmax(54px, 1fr));
     }
 
-    .main-menu__meta > span:first-child {
-      display: none;
-    }
-
     #homeView.active {
       grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
     }
@@ -827,7 +823,6 @@
     .mobile-app-header > strong {
       font-size: 11px;
       letter-spacing: 0.08em;
-      text-transform: uppercase;
     }
 
     .mobile-app-header > div {
@@ -937,21 +932,7 @@
     }
 
     .station-quick-facts {
-      display: grid;
-      gap: 8px;
-      grid-template-columns: 1fr;
-      margin-top: 16px;
-      padding-top: 16px;
-    }
-
-    .station-quick-fact,
-    .station-quick-fact + .station-quick-fact {
-      border: 1px solid var(--line);
-      padding: 13px;
-    }
-
-    .station-quick-fact .eyebrow {
-      margin-bottom: 6px;
+      display: none;
     }
 
     .station-quick-fact .location-map--preview,

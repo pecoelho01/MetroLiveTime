@@ -112,10 +112,12 @@ function StationHeader({
         <Link className="switch-button" href="/">
           Mudar metro
         </Link>
-        <div className="refresh">
-          <span className={dotClasses} />
-          <span>{statusLabel}</span>
-        </div>
+        {statusLabel ? (
+          <div className="refresh">
+            <span className={dotClasses} />
+            <span>{statusLabel}</span>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -193,7 +195,9 @@ function FavoritesCard({
   );
 }
 
-function departureStatusLabel(departures: DeparturesViewState): string {
+function departureStatusLabel(
+  departures: DeparturesViewState,
+): string | null {
   if (departures.loading && !departures.updatedAt) {
     return "A iniciar";
   }
@@ -208,5 +212,5 @@ function departureStatusLabel(departures: DeparturesViewState): string {
     return `Atualizado ${time}`;
   }
 
-  return "Sem dados reais";
+  return null;
 }

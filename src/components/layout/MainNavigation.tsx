@@ -77,7 +77,7 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
   return (
     <nav className="main-menu" aria-label="Menu principal">
       <Link className="main-menu__brand" href={`/${network.slug}` as Route}>
-        MetroLiveTime
+        METROLIVETIME ({network.shortLabel})
       </Link>
 
       <div className="main-menu__links">
@@ -104,7 +104,6 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
       </div>
 
       <div className="main-menu__meta">
-        <span>{network.label}</span>
         <span className="main-menu__live">
           <span aria-hidden="true" />
           Ao vivo

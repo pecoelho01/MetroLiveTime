@@ -21,9 +21,8 @@ export default async function MetroLayout({
     <NetworkStatusProvider network={network}>
       <main id="appShell" className="shell">
         <header className="mobile-app-header">
-          <strong>MetroLiveTime</strong>
+          <strong>METROLIVETIME ({network.shortLabel})</strong>
           <div>
-            <span>{network.label}</span>
             <span className="mobile-app-header__live">
               <span aria-hidden="true" />
               Ao vivo
