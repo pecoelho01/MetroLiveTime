@@ -139,6 +139,10 @@ export function StationExplorer({
         network={network}
         station={selectedStation}
         departures={departures}
+        isFavorite={selectedStation
+          ? favorites.isFavorite(selectedStation)
+          : false}
+        onToggleFavorite={favorites.toggleFavorite}
       />
     </section>
   );

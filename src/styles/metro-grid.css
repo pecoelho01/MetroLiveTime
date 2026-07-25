@@ -344,6 +344,39 @@
     color: var(--on-active);
   }
 
+  .station-favorite-toggle {
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 850;
+    gap: 7px;
+    letter-spacing: 0.04em;
+    min-height: 40px;
+    padding: 0 14px;
+    text-transform: uppercase;
+  }
+
+  .station-favorite-toggle span {
+    color: var(--live-ink);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .station-favorite-toggle:hover {
+    border-color: var(--scan);
+  }
+
+  .station-favorite-toggle.active {
+    background: var(--active);
+    border-color: var(--active);
+    color: var(--on-active);
+    box-shadow: inset 0 -3px 0 var(--scan);
+  }
+
   .selected-lines {
     gap: 8px;
     min-height: auto;
