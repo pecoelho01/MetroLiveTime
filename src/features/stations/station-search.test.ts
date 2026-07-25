@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   filterStations,
   findNearestStation,
-  findStationByExactSearch,
+  findStationByExactName,
 } from "@/features/stations/station-search";
 import { getNetworkById } from "@/networks/config";
 
 describe("pesquisa de estações", () => {
   const network = getNetworkById("lisbon");
 
-  it("encontra uma estação pelo nome ou pelo código", () => {
-    expect(findStationByExactSearch("aeroporto", network)?.code).toBe("AP");
-    expect(findStationByExactSearch("ap", network)?.name).toBe("Aeroporto");
+  it("encontra uma estação apenas quando o nome está completo", () => {
+    expect(findStationByExactName("aeroporto", network)?.code).toBe("AP");
+    expect(findStationByExactName("Ca", network)).toBeUndefined();
+    expect(findStationByExactName("Campo Grande", network)?.code).toBe("CG");
   });
 
   it("filtra nomes sem depender de acentos ou maiúsculas", () => {

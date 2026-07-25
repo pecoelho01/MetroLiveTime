@@ -7,7 +7,7 @@ interface NearbyStation {
   distance: number;
 }
 
-export function findStationByExactSearch(
+export function findStationByExactName(
   query: string,
   network: NetworkConfig,
 ): Station | undefined {
@@ -15,7 +15,6 @@ export function findStationByExactSearch(
 
   return network.stations.find((station) => (
     normalizeText(station.name) === normalizedQuery
-    || normalizeText(station.code) === normalizedQuery
   ));
 }
 

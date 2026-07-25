@@ -14,7 +14,7 @@ import {
 import {
   filterStations,
   findNearestStation,
-  findStationByExactSearch,
+  findStationByExactName,
 } from "@/features/stations/station-search";
 import { StationPicker } from "@/features/stations/StationPicker";
 import { StationResults } from "@/features/stations/StationResults";
@@ -64,7 +64,7 @@ export function StationExplorer({
   function changeSearch(value: string) {
     setSearch(value);
 
-    const exactStation = findStationByExactSearch(value, network);
+    const exactStation = findStationByExactName(value, network);
     if (exactStation) {
       selectStation(exactStation);
     }
