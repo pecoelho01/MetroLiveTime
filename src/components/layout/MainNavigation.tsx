@@ -93,10 +93,11 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
               key={item.segment || "home"}
               className={`menu-item${active ? " active" : ""}`}
               href={href as Route}
+              aria-label={item.label}
               aria-current={active ? "page" : undefined}
+              title={item.label}
             >
               <NavigationIcon name={item.icon} />
-              <span>{item.label}</span>
             </Link>
           );
         })}
