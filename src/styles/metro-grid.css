@@ -327,21 +327,23 @@
 
   .station-change-link {
     align-items: center;
-    background: transparent;
-    border: 1px solid var(--line);
-    color: var(--ink);
+    background: var(--scan);
+    border: 1px solid var(--scan);
+    color: #041211;
     display: inline-flex;
-    font-size: 10px;
-    font-weight: 800;
-    min-height: 36px;
-    padding: 0 12px;
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: 0.04em;
+    min-height: 40px;
+    padding: 0 16px;
     text-decoration: none;
     text-transform: uppercase;
   }
 
   .station-change-link:hover {
-    border-color: var(--scan);
-    color: var(--live-ink);
+    background: var(--active);
+    border-color: var(--active);
+    color: var(--on-active);
   }
 
   .selected-lines {
