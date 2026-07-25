@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -76,8 +77,20 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
 
   return (
     <nav className="main-menu" aria-label="Menu principal">
-      <Link className="main-menu__brand" href={`/${network.slug}` as Route}>
-        METROLIVETIME ({network.shortLabel})
+      <Link
+        className="main-menu__brand"
+        href={`/${network.slug}` as Route}
+        aria-label={`MetroLiveTime — ${network.shortLabel}`}
+        title={`MetroLiveTime — ${network.shortLabel}`}
+      >
+        <Image
+          className="main-menu__logo"
+          src="/assets/favicon.svg"
+          alt=""
+          width={44}
+          height={44}
+          priority
+        />
       </Link>
 
       <div className="main-menu__links">

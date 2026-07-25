@@ -104,13 +104,15 @@
 
   .main-menu__brand {
     align-items: center;
-    color: var(--ink);
     display: flex;
-    font-size: 12px;
-    font-weight: 850;
-    letter-spacing: 0.08em;
     padding: 0 18px;
     text-decoration: none;
+  }
+
+  .main-menu__logo {
+    display: block;
+    height: 44px;
+    width: 44px;
   }
 
   .main-menu__links {
@@ -820,9 +822,15 @@
       padding: 0 10px 0 14px;
     }
 
-    .mobile-app-header > strong {
-      font-size: 11px;
-      letter-spacing: 0.08em;
+    .mobile-app-header__brand {
+      display: block;
+      line-height: 0;
+    }
+
+    .mobile-app-header__logo {
+      display: block;
+      height: 38px;
+      width: 38px;
     }
 
     .mobile-app-header > div {

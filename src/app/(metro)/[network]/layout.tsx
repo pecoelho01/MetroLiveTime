@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { MainNavigation } from "@/components/layout/MainNavigation";
@@ -21,7 +23,21 @@ export default async function MetroLayout({
     <NetworkStatusProvider network={network}>
       <main id="appShell" className="shell">
         <header className="mobile-app-header">
-          <strong>METROLIVETIME ({network.shortLabel})</strong>
+          <Link
+            className="mobile-app-header__brand"
+            href={`/${network.slug}`}
+            aria-label={`MetroLiveTime — ${network.shortLabel}`}
+            title={`MetroLiveTime — ${network.shortLabel}`}
+          >
+            <Image
+              className="mobile-app-header__logo"
+              src="/assets/favicon.svg"
+              alt=""
+              width={38}
+              height={38}
+              priority
+            />
+          </Link>
           <div>
             <span className="mobile-app-header__live">
               <span aria-hidden="true" />
