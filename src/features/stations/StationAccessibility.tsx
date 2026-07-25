@@ -94,20 +94,14 @@ export function StationAccessibilityOverview({
     [network, station],
   );
   const title = details.full
-    ? "Acessibilidade plena"
-    : "Acessibilidade condicionada";
-  const description = details.full
-    ? "Percurso acessível entre a rua e os cais."
-    : "O percurso entre a rua e os cais inclui escadas.";
+    ? "Percurso acessível"
+    : "Acesso condicionado";
 
   return (
     <div className="station-accessibility-overview">
       <div className={`accessibility-overview__status${details.full ? "" : " limited"}`}>
         <span className="accessibility-status__dot" aria-hidden="true" />
-        <div>
-          <strong>{title}</strong>
-          <p>{description}</p>
-        </div>
+        <strong>{title}</strong>
       </div>
       {network.id === "lisbon" ? (
         <ElevatorStatus station={station} compact />

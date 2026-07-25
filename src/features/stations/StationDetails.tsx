@@ -90,41 +90,61 @@ function StationQuickFacts({
   network: NetworkConfig;
   onSelectPanel: (panel: DetailPanel) => void;
 }) {
-  const mapQuery = stationMapQuery(station, network);
-
   return (
     <aside className="station-quick-facts" aria-label="Resumo da estação">
-      <section className="station-quick-fact">
-        <p className="eyebrow">Acessibilidade</p>
-        <StationAccessibilityOverview station={station} network={network} />
-        <button
-          className="station-quick-fact__action"
-          type="button"
-          onClick={() => onSelectPanel("accessibility")}
+      <section className="station-quick-fact station-quick-fact--shortcut station-accessibility-shortcut">
+        <span
+          className="station-quick-fact-shortcut__icon"
+          aria-hidden="true"
         >
-          Ver detalhes
-          <span aria-hidden="true">→</span>
-        </button>
+          ♿︎
+        </span>
+        <div className="station-quick-fact-shortcut__content">
+          <p className="eyebrow">Acessibilidade</p>
+          <StationAccessibilityOverview station={station} network={network} />
+        </div>
+        <span
+          className="station-quick-fact-shortcut__chevron"
+          aria-hidden="true"
+        >
+          →
+        </span>
+        <button
+          className="station-quick-fact-shortcut__action"
+          type="button"
+          aria-label="Ver detalhes de acessibilidade"
+          onClick={() => onSelectPanel("accessibility")}
+        />
       </section>
 
-      <section className="station-quick-fact">
-        <p className="eyebrow">Localização</p>
-        <iframe
-          className="location-map location-map--preview"
-          title={`Mapa da estação ${station.name}`}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
-        />
-        <strong className="station-location-name">{station.name}</strong>
-        <button
-          className="station-quick-fact__action"
-          type="button"
-          onClick={() => onSelectPanel("location")}
+      <section className="station-quick-fact station-quick-fact--shortcut station-location-shortcut">
+        <span
+          className="station-quick-fact-shortcut__icon"
+          aria-hidden="true"
         >
-          Ver localização
-          <span aria-hidden="true">→</span>
-        </button>
+          ⌖
+        </span>
+        <div className="station-quick-fact-shortcut__content">
+          <p className="eyebrow">Localização</p>
+          <strong className="station-location-shortcut__name">
+            {station.name}
+          </strong>
+          <p className="station-location-shortcut__description">
+            Ver mapa e direções
+          </p>
+        </div>
+        <span
+          className="station-quick-fact-shortcut__chevron"
+          aria-hidden="true"
+        >
+          →
+        </span>
+        <button
+          className="station-quick-fact-shortcut__action"
+          type="button"
+          aria-label={`Ver localização de ${station.name}`}
+          onClick={() => onSelectPanel("location")}
+        />
       </section>
     </aside>
   );

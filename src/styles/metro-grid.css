@@ -441,28 +441,91 @@
   .station-quick-facts {
     border-left: 1px solid var(--line);
     display: grid;
-    gap: 0;
+    gap: 12px;
     padding-left: 20px;
   }
 
   .station-quick-fact {
-    padding: 4px 0 20px;
+    padding: 0;
   }
 
-  .station-quick-fact + .station-quick-fact {
-    border-top: 1px solid var(--line);
-    padding-top: 20px;
+  .station-quick-fact.station-quick-fact--shortcut {
+    align-items: center;
+    background: color-mix(in srgb, var(--scan) 5%, transparent);
+    border: 1px solid var(--line);
+    box-shadow: inset 3px 0 0 var(--scan);
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 32px minmax(0, 1fr) 16px;
+    padding: 14px;
+    position: relative;
+  }
+
+  .station-accessibility-shortcut:has(
+    .accessibility-overview__status.limited
+  ) {
+    background: color-mix(in srgb, var(--warn) 6%, transparent);
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+
+  .station-quick-fact--shortcut:hover {
+    border-color: var(--scan);
+  }
+
+  .station-accessibility-shortcut:has(
+    .accessibility-overview__status.limited
+  ):hover {
+    border-color: var(--warn);
+  }
+
+  .station-quick-fact-shortcut__icon {
+    color: var(--live-ink);
+    font-size: 22px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .station-quick-fact-shortcut__content {
+    min-width: 0;
+  }
+
+  .station-quick-fact-shortcut__chevron {
+    color: var(--live-ink);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .station-quick-fact-shortcut__action {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    inset: 0;
+    position: absolute;
+  }
+
+  .station-location-shortcut__name {
+    display: block;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  .station-location-shortcut__description {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 4px 0 0;
   }
 
   .station-accessibility-overview {
     display: grid;
-    gap: 14px;
+    gap: 9px;
+    margin-top: 8px;
   }
 
   .accessibility-overview__status {
-    align-items: flex-start;
+    align-items: center;
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
 
   .accessibility-overview__status.limited .accessibility-status__dot {
@@ -471,21 +534,20 @@
   }
 
   .accessibility-overview__status strong {
-    font-size: 15px;
+    font-size: 14px;
   }
 
-  .accessibility-overview__status p,
   .accessibility-overview__operator {
     color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
-    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 0;
   }
 
   .station-accessibility-overview .elevator-operationality {
-    border: 1px solid var(--line);
+    border: 0;
     font-size: 11px;
-    padding: 11px;
+    padding: 0;
   }
 
   .station-quick-fact__action {
@@ -511,20 +573,9 @@
     width: 100%;
   }
 
-  .location-map--preview {
-    filter: grayscale(1) contrast(0.9);
-    height: 130px;
-  }
-
   .station-location {
     display: grid;
     gap: 10px;
-  }
-
-  .station-location-name {
-    display: block;
-    font-size: 12px;
-    margin-top: 10px;
   }
 
   .maps-link {
@@ -785,18 +836,9 @@
     .station-quick-facts {
       border-left: 0;
       border-top: 1px solid var(--line);
+      gap: 16px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       padding: 18px 0 0;
-    }
-
-    .station-quick-fact {
-      padding: 0 18px 0 0;
-    }
-
-    .station-quick-fact + .station-quick-fact {
-      border-left: 1px solid var(--line);
-      border-top: 0;
-      padding: 0 0 0 18px;
     }
   }
 
@@ -820,18 +862,9 @@
     .station-quick-facts {
       border-left: 0;
       border-top: 1px solid var(--line);
+      gap: 16px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       padding: 18px 0 0;
-    }
-
-    .station-quick-fact {
-      padding: 0 18px 0 0;
-    }
-
-    .station-quick-fact + .station-quick-fact {
-      border-left: 1px solid var(--line);
-      border-top: 0;
-      padding: 0 0 0 18px;
     }
   }
 
@@ -974,11 +1007,6 @@
     }
 
     .station-quick-facts {
-      display: none;
-    }
-
-    .station-quick-fact .location-map--preview,
-    .station-quick-fact .station-location-name {
       display: none;
     }
 
