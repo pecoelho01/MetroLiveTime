@@ -13,7 +13,6 @@ import {
 } from "@/features/line-status/status-utils";
 import {
   filterStations,
-  findNearestStation,
   findStationByExactSearch,
 } from "@/features/stations/station-search";
 import { StationPicker } from "@/features/stations/StationPicker";
@@ -21,6 +20,9 @@ import { StationResults } from "@/features/stations/StationResults";
 import { useFavoriteStations } from "@/features/stations/useFavoriteStations";
 import { stationSlug } from "@/networks/routing";
 import type { NetworkConfig, Station } from "@/networks/types";
+import "@/styles/departures.css";
+import "@/styles/outage.css";
+import "@/styles/stations.css";
 
 const DEFAULT_LOCATION_MESSAGE = "Usar estação mais próxima";
 
@@ -88,20 +90,26 @@ export function StationExplorer({
     setLocationMessage("A procurar…");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const nearest = findNearestStation(
-          [coords.latitude, coords.longitude],
-          network,
-        );
-        if (!nearest) {
-          setLocationMessage("Sem estação encontrada");
-          return;
-        }
+        void import("@/features/stations/nearest-station")
+          .then(({ findNearestStation }) => {
+            const nearest = findNearestStation(
+              [coords.latitude, coords.longitude],
+              network,
+            );
+            if (!nearest) {
+              setLocationMessage("Sem estação encontrada");
+              return;
+            }
 
-        selectStation(nearest.station);
-        setLocationMessage(
-          `Estação mais próxima: ${nearest.station.name}, `
-          + `a cerca de ${Math.round(nearest.distance)} m.`,
-        );
+            selectStation(nearest.station);
+            setLocationMessage(
+              `Estação mais próxima: ${nearest.station.name}, `
+              + `a cerca de ${Math.round(nearest.distance)} m.`,
+            );
+          })
+          .catch(() => {
+            setLocationMessage("Localização indisponível");
+          });
       },
       () => setLocationMessage("Permite a localização"),
       {

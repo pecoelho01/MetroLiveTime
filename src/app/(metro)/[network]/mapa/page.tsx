@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NetworkMap } from "@/features/network-map/NetworkMap";
 import { getNetworkBySlug } from "@/networks/config";
+import "@/styles/map.css";
 
 export const metadata: Metadata = { title: "Mapa" };
 

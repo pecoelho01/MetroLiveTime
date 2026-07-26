@@ -1,0 +1,50 @@
+/* Estado de interrupção total apresentado nas páginas de estação. */
+
+@layer components {
+
+.outage-view.active {
+  display: block;
+}
+
+.outage-panel {
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  padding: 24px;
+}
+
+.outage-topbar {
+  margin-bottom: 18px;
+}
+
+.outage-copy {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.55;
+  margin: 0 0 20px;
+  max-width: 720px;
+}
+}
+
+@layer responsive {
+
+@media (max-width: 760px) {
+  .outage-panel {
+    padding: 18px;
+  }
+}
+}
+
+@layer refinements {
+
+.outage-panel {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+}
+
+@media (max-width: 760px) {
+  .outage-panel {
+    padding: 18px;
+  }
+}
+}

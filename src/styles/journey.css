@@ -179,6 +179,16 @@
   display: none;
 }
 
+.journey-results-loading {
+  color: var(--muted);
+  display: grid;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 180px;
+  place-content: center;
+  text-align: center;
+}
+
 .journey-summary {
   align-items: end;
   border-bottom: 1px solid var(--line);

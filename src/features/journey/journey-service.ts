@@ -3,6 +3,11 @@ import {
   distanceInMeters,
   findJourneyPath,
 } from "@/features/journey/journey-planner";
+import {
+  createStationSuggestion,
+  normalizeJourneyInput,
+  searchPlaces,
+} from "@/features/journey/journey-search";
 import { lisbonTransportInterfaces } from "@/features/journey/data";
 import type {
   Coordinates,
@@ -15,12 +20,6 @@ import type { NetworkConfig, Station } from "@/networks/types";
 
 const MAX_METRO_WALKING_DISTANCE = 1_200;
 
-interface GeocodePlace {
-  name: string;
-  latitude: number;
-  longitude: number;
-}
-
 interface TransportInterface {
   stationCode: string;
   keywords: string[];
@@ -30,24 +29,6 @@ export class JourneyPlanningError extends Error {
   constructor(public readonly code: "destination_not_found" | "route_not_found") {
     super(code);
   }
-}
-
-export async function searchPlaces(
-  query: string,
-  network: NetworkConfig,
-  signal?: AbortSignal,
-): Promise<DestinationSuggestion[]> {
-  const response = await fetch(
-    `/api/geocode?q=${encodeURIComponent(query)}&network=${network.id}`,
-    { signal },
-  );
-  const places = await response.json() as GeocodePlace[];
-
-  if (!response.ok || !Array.isArray(places)) {
-    return [];
-  }
-
-  return places.map(placeToSuggestion);
 }
 
 export async function resolveDestination(
@@ -82,18 +63,6 @@ export async function resolveDestination(
   return place;
 }
 
-export function findStation(
-  input: string,
-  network: NetworkConfig,
-): Station | undefined {
-  const query = normalizeJourneyInput(input);
-
-  return network.stations.find((station) => (
-    normalizeJourneyInput(station.name) === query
-    || normalizeJourneyInput(station.code) === query
-  ));
-}
-
 export async function createJourney(
   origin: Station,
   destination: DestinationSuggestion,
@@ -121,24 +90,6 @@ export async function createJourney(
     recommendation.walkingDistance,
     network,
   );
-}
-
-export function createStationSuggestion(
-  station: Station,
-  network: NetworkConfig,
-): DestinationSuggestion | null {
-  const coordinates = network.coordinates[station.code];
-  if (!coordinates) {
-    return null;
-  }
-
-  return {
-    type: "station",
-    label: station.name,
-    name: station.name,
-    coordinates,
-    stationCode: station.code,
-  };
 }
 
 async function createMetroJourney(
@@ -236,10 +187,6 @@ function findTransportInterface(
   )) ?? null;
 }
 
-function normalizeJourneyInput(value: string): string {
-  return normalizeText(value.trim());
-}
-
 async function findRecommendedExit(
   station: Station,
   destination: Coordinates,
@@ -288,11 +235,7 @@ function distanceFromExit(
   );
 }
 
-function placeToSuggestion(place: GeocodePlace): DestinationSuggestion {
-  return {
-    type: "place",
-    label: place.name,
-    name: place.name,
-    coordinates: [place.latitude, place.longitude],
-  };
-}
+export {
+  createStationSuggestion,
+  findStation,
+} from "@/features/journey/journey-search";

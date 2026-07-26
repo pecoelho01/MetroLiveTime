@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   createStationSuggestion,
   searchPlaces,
-} from "@/features/journey/journey-service";
+} from "@/features/journey/journey-search";
 import type { DestinationSuggestion } from "@/features/journey/types";
 import { normalizeText } from "@/lib/text";
 import type { NetworkConfig } from "@/networks/types";

@@ -196,6 +196,16 @@
   outline-offset: -3px;
 }
 
+.map-diagram-loading {
+  align-items: center;
+  color: var(--muted);
+  cursor: progress;
+  display: flex;
+  font-size: 13px;
+  font-weight: 700;
+  justify-content: center;
+}
+
 .network-map__svg {
   display: block;
   min-width: 0;

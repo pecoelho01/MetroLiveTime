@@ -4,6 +4,7 @@ import { MainNavigation } from "@/components/layout/MainNavigation";
 import { ServiceAlert } from "@/components/layout/ServiceAlert";
 import { NetworkStatusProvider } from "@/features/line-status/NetworkStatusProvider";
 import { getNetworkBySlug } from "@/networks/config";
+import "@/styles/service-alert.css";
 
 export default async function MetroLayout({
   children,

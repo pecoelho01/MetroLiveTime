@@ -1,12 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   liveTrainPosition,
   type LiveTrain,
 } from "@/features/network-map/live-map";
-import { NetworkMapDiagram } from "@/features/network-map/NetworkMapDiagram";
 import {
   createMapProjection,
   type ProjectedPoint,
@@ -18,6 +18,19 @@ import {
 } from "@/features/network-map/map-interactions";
 import { useLiveNetworkMap } from "@/features/network-map/useLiveNetworkMap";
 import type { NetworkConfig } from "@/networks/types";
+
+const NetworkMapDiagram = dynamic(
+  () => import("@/features/network-map/NetworkMapDiagram")
+    .then((module) => module.NetworkMapDiagram),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="network-map__scroller map-diagram-loading" role="status">
+        A preparar o diagrama…
+      </div>
+    ),
+  },
+);
 
 export function NetworkMap({ network }: { network: NetworkConfig }) {
   const searchParams = useSearchParams();

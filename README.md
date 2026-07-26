@@ -137,6 +137,11 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   componente cliente.
 - `networks/` é a fonte única para diferenças entre Lisboa e Porto.
 - Funções reutilizáveis e sem dependências de React ficam em `lib/`.
+- `globals.css` contém apenas a fundação e o layout partilhado. Os estilos de
+  cada funcionalidade são importados pela respetiva rota ou componente para
+  que o build envie apenas o CSS necessário.
+- Funcionalidades pesadas que não são necessárias no primeiro ecrã, como o
+  diagrama do mapa e os resultados do planeador, são carregadas dinamicamente.
 
 ## Rotas
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   filterStations,
-  findNearestStation,
   findStationByExactSearch,
 } from "@/features/stations/station-search";
+import { findNearestStation } from "@/features/stations/nearest-station";
 import { getNetworkById } from "@/networks/config";
 
 describe("pesquisa de estações", () => {
