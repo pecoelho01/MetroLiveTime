@@ -17,7 +17,7 @@ export function useDepartures(
   network: NetworkConfig,
 ): DeparturesState {
   const [groups, setGroups] = useState<DepartureGroup[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(station));
   const [estimatedFallback, setEstimatedFallback] = useState(network.dataMode === "estimated");
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 

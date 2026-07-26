@@ -18,10 +18,19 @@ import type { NetworkConfig } from "@/networks/types";
 
 export function LineStatusPage({ network }: { network: NetworkConfig }) {
   const { lines, loading, error, refresh } = useNetworkStatus();
-  const summary = useInterruptionSummary(network);
+  const {
+    summary,
+    loading: summaryLoading,
+  } = useInterruptionSummary(network);
   const [expandedLines, setExpandedLines] = useState(
     () => new Set(network.statusLines),
   );
+  const displayedLines = lines.length > 0
+    ? lines
+    : network.statusLines.map((line) => ({
+      line,
+      value: loading ? "" : "Indisponível",
+    }));
 
   function toggleLine(line: string) {
     setExpandedLines((currentLines) => {
@@ -66,7 +75,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
                 network={network}
               />
             ))
-            : lines.map((lineStatus) => (
+            : displayedLines.map((lineStatus) => (
               <LiveLineCard
                 key={lineStatus.line}
                 lineStatus={lineStatus}
@@ -75,6 +84,8 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
                   summary?.lines[lineStatus.line]
                   ?? emptyInterruptionMetrics
                 }
+                loading={loading && lines.length === 0}
+                metricsLoading={summaryLoading}
                 expanded={expandedLines.has(lineStatus.line)}
                 onToggle={toggleLine}
               />
@@ -113,12 +124,16 @@ function LiveLineCard({
   lineStatus,
   network,
   metrics,
+  loading,
+  metricsLoading,
   expanded,
   onToggle,
 }: {
   lineStatus: LineStatus;
   network: NetworkConfig;
   metrics: InterruptionMetrics;
+  loading: boolean;
+  metricsLoading: boolean;
   expanded: boolean;
   onToggle: (line: string) => void;
 }) {
@@ -130,14 +145,16 @@ function LiveLineCard({
     "status-card",
     lineClass,
     disrupted ? "disrupted" : "",
+    loading ? "loading" : "",
   ].filter(Boolean).join(" ");
 
   return (
-    <article className={cardClasses}>
+    <article className={cardClasses} aria-busy={loading}>
       <button
         className="status-card__toggle"
         type="button"
         aria-expanded={expanded}
+        disabled={loading}
         onClick={() => onToggle(line)}
       >
         <div className="status-top">
@@ -152,26 +169,42 @@ function LiveLineCard({
         </div>
         <div className="status-state">
           <span className="status-led" />
-          <strong>{formatLineStatus(value)}</strong>
+          <strong>{loading ? "A consultar…" : formatLineStatus(value)}</strong>
         </div>
         {reason ? <p className="status-detail">{reason}</p> : null}
       </button>
 
-      {expanded ? <InterruptionHistory metrics={metrics} /> : null}
+      {expanded ? (
+        <InterruptionHistory
+          metrics={metrics}
+          loading={metricsLoading}
+        />
+      ) : null}
     </article>
   );
 }
 
 function InterruptionHistory({
   metrics,
+  loading,
 }: {
   metrics: InterruptionMetrics;
+  loading: boolean;
 }) {
   return (
     <div className="status-history">
-      <InterruptionMetric label="24 h" value={metrics.last24Hours} />
-      <InterruptionMetric label="7 dias" value={metrics.last7Days} />
-      <InterruptionMetric label="30 dias" value={metrics.last30Days} />
+      <InterruptionMetric
+        label="24 h"
+        value={loading ? null : metrics.last24Hours}
+      />
+      <InterruptionMetric
+        label="7 dias"
+        value={loading ? null : metrics.last7Days}
+      />
+      <InterruptionMetric
+        label="30 dias"
+        value={loading ? null : metrics.last30Days}
+      />
     </div>
   );
 }
@@ -181,13 +214,21 @@ function InterruptionMetric({
   value,
 }: {
   label: string;
-  value: number;
+  value: number | null;
 }) {
   return (
     <div>
       <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{value === 1 ? "interrupção" : "interrupções"}</small>
+      <strong>{value ?? "—"}</strong>
+      <small>{interruptionMetricLabel(value)}</small>
     </div>
   );
+}
+
+function interruptionMetricLabel(value: number | null): string {
+  if (value === null) {
+    return "a consultar";
+  }
+
+  return value === 1 ? "interrupção" : "interrupções";
 }

@@ -221,6 +221,53 @@
 .time.now {
   color: var(--ok);
 }
+
+.departure-card-skeleton {
+  pointer-events: none;
+}
+
+.departure-card-skeleton .direction-header {
+  background: var(--panel);
+  border-bottom-color: var(--line);
+}
+
+.skeleton-block {
+  animation: skeleton-pulse 1.1s ease-in-out infinite alternate;
+  background: var(--line-strong);
+  border-radius: 999px;
+  display: block;
+}
+
+.skeleton-block--direction {
+  height: 14px;
+  width: min(180px, 46%);
+}
+
+.skeleton-block--badge {
+  height: 22px;
+  width: 76px;
+}
+
+.skeleton-block--label {
+  height: 14px;
+  width: min(160px, 54%);
+}
+
+.skeleton-block--time {
+  height: 24px;
+  justify-self: end;
+  width: 54px;
+}
+
+@keyframes skeleton-pulse {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 0.9;
+  }
+}
 }
 
 @layer responsive {
@@ -308,12 +355,26 @@
 
 @media (max-width: 520px) {
 
+  .direction-header {
+    min-height: 59px;
+  }
+
   .train-row {
-    min-height: 76px;
+    min-height: 87px;
+  }
+
+  .departure-card-skeleton .train-row {
+    grid-template-columns: 1fr auto;
   }
 
   .time {
     font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
   }
 }
 }
