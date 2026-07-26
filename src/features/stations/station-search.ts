@@ -1,11 +1,5 @@
-import { distanceInMeters, type Coordinates } from "@/lib/geo";
 import { normalizeText } from "@/lib/text";
 import type { NetworkConfig, Station } from "@/networks/types";
-
-interface NearbyStation {
-  station: Station;
-  distance: number;
-}
 
 export function findStationByExactSearch(
   query: string,
@@ -33,23 +27,14 @@ export function filterStations(
   ));
 }
 
-export function findNearestStation(
-  currentLocation: Coordinates,
+export function suggestStationMatches(
+  query: string,
   network: NetworkConfig,
-): NearbyStation | null {
-  const stationsWithDistance = network.stations.flatMap((station) => {
-    const stationCoordinates = network.coordinates[station.code];
-    if (!stationCoordinates) {
-      return [];
-    }
+  maximumSuggestions = 8,
+): Station[] {
+  if (!query.trim() || maximumSuggestions <= 0) {
+    return [];
+  }
 
-    return [{
-      station,
-      distance: distanceInMeters(currentLocation, stationCoordinates),
-    }];
-  });
-
-  return stationsWithDistance.sort(
-    (left, right) => left.distance - right.distance,
-  )[0] ?? null;
+  return filterStations(query, network).slice(0, maximumSuggestions);
 }

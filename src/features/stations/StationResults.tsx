@@ -37,6 +37,7 @@ export function StationResults({
                   groups={departures.groups}
                   station={station}
                   network={network}
+                  loading={departures.loading}
                 />
               </>
             )}

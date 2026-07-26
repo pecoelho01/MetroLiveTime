@@ -1,10 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { StationAccessibility } from "@/features/stations/StationAccessibility";
 import type { NetworkConfig, Station } from "@/networks/types";
 
 type DetailPanel = "times" | "location" | "accessibility";
+
+const StationAccessibility = dynamic(
+  () => import("@/features/stations/StationAccessibility")
+    .then((module) => module.StationAccessibility),
+  {
+    loading: () => (
+      <div className="station-detail-loading" role="status">
+        A preparar a informação de acessibilidade…
+      </div>
+    ),
+  },
+);
 
 export function StationDetails({
   station,

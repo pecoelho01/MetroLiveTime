@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 import type { NetworkConfig } from "@/networks/types";
 
 const navigation = [
-  { segment: "", label: "Início", icon: "home" },
-  { segment: "viagem", label: "Viagem", icon: "journey" },
-  { segment: "linhas", label: "Linhas", icon: "lines" },
-  { segment: "mapa", label: "Mapa", icon: "map" },
-  { segment: "sobre", label: "Sobre", icon: "about" },
+  { segment: "", label: "Início", icon: "home", prefetch: undefined },
+  { segment: "viagem", label: "Viagem", icon: "journey", prefetch: false },
+  { segment: "linhas", label: "Linhas", icon: "lines", prefetch: undefined },
+  { segment: "mapa", label: "Mapa", icon: "map", prefetch: false },
+  { segment: "sobre", label: "Sobre", icon: "about", prefetch: undefined },
 ] as const;
 
 type NavigationIconName = (typeof navigation)[number]["icon"];
@@ -87,6 +87,7 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
             key={item.segment || "home"}
             className={`menu-item${active ? " active" : ""}`}
             href={href as Route}
+            prefetch={item.prefetch}
             aria-current={active ? "page" : undefined}
           >
             <NavigationIcon name={item.icon} />

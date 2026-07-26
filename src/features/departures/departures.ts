@@ -319,6 +319,19 @@ function isReachableDirection(
   return true;
 }
 
+export function expectedDepartureGroupCount(
+  station: Station,
+  network: NetworkConfig,
+): number {
+  const reachableDirections = station.lines.flatMap((line) => (
+    (network.lineTerminals[line] || []).filter((destinationCode) => (
+      isReachableDirection(line, station.code, destinationCode, network)
+    ))
+  ));
+
+  return Math.max(reachableDirections.length, 1);
+}
+
 function minutesSinceServiceDay(date: Date): number {
   const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
   return minutes < 3 * 60 ? minutes + 24 * 60 : minutes;

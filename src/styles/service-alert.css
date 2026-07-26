@@ -1,61 +1,6 @@
-/* Página Sobre e alertas de circulação. */
+/* Alerta global de circulação. */
 
 @layer features {
-
-
-.about-copy a {
-  color: var(--ink);
-  font-weight: 800;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
-}
-
-.about-copy a:hover {
-  text-decoration-color: var(--ink);
-}
-
-.about-copy {
-  color: var(--muted);
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-.about-copy p {
-  margin: 0;
-}
-
-.feedback-box {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 14px;
-}
-
-.feedback-link {
-  align-items: center;
-  background: var(--active);
-  border: 1px solid var(--active);
-  color: var(--on-active) !important;
-  display: inline-flex;
-  font-size: 12px;
-  font-weight: 800;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 14px;
-  text-decoration: none !important;
-  text-transform: uppercase;
-  width: fit-content;
-}
-
-.feedback-link:hover {
-  opacity: 0.88;
-}
 
 .service-alert {
   align-items: center;
@@ -123,29 +68,15 @@
 
 @layer refinements {
 
-
-@media (min-width: 960px) {
-  #aboutView .results {
-    margin: 0 auto;
-    max-width: 920px;
-    width: 100%;
-  }
-}
-
-
 .service-alert__panel {
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
 }
 
-
-.feedback-link,
 .service-alert__close {
   border-radius: var(--radius);
 }
 
-
-.feedback-link,
 .service-alert__close {
   align-items: center;
   display: inline-flex;
@@ -155,25 +86,7 @@
   text-align: center;
 }
 
-
-.feedback-box,
 .service-alert__line {
   border-radius: var(--radius);
-}
-
-
-.feedback-box {
-  background: var(--surface);
-}
-
-
-.about-copy {
-  font-size: 15px;
-  max-width: 760px;
-}
-
-
-.service-alert__panel {
-  box-shadow: var(--shadow-soft);
 }
 }

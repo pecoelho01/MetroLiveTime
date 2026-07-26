@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import {
+  expectedDepartureGroupCount,
   formatWait,
   liveMapTrainId,
   waitColorClass,
@@ -19,11 +20,21 @@ export function DepartureCards({
   groups,
   station,
   network,
+  loading,
 }: {
   groups: DepartureGroup[];
   station: Station;
   network: NetworkConfig;
+  loading: boolean;
 }) {
+  if (loading && groups.length === 0) {
+    return (
+      <DepartureCardsSkeleton
+        cardCount={expectedDepartureGroupCount(station, network)}
+      />
+    );
+  }
+
   if (groups.length === 0) {
     return (
       <div className="trains empty">
@@ -41,6 +52,35 @@ export function DepartureCards({
           station={station}
           network={network}
         />
+      ))}
+    </div>
+  );
+}
+
+function DepartureCardsSkeleton({ cardCount }: { cardCount: number }) {
+  return (
+    <div
+      className="trains departure-cards-skeleton"
+      role="status"
+      aria-label="A consultar os próximos metros"
+    >
+      {Array.from({ length: cardCount }, (_, cardIndex) => (
+        <article
+          className="direction departure-card-skeleton"
+          aria-hidden="true"
+          key={cardIndex}
+        >
+          <div className="direction-header">
+            <span className="skeleton-block skeleton-block--direction" />
+            <span className="skeleton-block skeleton-block--badge" />
+          </div>
+          {Array.from({ length: 3 }, (_, rowIndex) => (
+            <div className="train-row" key={rowIndex}>
+              <span className="skeleton-block skeleton-block--label" />
+              <span className="skeleton-block skeleton-block--time" />
+            </div>
+          ))}
+        </article>
       ))}
     </div>
   );

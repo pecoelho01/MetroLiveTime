@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminStatus } from "@/features/admin-status/AdminStatus";
+import "@/styles/admin.css";
 
 export const metadata: Metadata = {
   title: "Estado da API",

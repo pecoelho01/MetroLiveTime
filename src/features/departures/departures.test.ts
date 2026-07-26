@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createDepartureGroups,
+  expectedDepartureGroupCount,
   liveMapTrainId,
 } from "@/features/departures/departures";
 import { getNetworkById } from "@/networks/config";
@@ -36,5 +37,18 @@ describe("partidas", () => {
         expect(lineGroups).toHaveLength(1);
       }
     }
+  });
+
+  it("calcula os cartões necessários sem reservar sentidos impossíveis", () => {
+    const network = getNetworkById("lisbon");
+    const aeroporto = network.stations.find(
+      (station) => station.name === "Aeroporto",
+    )!;
+    const alameda = network.stations.find(
+      (station) => station.name === "Alameda",
+    )!;
+
+    expect(expectedDepartureGroupCount(aeroporto, network)).toBe(1);
+    expect(expectedDepartureGroupCount(alameda, network)).toBe(4);
   });
 });

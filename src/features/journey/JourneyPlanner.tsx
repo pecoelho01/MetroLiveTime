@@ -1,19 +1,26 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type FormEvent } from "react";
-import { JourneyResults } from "@/features/journey/JourneyResults";
-import {
-  createJourney,
-  findStation,
-  JourneyPlanningError,
-  resolveDestination,
-} from "@/features/journey/journey-service";
+import { findStation } from "@/features/journey/journey-search";
 import type {
   DestinationSuggestion,
   JourneyResult,
 } from "@/features/journey/types";
 import { useDestinationSuggestions } from "@/features/journey/useDestinationSuggestions";
 import type { NetworkConfig } from "@/networks/types";
+
+const JourneyResults = dynamic(
+  () => import("@/features/journey/JourneyResults")
+    .then((module) => module.JourneyResults),
+  {
+    loading: () => (
+      <section className="results visible journey-results-loading">
+        A preparar o percurso…
+      </section>
+    ),
+  },
+);
 
 export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   const [originInput, setOriginInput] = useState("");
@@ -43,6 +50,10 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
     setLoading(true);
 
     try {
+      const {
+        createJourney,
+        resolveDestination,
+      } = await import("@/features/journey/journey-service");
       const destination = await resolveDestination(
         destinationInput,
         selectedDestination,
@@ -246,10 +257,13 @@ function JourneySearchNotes({ network }: { network: NetworkConfig }) {
 }
 
 function journeyErrorMessage(error: unknown): string {
-  if (
-    error instanceof JourneyPlanningError
-    && error.code === "route_not_found"
-  ) {
+  const errorCode = (
+    typeof error === "object"
+    && error !== null
+    && "code" in error
+  ) ? error.code : null;
+
+  if (errorCode === "route_not_found") {
     return "Não foi possível encontrar uma ligação entre estas estações.";
   }
 

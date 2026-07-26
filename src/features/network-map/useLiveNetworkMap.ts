@@ -24,12 +24,16 @@ export function useLiveNetworkMap(
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
+    if (!supportsLiveMap) {
+      return;
+    }
+
     const timer = window.setInterval(() => {
       setNow(Date.now());
     }, 250);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [supportsLiveMap]);
 
   useEffect(() => {
     if (!supportsLiveMap) {

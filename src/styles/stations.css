@@ -140,6 +140,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 34px;
 }
 
 .favorite-item {
@@ -226,6 +227,16 @@
 
 .station-detail-panel[hidden] {
   display: none;
+}
+
+.station-detail-loading {
+  color: var(--muted);
+  display: grid;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 96px;
+  place-items: center;
+  text-align: center;
 }
 
 .accessibility-status {

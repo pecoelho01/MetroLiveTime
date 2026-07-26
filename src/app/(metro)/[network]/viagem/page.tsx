@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JourneyPlanner } from "@/features/journey/JourneyPlanner";
 import { getNetworkBySlug } from "@/networks/config";
+import "@/styles/journey.css";
 
 export const metadata: Metadata = { title: "Viagem" };
 
