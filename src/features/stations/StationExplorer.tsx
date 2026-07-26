@@ -12,8 +12,8 @@ import {
   type LineStatus,
 } from "@/features/line-status/status-utils";
 import {
-  filterStations,
   findStationByExactSearch,
+  suggestStationMatches,
 } from "@/features/stations/station-search";
 import { StationPicker } from "@/features/stations/StationPicker";
 import { StationResults } from "@/features/stations/StationResults";
@@ -49,7 +49,7 @@ export function StationExplorer({
   }, [initialStation]);
 
   const stationSuggestions = useMemo(
-    () => filterStations(search, network),
+    () => suggestStationMatches(search, network),
     [network, search],
   );
 

@@ -26,3 +26,15 @@ export function filterStations(
     normalizeText(`${station.name} ${station.code}`).includes(normalizedQuery)
   ));
 }
+
+export function suggestStationMatches(
+  query: string,
+  network: NetworkConfig,
+  maximumSuggestions = 8,
+): Station[] {
+  if (!query.trim() || maximumSuggestions <= 0) {
+    return [];
+  }
+
+  return filterStations(query, network).slice(0, maximumSuggestions);
+}

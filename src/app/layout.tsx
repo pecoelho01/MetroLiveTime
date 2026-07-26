@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
-import { PwaRegistration } from "@/components/layout/PwaRegistration";
 
 const description = "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.";
 
@@ -55,6 +54,24 @@ const themeScript = `
   } catch {}
 `;
 
+const serviceWorkerScript = `
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // A aplicação continua funcional quando o registo não está disponível.
+    });
+  }
+`;
+
+const analyticsScript = `
+  const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+  if (!localHosts.has(window.location.hostname)) {
+    const insightsScript = document.createElement("script");
+    insightsScript.defer = true;
+    insightsScript.src = "/_vercel/insights/script.js";
+    document.head.append(insightsScript);
+  }
+`;
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="pt" suppressHydrationWarning>
@@ -63,8 +80,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {themeScript}
         </Script>
         {children}
-        <PwaRegistration />
-        <Script src="/analytics.js" strategy="afterInteractive" />
+        <Script id="pwa-registration" strategy="lazyOnload">
+          {serviceWorkerScript}
+        </Script>
+        <Script id="vercel-insights" strategy="lazyOnload">
+          {analyticsScript}
+        </Script>
       </body>
     </html>
   );

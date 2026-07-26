@@ -105,7 +105,7 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ```text
 .
-├── public/                         # PWA, analytics, imagens e assets estáticos
+├── public/                         # PWA, imagens e assets estáticos
 ├── src/
 │   ├── app/                        # Páginas, layouts, metadata e Route Handlers
 │   │   ├── (metro)/[network]/      # Rotas comuns a Lisboa e Porto
@@ -141,7 +141,10 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   cada funcionalidade são importados pela respetiva rota ou componente para
   que o build envie apenas o CSS necessário.
 - Funcionalidades pesadas que não são necessárias no primeiro ecrã, como o
-  diagrama do mapa e os resultados do planeador, são carregadas dinamicamente.
+  diagrama do mapa, os resultados do planeador e a acessibilidade das estações,
+  são carregadas dinamicamente.
+- O registo do service worker e o carregamento de analytics são iniciados
+  quando o browser entra em período ocioso.
 
 ## Rotas
 
