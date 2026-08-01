@@ -65,7 +65,9 @@ export function StationExplorer({
 
   function changeSearch(value: string) {
     setSearch(value);
+  }
 
+  function submitSearch(value: string) {
     const exactStation = findStationByExactSearch(value, network);
     if (exactStation) {
       selectStation(exactStation);
@@ -135,6 +137,7 @@ export function StationExplorer({
         favoriteStations={favorites.favoriteStations}
         isFavorite={favorites.isFavorite}
         onSearchChange={changeSearch}
+        onSearchSubmit={submitSearch}
         onSelectCode={selectStationByCode}
         onSelectStation={selectStation}
         onFindNearest={locateNearestStation}

@@ -13,6 +13,7 @@ export function StationPicker({
   favoriteStations,
   isFavorite,
   onSearchChange,
+  onSearchSubmit,
   onSelectCode,
   onSelectStation,
   onFindNearest,
@@ -27,6 +28,7 @@ export function StationPicker({
   favoriteStations: Station[];
   isFavorite: (station: Station) => boolean;
   onSearchChange: (value: string) => void;
+  onSearchSubmit: (value: string) => void;
   onSelectCode: (code: string) => void;
   onSelectStation: (station: Station) => void;
   onFindNearest: () => void;
@@ -45,6 +47,12 @@ export function StationPicker({
           placeholder="Pesquisar ou escolher estação"
           autoComplete="off"
           onChange={(event) => onSearchChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onSearchSubmit(search);
+            }
+          }}
         />
         <datalist id="stationOptions">
           {suggestions.map((station) => (
