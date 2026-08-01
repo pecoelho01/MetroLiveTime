@@ -38,10 +38,10 @@ export function StationPicker({
     <div className="picker">
       <StationHeader network={network} departures={departures} />
 
-      <label className="station-picker">
-        <span>Estação</span>
+      <div className="station-picker">
+        <label htmlFor="station-search">Estação</label>
         <input
-          list="stationOptions"
+          id="station-search"
           type="search"
           value={search}
           placeholder="Pesquisar ou escolher estação"
@@ -50,17 +50,25 @@ export function StationPicker({
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
-              onSearchSubmit(search);
+              onSearchSubmit(event.currentTarget.value);
             }
           }}
         />
-        <datalist id="stationOptions">
-          {suggestions.map((station) => (
-            <option key={station.code} value={station.name}>
-              {station.code}
-            </option>
-          ))}
-        </datalist>
+        {suggestions.length > 0 ? (
+          <ul id="station-suggestions" className="station-suggestions">
+            {suggestions.map((station) => (
+              <li key={station.code}>
+                <button
+                  type="button"
+                  onClick={() => onSelectStation(station)}
+                >
+                  <span>{station.name}</span>
+                  <span>{station.code}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <select
           aria-label="Escolher estação"
           value={selectedStation?.code || ""}
@@ -73,7 +81,7 @@ export function StationPicker({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
       <button
         className="nearest-button"

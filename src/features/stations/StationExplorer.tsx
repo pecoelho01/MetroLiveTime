@@ -12,7 +12,7 @@ import {
   type LineStatus,
 } from "@/features/line-status/status-utils";
 import {
-  findStationByExactSearch,
+  resolveStationSearch,
   suggestStationMatches,
 } from "@/features/stations/station-search";
 import { StationPicker } from "@/features/stations/StationPicker";
@@ -49,8 +49,14 @@ export function StationExplorer({
   }, [initialStation]);
 
   const stationSuggestions = useMemo(
-    () => suggestStationMatches(search, network),
-    [network, search],
+    () => {
+      if (search === selectedStation?.name) {
+        return [];
+      }
+
+      return suggestStationMatches(search, network);
+    },
+    [network, search, selectedStation],
   );
 
   function selectStation(station: Station) {
@@ -68,9 +74,9 @@ export function StationExplorer({
   }
 
   function submitSearch(value: string) {
-    const exactStation = findStationByExactSearch(value, network);
-    if (exactStation) {
-      selectStation(exactStation);
+    const matchingStation = resolveStationSearch(value, network);
+    if (matchingStation) {
+      selectStation(matchingStation);
     }
   }
 

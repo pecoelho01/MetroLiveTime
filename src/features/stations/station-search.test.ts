@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterStations,
   findStationByExactSearch,
+  resolveStationSearch,
   suggestStationMatches,
 } from "@/features/stations/station-search";
 import { findNearestStation } from "@/features/stations/nearest-station";
@@ -19,6 +20,12 @@ describe("pesquisa de estações", () => {
     const results = filterStations("marques", network);
 
     expect(results.some((station) => station.code === "MP")).toBe(true);
+  });
+
+  it("seleciona a primeira sugestão ao submeter uma pesquisa parcial", () => {
+    expect(resolveStationSearch("marques", network)?.code).toBe("MP");
+    expect(resolveStationSearch("  aeroporto  ", network)?.code).toBe("AP");
+    expect(resolveStationSearch("sem correspondência", network)).toBeUndefined();
   });
 
   it("limita sugestões e não duplica a lista completa sem pesquisa", () => {
