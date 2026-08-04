@@ -6,6 +6,12 @@ import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 type DetailPanel = "times" | "location" | "accessibility";
 
+const detailPanels: Array<{ name: DetailPanel; label: string }> = [
+  { name: "times", label: "Tempos" },
+  { name: "location", label: "Localização" },
+  { name: "accessibility", label: "Acessibilidade" },
+];
+
 const StationAccessibility = dynamic(
   () => import("@/app/(metro)/[network]/home/ui/StationAccessibility")
     .then((module) => module.StationAccessibility),
@@ -13,6 +19,18 @@ const StationAccessibility = dynamic(
     loading: () => (
       <div className="station-detail-loading" role="status">
         A preparar a informação de acessibilidade…
+      </div>
+    ),
+  },
+);
+
+const StationAccessibilityOverview = dynamic(
+  () => import("@/app/(metro)/[network]/home/ui/StationAccessibility")
+    .then((module) => module.StationAccessibilityOverview),
+  {
+    loading: () => (
+      <div className="station-detail-loading" role="status">
+        A preparar o resumo de acessibilidade…
       </div>
     ),
   },
@@ -27,76 +45,133 @@ export function StationDetails({
   network: NetworkConfig;
   times: React.ReactNode;
 }) {
-  const [activePanel, setActivePanel] = useState<DetailPanel | null>("times");
+  const [activePanel, setActivePanel] = useState<DetailPanel>("times");
 
   useEffect(() => {
     setActivePanel("times");
   }, [station.code]);
 
   return (
-    <>
-      <AccordionCard
-        name="times"
-        label="Tempos"
-        activePanel={activePanel}
-        onChange={setActivePanel}
+    <div className="station-details">
+      <div
+        className="station-detail-tabs"
+        role="tablist"
+        aria-label="Informação da estação"
       >
-        {times}
-      </AccordionCard>
+        {detailPanels.map((panel) => {
+          const active = panel.name === activePanel;
 
-      <AccordionCard
-        name="location"
-        label="Localização"
-        activePanel={activePanel}
-        onChange={setActivePanel}
-      >
-        <StationLocation station={station} network={network} />
-      </AccordionCard>
+          return (
+            <button
+              id={`station-tab-${panel.name}`}
+              className={active ? "active" : ""}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`station-panel-${panel.name}`}
+              key={panel.name}
+              onClick={() => setActivePanel(panel.name)}
+            >
+              {panel.label}
+            </button>
+          );
+        })}
+      </div>
 
-      <AccordionCard
-        name="accessibility"
-        label="Acessibilidade"
-        activePanel={activePanel}
-        onChange={setActivePanel}
-      >
-        <StationAccessibility station={station} network={network} />
-      </AccordionCard>
-    </>
+      <div className={`station-detail-layout panel-${activePanel}`}>
+        <section
+          id={`station-panel-${activePanel}`}
+          className="station-detail-primary"
+          role="tabpanel"
+          aria-labelledby={`station-tab-${activePanel}`}
+        >
+          {activePanel === "times" ? times : null}
+          {activePanel === "location" ? (
+            <StationLocation station={station} network={network} />
+          ) : null}
+          {activePanel === "accessibility" ? (
+            <StationAccessibility station={station} network={network} />
+          ) : null}
+        </section>
+
+        {activePanel === "times" ? (
+          <StationQuickFacts
+            station={station}
+            network={network}
+            onSelectPanel={setActivePanel}
+          />
+        ) : null}
+      </div>
+    </div>
   );
 }
 
-function AccordionCard({
-  name,
-  label,
-  activePanel,
-  onChange,
-  children,
+function StationQuickFacts({
+  station,
+  network,
+  onSelectPanel,
 }: {
-  name: DetailPanel;
-  label: string;
-  activePanel: DetailPanel | null;
-  onChange: (panel: DetailPanel | null) => void;
-  children: React.ReactNode;
+  station: Station;
+  network: NetworkConfig;
+  onSelectPanel: (panel: DetailPanel) => void;
 }) {
-  const expanded = activePanel === name;
-
   return (
-    <section className="station-detail-card">
-      <button
-        className="station-detail-toggle"
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => onChange(expanded ? null : name)}
-      >
-        <span>{label}</span>
-        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
-      </button>
-      {expanded ? (
-        <div className={`station-detail-panel ${name}-panel`}>
-          {children}
+    <aside className="station-quick-facts" aria-label="Resumo da estação">
+      <section className="station-quick-fact station-quick-fact--shortcut station-accessibility-shortcut">
+        <span
+          className="station-quick-fact-shortcut__icon"
+          aria-hidden="true"
+        >
+          ♿︎
+        </span>
+        <div className="station-quick-fact-shortcut__content">
+          <p className="eyebrow">Acessibilidade</p>
+          <StationAccessibilityOverview station={station} network={network} />
         </div>
-      ) : null}
-    </section>
+        <span
+          className="station-quick-fact-shortcut__chevron"
+          aria-hidden="true"
+        >
+          →
+        </span>
+        <button
+          className="station-quick-fact-shortcut__action"
+          type="button"
+          aria-label="Ver detalhes de acessibilidade"
+          onClick={() => onSelectPanel("accessibility")}
+        />
+      </section>
+
+      <section className="station-quick-fact station-quick-fact--shortcut station-location-shortcut">
+        <span
+          className="station-quick-fact-shortcut__icon"
+          aria-hidden="true"
+        >
+          ⌖
+        </span>
+        <div className="station-quick-fact-shortcut__content">
+          <p className="eyebrow">Localização</p>
+          <strong className="station-location-shortcut__name">
+            {station.name}
+          </strong>
+          <p className="station-location-shortcut__description">
+            Ver mapa e direções
+          </p>
+        </div>
+        <span
+          className="station-quick-fact-shortcut__chevron"
+          aria-hidden="true"
+        >
+          →
+        </span>
+        <button
+          className="station-quick-fact-shortcut__action"
+          type="button"
+          aria-label={`Ver localização de ${station.name}`}
+          onClick={() => onSelectPanel("location")}
+        />
+      </section>
+    </aside>
   );
 }
 
@@ -107,11 +182,10 @@ function StationLocation({
   station: Station;
   network: NetworkConfig;
 }) {
-  const operatorName = network.id === "porto" ? "Metro do Porto" : "Metro";
-  const mapQuery = encodeURIComponent(`${operatorName} ${station.name}`);
+  const mapQuery = stationMapQuery(station, network);
 
   return (
-    <>
+    <div className="station-location">
       <iframe
         className="location-map"
         title={`Mapa da estação ${station.name}`}
@@ -127,6 +201,14 @@ function StationLocation({
       >
         Abrir no Google Maps
       </a>
-    </>
+    </div>
   );
+}
+
+function stationMapQuery(
+  station: Station,
+  network: NetworkConfig,
+): string {
+  const operatorName = network.id === "porto" ? "Metro do Porto" : "Metro";
+  return encodeURIComponent(`${operatorName} ${station.name}`);
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
@@ -123,6 +124,7 @@ function StationHeader({
         <h1>Próximos metros</h1>
       </div>
       <div className="top-actions">
+        <ThemeToggle />
         <Link className="switch-button" href="/">
           Mudar metro
         </Link>

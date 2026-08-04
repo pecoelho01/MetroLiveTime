@@ -397,3 +397,134 @@
   }
 }
 }
+
+/* Apresentação dos tempos usada no layout original da branch 20. */
+@layer refinements {
+  #homeView .trains {
+    align-items: start;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #homeView .direction {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 0;
+    overflow: visible;
+    position: relative;
+  }
+
+  #homeView .direction[class*="line-"],
+  #homeView .direction.estimated,
+  #homeView .direction.estimated[class*="line-"] {
+    border: 0;
+  }
+
+  #homeView .direction-header {
+    background: transparent;
+    border-bottom: 1px solid color-mix(
+      in srgb,
+      var(--direction-color) 42%,
+      var(--line)
+    );
+    color: var(--ink);
+    min-height: 52px;
+    padding: 12px 2px;
+  }
+
+  #homeView .direction-header strong {
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  #homeView .direction-header > span,
+  #homeView .direction[class*="line-"] .direction-header .source-badge {
+    background: transparent;
+    border: 0;
+    color: var(--live-ink);
+  }
+
+  #homeView .source-badge {
+    padding: 0;
+  }
+
+  #homeView .train-times {
+    border-bottom: 1px solid var(--line);
+  }
+
+  #homeView .train-time {
+    border-left-color: var(--line);
+    min-height: 118px;
+    min-width: 0;
+    padding: 14px 12px;
+  }
+
+  #homeView .train-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  #homeView .time {
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  #homeView .follow-train-button {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--live-ink);
+    min-height: auto;
+    padding: 0;
+  }
+
+  #homeView .follow-train-button:hover {
+    background: transparent;
+    color: var(--ink);
+    transform: none;
+  }
+
+  @media (max-width: 760px) {
+    #homeView .trains {
+      grid-template-columns: 1fr;
+    }
+
+    #homeView .direction + .direction {
+      margin-top: 16px;
+    }
+
+    #homeView .train-time {
+      min-height: 104px;
+      padding: 12px 8px;
+    }
+
+    #homeView .train-label {
+      font-size: 10px;
+    }
+
+    #homeView .time {
+      font-size: 20px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #homeView .direction-header {
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    #homeView .direction-header strong {
+      line-height: 1.35;
+    }
+
+    #homeView .time {
+      font-size: 24px;
+    }
+  }
+}
