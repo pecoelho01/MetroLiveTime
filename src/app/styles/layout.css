@@ -168,10 +168,10 @@
   display: inline-flex;
   font-size: 17px;
   font-weight: 800;
-  height: 34px;
+  height: 44px;
   justify-content: center;
   line-height: 1;
-  width: 34px;
+  width: 44px;
 }
 
 .icon-button:hover {
@@ -534,7 +534,7 @@
   display: inline-flex;
   justify-content: center;
   line-height: 1.15;
-  min-height: 42px;
+  min-height: 44px;
   text-align: center;
 }
 
@@ -739,8 +739,12 @@
     }
 
     .mobile-app-header__brand {
-      display: block;
+      align-items: center;
+      display: flex;
+      height: 44px;
+      justify-content: center;
       line-height: 0;
+      width: 44px;
     }
 
     .mobile-app-header__logo {

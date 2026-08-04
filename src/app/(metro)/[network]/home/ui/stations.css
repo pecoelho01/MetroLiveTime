@@ -172,10 +172,10 @@
   display: inline-flex;
   font-size: 20px;
   font-weight: 800;
-  height: 32px;
+  height: 44px;
   justify-content: center;
   line-height: 1;
-  width: 32px;
+  width: 44px;
 }
 
 .favorite-toggle.active {
@@ -597,7 +597,7 @@
   display: inline-flex;
   justify-content: center;
   line-height: 1.15;
-  min-height: 42px;
+  min-height: 44px;
   text-align: center;
 }
 
@@ -625,6 +625,14 @@
 #homeView .results.visible {
   display: grid;
   gap: 10px;
+}
+
+.picker .topbar {
+  display: grid;
+}
+
+.picker .top-actions {
+  justify-content: flex-start;
 }
 
 #homeView .selected {
@@ -683,7 +691,7 @@
     font-size: 11px;
     font-weight: 850;
     letter-spacing: 0.04em;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 16px;
     text-decoration: none;
     text-transform: uppercase;
@@ -706,7 +714,7 @@
     font-weight: 850;
     gap: 7px;
     letter-spacing: 0.04em;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 14px;
     text-transform: uppercase;
   }
@@ -731,6 +739,22 @@
   @media (max-width: 760px) {
     .selected-actions {
       justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .selected-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .selected-actions > * {
+      width: 100%;
+    }
+
+    .station-change-link {
+      grid-column: 1 / -1;
     }
   }
 }
