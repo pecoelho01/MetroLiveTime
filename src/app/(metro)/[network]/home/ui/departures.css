@@ -174,26 +174,21 @@
   border-left: 0;
 }
 
-.follow-train-button {
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
+.follow-train-link {
   color: var(--ink);
-  cursor: pointer;
-  display: inline-flex;
+  display: inline-block;
   font-size: 10px;
   font-weight: 800;
-  gap: 5px;
-  justify-content: center;
   letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 7px 8px;
-  text-transform: uppercase;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   white-space: nowrap;
+  width: fit-content;
 }
 
-.follow-train-button:hover {
-  border-color: var(--active);
+.follow-train-link:hover {
+  color: var(--active);
 }
 
 .train-label {
@@ -321,12 +316,6 @@
   color: var(--ink);
 }
 
-
-
-.follow-train-button {
-  border-radius: var(--radius);
-}
-
 .trains.empty,
 .direction {
   border-radius: var(--radius);
@@ -362,22 +351,6 @@
 .time {
   font-size: 24px;
   letter-spacing: 0;
-}
-
-.follow-train-button {
-  background: var(--surface);
-  border-color: var(--line);
-  border-radius: calc(var(--radius) - 2px);
-  box-shadow: 0 1px 0 rgba(21, 33, 39, 0.04);
-  min-height: 32px;
-  padding: 0 10px;
-}
-
-.follow-train-button:hover {
-  background: var(--active);
-  border-color: var(--active);
-  color: var(--on-active);
-  transform: translateY(-1px);
 }
 
 @media (max-width: 520px) {

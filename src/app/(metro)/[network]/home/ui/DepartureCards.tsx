@@ -156,10 +156,10 @@ function DepartureTime({
       </div>
       {followId ? (
         <Link
-          className="follow-train-button"
+          className="follow-train-link"
           href={trainMapUrl(followId, station, network)}
         >
-          <span>Seguir comboio</span>
+          SEGUIR COMBOIO
         </Link>
       ) : null}
     </div>
