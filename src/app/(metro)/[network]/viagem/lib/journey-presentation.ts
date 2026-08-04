@@ -1,0 +1,207 @@
+import { journeyAccessGuides } from "@/app/(metro)/[network]/viagem/lib/data";
+import {
+  journeyDirection,
+  type JourneySegment,
+} from "@/app/(metro)/[network]/viagem/lib/journey-planner";
+import type {
+  DestinationSuggestion,
+  JourneyResult,
+  RecommendedExit,
+} from "@/app/(metro)/[network]/viagem/lib/types";
+import { normalizeText } from "@/app/lib/text";
+import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+
+const BETWEEN_STATIONS_SECONDS = 105;
+const TRANSFER_SECONDS = 4 * 60;
+
+interface AccessGuide {
+  entrance?: string;
+  exit?: string;
+  alternatives?: Array<{
+    keywords: string[];
+    label: string;
+  }>;
+}
+
+export interface RenderedSegment {
+  segment: JourneySegment;
+  departure: Date;
+  arrival: Date;
+  start: Station;
+  end: Station;
+  direction: Station | null;
+  liveWaits: number[];
+}
+
+export function buildRenderedSegments(
+  segments: JourneySegment[],
+  liveWaitsBySegment: Record<number, number[]>,
+  network: NetworkConfig,
+  journeyStart: Date,
+): RenderedSegment[] {
+  let currentTime = journeyStart;
+
+  return segments.flatMap((segment, index) => {
+    if (index > 0) {
+      currentTime = addSeconds(currentTime, TRANSFER_SECONDS);
+    }
+
+    const start = network.stations.find(
+      (station) => station.code === segment.codes[0],
+    );
+    const end = network.stations.find(
+      (station) => station.code === segment.codes.at(-1),
+    );
+    if (!start || !end) {
+      return [];
+    }
+
+    const liveWaits = liveWaitsBySegment[index] ?? [];
+    const waitSeconds = liveWaits[0] ?? estimatedInitialWait(segment, network);
+    const departure = addSeconds(currentTime, waitSeconds);
+    const travelSeconds = (
+      (segment.codes.length - 1) * BETWEEN_STATIONS_SECONDS
+    );
+    const arrival = addSeconds(departure, travelSeconds);
+
+    currentTime = arrival;
+
+    return [{
+      segment,
+      departure,
+      arrival,
+      start,
+      end,
+      direction: journeyDirection(segment, network),
+      liveWaits,
+    }];
+  });
+}
+
+export function getAccessGuide(
+  network: NetworkConfig,
+  station: Station,
+  type: "entrance" | "exit",
+  destinationQuery = "",
+  recommendedExit: RecommendedExit | null = null,
+): string {
+  if (type === "exit" && recommendedExit?.label) {
+    return recommendedExit.label;
+  }
+
+  const guides = journeyAccessGuides as unknown as Record<
+    string,
+    Record<string, AccessGuide>
+  >;
+  const guide = guides[network.id]?.[station.code];
+  if (!guide) {
+    return type === "entrance"
+      ? `Usa o acesso principal da estação ${station.name}.`
+      : `Segue a sinalização para a saída principal de ${station.name}.`;
+  }
+
+  if (type === "exit" && guide.alternatives) {
+    const normalizedQuery = normalizeText(destinationQuery);
+    const alternative = guide.alternatives.find((item) => (
+      item.keywords.some((keyword) => (
+        normalizedQuery.includes(normalizeText(keyword))
+      ))
+    ));
+
+    if (alternative) {
+      return alternative.label;
+    }
+  }
+
+  return guide[type] || station.name;
+}
+
+export function walkingMapsUrl(result: JourneyResult): string {
+  const origin = result.recommendedExit
+    ? `${result.recommendedExit.latitude},${result.recommendedExit.longitude}`
+    : `${result.destination.name} metro`;
+  const destination = result.place.coordinates.join(",");
+
+  return googleMapsDirectionsUrl(origin, destination, "walking");
+}
+
+export function transitMapsUrl(
+  origin: Station,
+  place: DestinationSuggestion,
+  network: NetworkConfig,
+): string {
+  const originCoordinates = network.coordinates[origin.code];
+  const originValue = originCoordinates?.join(",") || origin.name;
+  const destination = place.coordinates.join(",");
+
+  return googleMapsDirectionsUrl(originValue, destination, "transit");
+}
+
+export function createEstimatedWaits(
+  segment: JourneySegment,
+  network: NetworkConfig,
+): number[] {
+  const headwayMinutes = network.lineHeadwayMinutes[segment.line] || 9;
+
+  return [0, 1, 2].map(
+    (offset) => Math.round(headwayMinutes * (30 + offset * 60)),
+  );
+}
+
+export function calculateDurationMinutes(
+  start: Date,
+  end: Date,
+  walkingDistance: number,
+): number {
+  const metroMinutes = Math.ceil((end.getTime() - start.getTime()) / 60_000);
+  const walkingMinutes = Math.ceil(walkingDistance / 80);
+
+  return Math.max(1, metroMinutes + walkingMinutes);
+}
+
+export function formatTime(date: Date): string {
+  return date.toLocaleTimeString("pt-PT", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatDistance(distance: number): string {
+  if (distance < 1_000) {
+    return `${Math.round(distance / 10) * 10} m`;
+  }
+
+  return `${(distance / 1_000).toFixed(1)} km`;
+}
+
+export function formatWait(seconds: number): string {
+  return seconds < 60
+    ? `${seconds} s`
+    : `${Math.floor(seconds / 60)} m`;
+}
+
+function estimatedInitialWait(
+  segment: JourneySegment,
+  network: NetworkConfig,
+): number {
+  return Math.round((network.lineHeadwayMinutes[segment.line] || 9) * 30);
+}
+
+function googleMapsDirectionsUrl(
+  origin: string,
+  destination: string,
+  travelMode: "walking" | "transit",
+): string {
+  const searchParams = new URLSearchParams({
+    api: "1",
+    origin,
+    destination,
+    travelmode: travelMode,
+  });
+
+  return `https://www.google.com/maps/dir/?${searchParams}`;
+}
+
+function addSeconds(date: Date, seconds: number): Date {
+  return new Date(date.getTime() + seconds * 1_000);
+}

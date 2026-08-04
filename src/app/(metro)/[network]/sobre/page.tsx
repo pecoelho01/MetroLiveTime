@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@/styles/about.css";
+import "@/app/(metro)/[network]/sobre/page.css";
 
 export const metadata: Metadata = { title: "Sobre" };
 

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { NetworkMap } from "@/features/network-map/NetworkMap";
-import { getNetworkBySlug } from "@/networks/config";
-import "@/styles/map.css";
+import { NetworkMap } from "@/app/(metro)/[network]/mapa/ui/NetworkMap";
+import { getNetworkBySlug } from "@/app/lib/metro/config";
+import "@/app/(metro)/[network]/mapa/page.css";
 
 export const metadata: Metadata = { title: "Mapa" };
 

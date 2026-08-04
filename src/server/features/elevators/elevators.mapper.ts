@@ -1,4 +1,4 @@
-import { decodeHtml } from "@/lib/text";
+import { decodeHtml } from "@/app/lib/text";
 import type {
   ElevatorEquipment,
   ElevatorStatus,
