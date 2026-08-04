@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { useDepartures } from "@/app/(metro)/[network]/home/hooks/useDepartures";
 import { useNetworkStatus } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
 import {
@@ -131,7 +132,10 @@ export function StationExplorer({
   }
 
   return (
-    <section id="homeView" className="view active">
+    <section
+      id="homeView"
+      className={`view active${selectedStation ? " station-selected" : ""}`}
+    >
       <StationPicker
         network={network}
         selectedStation={selectedStation}
@@ -171,6 +175,7 @@ function FullOutage() {
             <h1>Metro de Lisboa fora de serviço</h1>
           </div>
           <div className="top-actions">
+            <ThemeToggle />
             <Link className="switch-button" href="/">
               Mudar metro
             </Link>
