@@ -175,7 +175,7 @@ Quando não for possível concluir uma parte da tarefa, deve indicar claramente 
 
 ## Convenção de branches
 
-As branches criadas por agentes nunca devem usar `codex` como nome ou prefixo de caminho, incluindo o prefixo `codex/`.
+As branches criadas por agentes nunca devem começar com o nome do agente que as criou, seja como nome completo ou como prefixo de caminho. Por exemplo, um agente chamado `codex` não pode criar branches chamadas `codex` ou com o prefixo `codex/`.
 
 Os nomes das branches devem ser diretamente descritivos, por exemplo `fix/station-params` ou `refactor-repository-structure`.
 
