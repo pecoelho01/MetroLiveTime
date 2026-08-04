@@ -1,8 +1,10 @@
 "use client";
 
 import type { Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const navigation = [
@@ -75,26 +77,53 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
 
   return (
     <nav className="main-menu" aria-label="Menu principal">
-      {navigation.map((item) => {
-        const suffix = item.segment ? `/${item.segment}` : "";
-        const href = `/${network.slug}${suffix}`;
-        const active = item.segment
-          ? pathname === href || pathname.startsWith(`${href}/`)
-          : pathname === href || pathname.startsWith(`${href}/estacoes/`);
+      <Link
+        className="main-menu__brand"
+        href={`/${network.slug}` as Route}
+        aria-label={`MetroLiveTime — ${network.shortLabel}`}
+        title={`MetroLiveTime — ${network.shortLabel}`}
+      >
+        <Image
+          className="main-menu__logo"
+          src="/assets/favicon.svg"
+          alt=""
+          width={44}
+          height={44}
+          priority
+        />
+      </Link>
 
-        return (
-          <Link
-            key={item.segment || "home"}
-            className={`menu-item${active ? " active" : ""}`}
-            href={href as Route}
-            prefetch={item.prefetch}
-            aria-current={active ? "page" : undefined}
-          >
-            <NavigationIcon name={item.icon} />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
+      <div className="main-menu__links">
+        {navigation.map((item) => {
+          const suffix = item.segment ? `/${item.segment}` : "";
+          const href = `/${network.slug}${suffix}`;
+          const active = item.segment
+            ? pathname === href || pathname.startsWith(`${href}/`)
+            : pathname === href || pathname.startsWith(`${href}/estacoes/`);
+
+          return (
+            <Link
+              key={item.segment || "home"}
+              className={`menu-item${active ? " active" : ""}`}
+              href={href as Route}
+              prefetch={item.prefetch}
+              aria-label={item.label}
+              aria-current={active ? "page" : undefined}
+              title={item.label}
+            >
+              <NavigationIcon name={item.icon} />
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="main-menu__meta">
+        <span className="main-menu__live">
+          <span aria-hidden="true" />
+          Ao vivo
+        </span>
+        <ThemeToggle />
+      </div>
     </nav>
   );
 }

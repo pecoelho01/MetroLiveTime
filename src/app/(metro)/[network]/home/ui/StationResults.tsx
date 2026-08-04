@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { RefreshButton } from "@/app/ui/RefreshButton";
 import { DepartureCards } from "@/app/(metro)/[network]/home/ui/DepartureCards";
 import { StationDetails } from "@/app/(metro)/[network]/home/ui/StationDetails";
@@ -8,10 +10,14 @@ export function StationResults({
   network,
   station,
   departures,
+  isFavorite,
+  onToggleFavorite,
 }: {
   network: NetworkConfig;
   station: Station | null;
   departures: DeparturesViewState;
+  isFavorite: boolean;
+  onToggleFavorite: (station: Station) => void;
 }) {
   return (
     <section className={`results${station ? " visible" : ""}`}>
@@ -21,7 +27,9 @@ export function StationResults({
             station={station}
             network={network}
             loading={departures.loading}
+            isFavorite={isFavorite}
             onRefresh={departures.refresh}
+            onToggleFavorite={onToggleFavorite}
           />
           <StationDetails
             station={station}
@@ -52,12 +60,16 @@ function SelectedStationHeader({
   station,
   network,
   loading,
+  isFavorite,
   onRefresh,
+  onToggleFavorite,
 }: {
   station: Station;
   network: NetworkConfig;
   loading: boolean;
+  isFavorite: boolean;
   onRefresh: () => Promise<void>;
+  onToggleFavorite: (station: Station) => void;
 }) {
   return (
     <div className="selected">
@@ -76,10 +88,30 @@ function SelectedStationHeader({
         </p>
         <h2>{station.name}</h2>
       </div>
-      <RefreshButton
-        loading={loading}
-        onRefresh={() => void onRefresh()}
-      />
+      <div className="selected-actions">
+        <RefreshButton
+          loading={loading}
+          onRefresh={() => void onRefresh()}
+        />
+        <button
+          className={`station-favorite-toggle${isFavorite ? " active" : ""}`}
+          type="button"
+          aria-label={isFavorite
+            ? "Remover estação dos favoritos"
+            : "Adicionar estação aos favoritos"}
+          aria-pressed={isFavorite}
+          onClick={() => onToggleFavorite(station)}
+        >
+          <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
+          {isFavorite ? "Guardada" : "Guardar"}
+        </button>
+        <Link
+          className="station-change-link"
+          href={`/${network.slug}` as Route}
+        >
+          Mudar estação
+        </Link>
+      </div>
     </div>
   );
 }

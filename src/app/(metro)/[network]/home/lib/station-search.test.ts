@@ -11,9 +11,11 @@ import { getNetworkById } from "@/app/lib/metro/config";
 describe("pesquisa de estações", () => {
   const network = getNetworkById("lisbon");
 
-  it("encontra uma estação pelo nome ou pelo código", () => {
+  it("encontra uma estação por nome completo ou código exato", () => {
     expect(findStationByExactSearch("aeroporto", network)?.code).toBe("AP");
-    expect(findStationByExactSearch("ap", network)?.name).toBe("Aeroporto");
+    expect(findStationByExactSearch("CA", network)?.name).toBe("Carnide");
+    expect(findStationByExactSearch("Campo", network)).toBeUndefined();
+    expect(findStationByExactSearch("Campo Grande", network)?.code).toBe("CG");
   });
 
   it("filtra nomes sem depender de acentos ou maiúsculas", () => {

@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { MainNavigation } from "@/app/(metro)/[network]/ui/MainNavigation";
 import { ServiceAlert } from "@/app/(metro)/[network]/ui/ServiceAlert";
 import { NetworkStatusProvider } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
@@ -20,6 +23,30 @@ export default async function MetroLayout({
   return (
     <NetworkStatusProvider network={network}>
       <main id="appShell" className="shell">
+        <header className="mobile-app-header">
+          <Link
+            className="mobile-app-header__brand"
+            href={`/${network.slug}`}
+            aria-label={`MetroLiveTime — ${network.shortLabel}`}
+            title={`MetroLiveTime — ${network.shortLabel}`}
+          >
+            <Image
+              className="mobile-app-header__logo"
+              src="/assets/favicon.svg"
+              alt=""
+              width={38}
+              height={38}
+              priority
+            />
+          </Link>
+          <div>
+            <span className="mobile-app-header__live">
+              <span aria-hidden="true" />
+              Ao vivo
+            </span>
+            <ThemeToggle />
+          </div>
+        </header>
         <MainNavigation network={network} />
         {children}
       </main>

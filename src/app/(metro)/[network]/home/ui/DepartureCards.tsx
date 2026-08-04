@@ -11,9 +11,9 @@ import {
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 const trainLabels = [
-  "Próximo comboio",
-  "Segundo comboio",
-  "Terceiro comboio",
+  "1.º comboio",
+  "2.º comboio",
+  "3.º comboio",
 ];
 
 export function DepartureCards({
@@ -96,6 +96,7 @@ function DepartureDirection({
   network: NetworkConfig;
 }) {
   const lineClass = network.lineClass[group.line] || "default";
+  const visibleTrains = group.trains.slice(0, 3);
 
   return (
     <article className={`direction ${group.source} line-${lineClass}`}>
@@ -111,20 +112,26 @@ function DepartureDirection({
         </span>
       </div>
 
-      {group.trains.map((train, index) => (
-        <DepartureRow
-          key={`${train.vehicleId}-${train.destination}-${index}`}
-          train={train}
-          index={index}
-          station={station}
-          network={network}
-        />
-      ))}
+      <div className={`train-times train-times--${visibleTrains.length}`}>
+        {visibleTrains.map((train, index) => (
+          <DepartureTime
+            key={`${train.vehicleId}-${train.destination}-${index}`}
+            train={train}
+            index={index}
+            station={station}
+            network={network}
+          />
+        ))}
+      </div>
+
+      {group.source === "estimated" ? (
+        <p className="train-meta">Estimativa por horário/intervalo</p>
+      ) : null}
     </article>
   );
 }
 
-function DepartureRow({
+function DepartureTime({
   train,
   index,
   station,
@@ -140,28 +147,21 @@ function DepartureRow({
     : "";
 
   return (
-    <div className="train-row">
-      <div>
-        <strong>{trainLabels[index] || `Previsão ${index + 1}`}</strong>
-        {train.source === "estimated" ? (
-          <div className="train-meta">
-            Estimativa por horário/intervalo
-          </div>
-        ) : null}
+    <div className="train-time">
+      <strong className="train-label">
+        {trainLabels[index] || `Previsão ${index + 1}`}
+      </strong>
+      <div className={`time ${waitColorClass(train)}`}>
+        {formatWait(train)}
       </div>
-      <div className="train-actions">
-        <div className={`time ${waitColorClass(train)}`}>
-          {formatWait(train)}
-        </div>
-        {followId ? (
-          <Link
-            className="follow-train-button"
-            href={trainMapUrl(followId, station, network)}
-          >
-            <span>Seguir comboio</span>
-          </Link>
-        ) : null}
-      </div>
+      {followId ? (
+        <Link
+          className="follow-train-button"
+          href={trainMapUrl(followId, station, network)}
+        >
+          <span>Seguir comboio</span>
+        </Link>
+      ) : null}
     </div>
   );
 }
