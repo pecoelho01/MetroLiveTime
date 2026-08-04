@@ -250,7 +250,6 @@ function ElevatorEquipmentList({
             <strong>
               {status.operational} de {status.total} elevadores operacionais
             </strong>
-            {disrupted ? ` · ${status.outOfService} fora de serviço` : ""}
           </span>
         </div>
       </div>
