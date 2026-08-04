@@ -1486,4 +1486,17 @@ O agente nunca deve afirmar que uma issue foi criada, atualizada, fechada ou rel
 - Manter integrações externas em `src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
 - Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
 
+### Idioma
+
+- Escrever todos os findings, resumos e recomendações em português europeu.
+- Manter nomes de ficheiros, símbolos, comandos e mensagens técnicas no idioma original.
+
+### Formato da review
+
+- Começar com um resumo curto e evitar parágrafos longos.
+- Quando existirem vários findings, apresentar primeiro uma tabela com `Prioridade`, `Área`, `Localização` e `Problema`.
+- Detalhar depois cada finding com prioridade, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada.
+- Ordenar por prioridade, consolidar duplicados e terminar com as validações executadas e limitações relevantes.
+- Quando não existirem problemas e for publicada uma resposta textual, escrever apenas `Sem findings`.
+
 Estas regras orientam o julgamento da revisão. A formatação, o TypeScript e o lint continuam a ser validados pelos comandos determinísticos do projeto.

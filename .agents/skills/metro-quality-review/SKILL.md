@@ -58,7 +58,17 @@ Usar estas prioridades:
 
 ## Entregar o relatório
 
-Apresentar findings primeiro. Para cada finding, incluir:
+Escrever o relatório em português europeu, manter nomes técnicos no idioma original e evitar parágrafos longos.
+
+Quando existirem findings:
+
+1. Começar por `Resumo` com uma a três frases sobre o resultado e o risco global.
+2. Apresentar uma tabela com todos os findings:
+
+   | Prioridade | Área | Localização | Problema |
+   | --- | --- | --- | --- |
+
+3. Detalhar cada finding separadamente, por ordem de prioridade, com:
 
 - prioridade e título curto;
 - ficheiro e linha;
@@ -67,9 +77,11 @@ Apresentar findings primeiro. Para cada finding, incluir:
 - evidência ou passos de reprodução;
 - correção recomendada, sem implementação.
 
-Depois incluir:
+4. Terminar com:
 
 - `Validação`: comandos realmente executados e respetivos resultados.
 - `Limitações`: agentes, verificações ou ambientes indisponíveis.
 
-Se não houver findings válidos, começar por `Sem findings`. Não incluir secções vazias, não alterar código, não criar commits, não fazer push e não publicar comentários ou reviews.
+Consolidar findings duplicados antes de construir a tabela e usar a mesma descrição curta na tabela e no detalhe correspondente.
+
+Se não houver findings válidos, começar por `Sem findings` e incluir apenas `Validação` e `Limitações` quando tiverem conteúdo relevante. Não incluir secções vazias, não alterar código, não criar commits, não fazer push e não publicar comentários ou reviews.
