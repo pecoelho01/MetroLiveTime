@@ -1328,6 +1328,15 @@
     justify-content: flex-end;
   }
 
+  .selected-actions .refresh-button,
+  .selected-actions .station-favorite-toggle,
+  .selected-actions .station-change-link {
+    box-sizing: border-box;
+    flex: 0 0 140px;
+    height: 42px;
+    width: 140px;
+  }
+
   .station-change-link {
     align-items: center;
     background: var(--ok);
@@ -1385,6 +1394,16 @@
   @media (max-width: 760px) {
     .selected-actions {
       justify-content: flex-start;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .selected-actions .refresh-button,
+    .selected-actions .station-favorite-toggle,
+    .selected-actions .station-change-link {
+      flex-basis: 100%;
+      width: 100%;
     }
   }
 }
