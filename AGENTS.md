@@ -1467,3 +1467,23 @@ Antes de publicar uma issue, o agente deve apresentar ao utilizador:
 * riscos relacionados com privacidade ou segurança.
 
 O agente nunca deve afirmar que uma issue foi criada, atualizada, fechada ou relacionada sem ter executado e confirmado essa ação.
+
+## Code Review Rules
+
+### Correção e regressões
+
+- Preservar `src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
+- Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
+
+### Cobertura de comportamento
+
+- Exigir testes para alterações de comportamento, incluindo o fluxo principal e os casos limite ou de erro relevantes.
+- Não pedir testes para alterações exclusivamente documentais, de configuração interna ou já cobertas por testes equivalentes.
+
+### Integrações externas e segredos
+
+- Nunca expor credenciais, sessões administrativas ou chaves Supabase em componentes cliente ou respostas públicas.
+- Manter integrações externas em `src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
+- Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
+
+Estas regras orientam o julgamento da revisão. A formatação, o TypeScript e o lint continuam a ser validados pelos comandos determinísticos do projeto.
