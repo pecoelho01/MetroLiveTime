@@ -1,6 +1,6 @@
-@import "../styles/layers.css";
-@import "../styles/foundation.css";
-@import "../styles/layout.css";
+@import "./styles/layers.css";
+@import "./styles/foundation.css";
+@import "./styles/layout.css";
 
 @layer foundation {
   * {

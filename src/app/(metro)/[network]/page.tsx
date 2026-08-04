@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { StationExplorer } from "@/features/stations/StationExplorer";
-import { getNetworkBySlug } from "@/networks/config";
+import { StationExplorer } from "@/app/(metro)/[network]/home/ui/StationExplorer";
+import { getNetworkBySlug } from "@/app/lib/metro/config";
 
 export const metadata: Metadata = { title: "Início" };
 

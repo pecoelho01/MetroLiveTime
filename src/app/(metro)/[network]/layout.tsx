@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { MainNavigation } from "@/components/layout/MainNavigation";
-import { ServiceAlert } from "@/components/layout/ServiceAlert";
-import { NetworkStatusProvider } from "@/features/line-status/NetworkStatusProvider";
-import { getNetworkBySlug } from "@/networks/config";
-import "@/styles/service-alert.css";
+import { MainNavigation } from "@/app/(metro)/[network]/ui/MainNavigation";
+import { ServiceAlert } from "@/app/(metro)/[network]/ui/ServiceAlert";
+import { NetworkStatusProvider } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
+import { getNetworkBySlug } from "@/app/lib/metro/config";
+import "@/app/(metro)/[network]/ui/service-alert.css";
 
 export default async function MetroLayout({
   children,
