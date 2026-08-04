@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LineStatusPage } from "@/features/line-status/LineStatusPage";
-import { getNetworkBySlug } from "@/networks/config";
+import { LineStatusPage } from "@/app/(metro)/[network]/linhas/ui/LineStatusPage";
+import { getNetworkBySlug } from "@/app/lib/metro/config";
+import "@/app/(metro)/[network]/linhas/page.css";
 
 export const metadata: Metadata = { title: "Linhas" };
 

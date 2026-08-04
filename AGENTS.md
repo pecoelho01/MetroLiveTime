@@ -177,6 +177,38 @@ Quando não for possível concluir uma parte da tarefa, deve indicar claramente 
 
 As branches criadas por agentes nunca devem usar `codex` como nome ou prefixo de caminho, incluindo o prefixo `codex/`.
 
+Os nomes das branches devem ser diretamente descritivos, por exemplo `fix/station-params` ou `refactor-repository-structure`.
+
+## Git worktrees
+
+Quando o Codex fornecer ou criar automaticamente um worktree isolado para uma tarefa, o agente deve utilizá-lo e limitar todas as alterações a esse worktree.
+
+Antes de alterar ficheiros, o agente deve confirmar:
+
+* o worktree atual;
+* a branch atual ou o estado de `detached HEAD`;
+* o estado do repositório;
+* se a branch pretendida está aberta noutro worktree.
+
+O agente deve:
+
+* trabalhar apenas no worktree atribuído à tarefa;
+* preservar alterações locais e ficheiros não relacionados;
+* criar uma branch descritiva quando estiver em `detached HEAD` e for necessário criar commits;
+* respeitar a convenção de nomes de branches definida neste ficheiro;
+* indicar claramente em que worktree e branch deixou as alterações.
+
+O agente não deve, sem autorização explícita:
+
+* modificar ficheiros noutro worktree, mesmo que a branch de destino esteja aberta nesse worktree;
+* criar manualmente um worktree quando o ambiente já tiver fornecido um adequado;
+* mover alterações entre worktrees;
+* remover worktrees ou executar `git worktree prune`;
+* apagar ou substituir alterações locais existentes;
+* criar commits diretamente na `main`.
+
+Quando a branch de destino estiver aberta noutro worktree, o agente deve manter as alterações no worktree atribuído e tratar a integração na branch de destino como um passo separado.
+
 ## Convenção de commits
 
 Todos os commits devem seguir a especificação **Conventional Commits**.

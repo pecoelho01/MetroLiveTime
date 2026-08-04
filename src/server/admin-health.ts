@@ -2,8 +2,8 @@ import type {
   HealthCheck,
   HealthLineCheck,
   HealthStatus,
-} from "@/features/admin-status/types";
-import { normalizeText } from "@/lib/text";
+} from "@/app/admin/status/lib/types";
+import { normalizeText } from "@/app/lib/text";
 import { elevatorsService } from "@/server/features/elevators/elevators.service";
 import { lineStatusService } from "@/server/features/line-status/line-status.service";
 import {

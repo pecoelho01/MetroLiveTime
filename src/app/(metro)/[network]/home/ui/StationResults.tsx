@@ -1,0 +1,123 @@
+import type { Route } from "next";
+import Link from "next/link";
+import { RefreshButton } from "@/app/ui/RefreshButton";
+import { DepartureCards } from "@/app/(metro)/[network]/home/ui/DepartureCards";
+import { StationDetails } from "@/app/(metro)/[network]/home/ui/StationDetails";
+import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
+import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+
+export function StationResults({
+  network,
+  station,
+  departures,
+  isFavorite,
+  onToggleFavorite,
+}: {
+  network: NetworkConfig;
+  station: Station | null;
+  departures: DeparturesViewState;
+  isFavorite: boolean;
+  onToggleFavorite: (station: Station) => void;
+}) {
+  return (
+    <section className={`results${station ? " visible" : ""}`}>
+      {station ? (
+        <>
+          <SelectedStationHeader
+            station={station}
+            network={network}
+            loading={departures.loading}
+            isFavorite={isFavorite}
+            onRefresh={departures.refresh}
+            onToggleFavorite={onToggleFavorite}
+          />
+          <StationDetails
+            station={station}
+            network={network}
+            times={(
+              <>
+                {departures.estimatedFallback ? (
+                  <div className="notice">
+                    {estimatedDataMessage(network)}
+                  </div>
+                ) : null}
+                <DepartureCards
+                  groups={departures.groups}
+                  station={station}
+                  network={network}
+                  loading={departures.loading}
+                />
+              </>
+            )}
+          />
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function SelectedStationHeader({
+  station,
+  network,
+  loading,
+  isFavorite,
+  onRefresh,
+  onToggleFavorite,
+}: {
+  station: Station;
+  network: NetworkConfig;
+  loading: boolean;
+  isFavorite: boolean;
+  onRefresh: () => Promise<void>;
+  onToggleFavorite: (station: Station) => void;
+}) {
+  return (
+    <div className="selected">
+      <div>
+        <p
+          className="selected-lines"
+          aria-label={station.lines.join(", ")}
+        >
+          {station.lines.map((line) => (
+            <span
+              className={`selected-line ${network.lineClass[line] || ""}`}
+              key={line}
+              aria-hidden="true"
+            />
+          ))}
+        </p>
+        <h2>{station.name}</h2>
+      </div>
+      <div className="selected-actions">
+        <RefreshButton
+          loading={loading}
+          onRefresh={() => void onRefresh()}
+        />
+        <button
+          className={`station-favorite-toggle${isFavorite ? " active" : ""}`}
+          type="button"
+          aria-label={isFavorite
+            ? "Remover estação dos favoritos"
+            : "Adicionar estação aos favoritos"}
+          aria-pressed={isFavorite}
+          onClick={() => onToggleFavorite(station)}
+        >
+          <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
+          {isFavorite ? "Guardada" : "Guardar"}
+        </button>
+        <Link
+          className="station-change-link"
+          href={`/${network.slug}` as Route}
+        >
+          Mudar estação
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function estimatedDataMessage(network: NetworkConfig): string {
+  return network.id === "porto"
+    ? "O Metro do Porto está a usar horários estimados a partir de dados GTFS."
+    : "Sem dados em tempo real. A mostrar estimativas por horário/intervalo.";
+}

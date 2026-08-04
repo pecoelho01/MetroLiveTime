@@ -1,0 +1,200 @@
+"use client";
+
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { ThemeToggle } from "@/app/ui/ThemeToggle";
+import { useDepartures } from "@/app/(metro)/[network]/home/hooks/useDepartures";
+import { useNetworkStatus } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
+import {
+  isLineInterrupted,
+  type LineStatus,
+} from "@/app/(metro)/[network]/lib/status-utils";
+import {
+  resolveStationSearch,
+  suggestStationMatches,
+} from "@/app/(metro)/[network]/home/lib/station-search";
+import { StationPicker } from "@/app/(metro)/[network]/home/ui/StationPicker";
+import { StationResults } from "@/app/(metro)/[network]/home/ui/StationResults";
+import { useFavoriteStations } from "@/app/(metro)/[network]/home/hooks/useFavoriteStations";
+import { stationSlug } from "@/app/lib/metro/routing";
+import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+import "@/app/(metro)/[network]/home/ui/departures.css";
+import "@/app/(metro)/[network]/home/ui/outage.css";
+import "@/app/(metro)/[network]/home/ui/stations.css";
+
+const DEFAULT_LOCATION_MESSAGE = "Usar estação mais próxima";
+
+export function StationExplorer({
+  network,
+  initialStation = null,
+}: {
+  network: NetworkConfig;
+  initialStation?: Station | null;
+}) {
+  const router = useRouter();
+  const [selectedStation, setSelectedStation] =
+    useState<Station | null>(initialStation);
+  const [search, setSearch] = useState(initialStation?.name || "");
+  const [locationMessage, setLocationMessage] =
+    useState(DEFAULT_LOCATION_MESSAGE);
+  const departures = useDepartures(selectedStation, network);
+  const { lines: lineStatuses } = useNetworkStatus();
+  const favorites = useFavoriteStations(network);
+
+  useEffect(() => {
+    setSelectedStation(initialStation);
+    setSearch(initialStation?.name || "");
+  }, [initialStation]);
+
+  const stationSuggestions = useMemo(
+    () => {
+      if (search === selectedStation?.name) {
+        return [];
+      }
+
+      return suggestStationMatches(search, network);
+    },
+    [network, search, selectedStation],
+  );
+
+  function selectStation(station: Station) {
+    setSelectedStation(station);
+    setSearch(station.name);
+
+    const destination = (
+      `/${network.slug}/estacoes/${stationSlug(station, network)}`
+    ) as Route;
+    router.push(destination);
+  }
+
+  function changeSearch(value: string) {
+    setSearch(value);
+  }
+
+  function submitSearch(value: string) {
+    const matchingStation = resolveStationSearch(value, network);
+    if (matchingStation) {
+      selectStation(matchingStation);
+    }
+  }
+
+  function selectStationByCode(code: string) {
+    const station = network.stations.find(
+      (candidate) => candidate.code === code,
+    );
+    if (station) {
+      selectStation(station);
+    }
+  }
+
+  function locateNearestStation() {
+    if (!navigator.geolocation) {
+      setLocationMessage("Localização indisponível");
+      return;
+    }
+
+    setLocationMessage("A procurar…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        void import("@/app/(metro)/[network]/home/lib/nearest-station")
+          .then(({ findNearestStation }) => {
+            const nearest = findNearestStation(
+              [coords.latitude, coords.longitude],
+              network,
+            );
+            if (!nearest) {
+              setLocationMessage("Sem estação encontrada");
+              return;
+            }
+
+            selectStation(nearest.station);
+            setLocationMessage(
+              `Estação mais próxima: ${nearest.station.name}, `
+              + `a cerca de ${Math.round(nearest.distance)} m.`,
+            );
+          })
+          .catch(() => {
+            setLocationMessage("Localização indisponível");
+          });
+      },
+      () => setLocationMessage("Permite a localização"),
+      {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+      },
+    );
+  }
+
+  if (networkHasFullOutage(network, lineStatuses)) {
+    return <FullOutage />;
+  }
+
+  return (
+    <section id="homeView" className="view active">
+      <StationPicker
+        network={network}
+        selectedStation={selectedStation}
+        search={search}
+        suggestions={stationSuggestions}
+        locationMessage={locationMessage}
+        departures={departures}
+        favoriteStations={favorites.favoriteStations}
+        isFavorite={favorites.isFavorite}
+        onSearchChange={changeSearch}
+        onSearchSubmit={submitSearch}
+        onSelectCode={selectStationByCode}
+        onSelectStation={selectStation}
+        onFindNearest={locateNearestStation}
+        onToggleFavorite={favorites.toggleFavorite}
+      />
+      <StationResults
+        network={network}
+        station={selectedStation}
+        departures={departures}
+        isFavorite={selectedStation
+          ? favorites.isFavorite(selectedStation)
+          : false}
+        onToggleFavorite={favorites.toggleFavorite}
+      />
+    </section>
+  );
+}
+
+function FullOutage() {
+  return (
+    <section className="view active outage-view">
+      <section className="outage-panel">
+        <div className="topbar outage-topbar">
+          <div>
+            <p className="eyebrow">Aviso de circulação</p>
+            <h1>Metro de Lisboa fora de serviço</h1>
+          </div>
+          <div className="top-actions">
+            <ThemeToggle />
+            <Link className="switch-button" href="/">
+              Mudar metro
+            </Link>
+          </div>
+        </div>
+        <p className="outage-copy">
+          As quatro linhas do Metro de Lisboa estão fora de serviço neste
+          momento. A pesquisa de estações fica indisponível até a circulação
+          ser retomada.
+        </p>
+      </section>
+    </section>
+  );
+}
+
+function networkHasFullOutage(
+  network: NetworkConfig,
+  lineStatuses: LineStatus[],
+): boolean {
+  return (
+    network.id === "lisbon"
+    && lineStatuses.length === network.statusLines.length
+    && lineStatuses.every(({ value }) => isLineInterrupted(value))
+  );
+}

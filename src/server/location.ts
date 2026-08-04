@@ -1,4 +1,4 @@
-import { decodeHtml, normalizeText } from "@/lib/text";
+import { decodeHtml, normalizeText } from "@/app/lib/text";
 import { asRecord, createHttpError, fetchJson, requestText } from "@/server/http";
 
 const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";

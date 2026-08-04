@@ -1,14 +1,6 @@
-@import "../styles/layers.css";
-@import "../styles/foundation.css";
-@import "../styles/layout.css";
-@import "../styles/stations.css";
-@import "../styles/line-status.css";
-@import "../styles/departures.css";
-@import "../styles/journey.css";
-@import "../styles/map.css";
-@import "../styles/content.css";
-@import "../styles/admin.css";
-@import "../styles/metro-grid.css";
+@import "./styles/layers.css";
+@import "./styles/foundation.css";
+@import "./styles/layout.css";
 
 @layer foundation {
   * {

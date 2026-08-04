@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { JourneyPlanner } from "@/features/journey/JourneyPlanner";
-import { getNetworkBySlug } from "@/networks/config";
+import { JourneyPlanner } from "@/app/(metro)/[network]/viagem/ui/JourneyPlanner";
+import { getNetworkBySlug } from "@/app/lib/metro/config";
+import "@/app/(metro)/[network]/viagem/page.css";
 
 export const metadata: Metadata = { title: "Viagem" };
 

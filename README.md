@@ -105,18 +105,27 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ```text
 .
-├── public/                         # PWA, analytics, imagens e assets estáticos
+├── public/                         # PWA, imagens e assets estáticos
 ├── src/
-│   ├── app/                        # Páginas, layouts, metadata e Route Handlers
+│   ├── app/                        # App Router e código colocado junto das rotas
+│   │   ├── (home)/                 # Escolha da rede
 │   │   ├── (metro)/[network]/      # Rotas comuns a Lisboa e Porto
+│   │   │   ├── home/               # Página de estações e partidas
+│   │   │   │   ├── ui/             # Componentes e estilos
+│   │   │   │   ├── hooks/          # Estado e efeitos React
+│   │   │   │   └── lib/            # Pesquisa, localização, tipos e testes
+│   │   │   ├── lib/                # Regras partilhadas pelas páginas da rede
+│   │   │   ├── ui/                 # UI e providers partilhados pelo layout
+│   │   │   ├── estacoes/[stationName]/ # Detalhe de uma estação
+│   │   │   ├── viagem/             # Planeador e respetiva UI, hooks e regras
+│   │   │   ├── linhas/             # Estado da rede
+│   │   │   └── mapa/               # Mapa e comboios em circulação
 │   │   ├── admin/status/           # Diagnóstico administrativo
-│   │   └── api/                    # Backend HTTP
-│   ├── components/                 # Componentes de layout partilhados
-│   ├── features/                   # Partidas, estações, viagem, linhas, mapa e admin
-│   ├── lib/                        # Utilitários universais
-│   ├── networks/                   # Dados e configuração das duas redes
-│   ├── server/                     # Integrações externas, autenticação e serviços
-│   └── styles/                     # Estilos globais organizados por funcionalidade
+│   │   ├── lib/                    # Utilitários e configuração global das redes
+│   │   ├── styles/                 # Fundação visual global
+│   │   ├── ui/                     # Componentes globais reutilizáveis
+│   │   └── api/                    # Route Handlers
+│   └── server/                     # Integrações externas, autenticação e serviços
 ├── supabase/                       # Migrações e monitor de interrupções
 ├── next.config.ts
 ├── tsconfig.json
@@ -125,18 +134,32 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ### Convenções de organização
 
-- Os ficheiros `page.tsx` tratam apenas da rota, metadados e validação dos
-  parâmetros recebidos pelo Next.js.
-- Cada pasta em `features/` agrupa a interface, hooks, tipos e regras de uma
-  funcionalidade concreta.
+- Cada segmento de rota é responsável pela sua interface, hooks, regras,
+  testes e estilos.
+- Os ficheiros `page.tsx` tratam apenas da rota, metadados, parâmetros e
+  composição dos componentes da página.
+- Pastas de apoio como `ui`, `hooks` e `lib` colocam a implementação junto da
+  página. Sem um `page.tsx` ou `route.ts`, não expõem uma rota pública.
+- Código usado por várias páginas sobe apenas até ao ancestral comum mais
+  próximo; apenas código transversal a toda a aplicação fica em `app/ui` ou
+  `app/lib`.
 - Os componentes de ecrã coordenam o estado; componentes menores tratam apenas
   de apresentar uma secção da interface.
 - Os hooks com prefixo `use` concentram efeitos, atualizações periódicas e
   persistência no browser.
 - `server/` contém código que nunca deve ser importado diretamente por um
   componente cliente.
-- `networks/` é a fonte única para diferenças entre Lisboa e Porto.
-- Funções reutilizáveis e sem dependências de React ficam em `lib/`.
+- `app/lib/metro` é a fonte única para diferenças entre Lisboa e Porto.
+- Funções globais reutilizáveis e sem dependências de React ficam em
+  `app/lib`.
+- `globals.css` contém apenas a fundação e o layout partilhado. Os estilos de
+  cada funcionalidade são importados pela respetiva rota ou componente para
+  que o build envie apenas o CSS necessário.
+- Funcionalidades pesadas que não são necessárias no primeiro ecrã, como o
+  diagrama do mapa, os resultados do planeador e a acessibilidade das estações,
+  são carregadas dinamicamente.
+- O registo do service worker e o carregamento de analytics são iniciados
+  quando o browser entra em período ocioso.
 
 ## Rotas
 
