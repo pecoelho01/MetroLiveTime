@@ -142,7 +142,7 @@ function DepartureTime({
   station: Station;
   network: NetworkConfig;
 }) {
-  const followId = train.source === "live"
+  const followId = index === 0 && train.source === "live"
     ? liveMapTrainId(train, station, network)
     : "";
 
