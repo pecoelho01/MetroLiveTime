@@ -1,4 +1,43 @@
 
+## Code Review Rules
+
+### Fluxo de revisão do MetroLiveTime
+
+- Em reviews de Pull Requests efetuadas pelo Codex, ler e aplicar `.agents/skills/metro-quality-review/SKILL.md` antes de avaliar o diff.
+- Aplicar o modo específico para Code Review no GitHub definido nessa skill; a invocação da review autoriza a publicação do relatório no próprio Pull Request.
+- Manter a revisão read-only e reportar apenas findings com localização e evidência verificável.
+
+### Correção e regressões
+
+- Preservar `src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
+- Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
+
+### Cobertura de comportamento
+
+- Exigir testes para alterações de comportamento, incluindo o fluxo principal e os casos limite ou de erro relevantes.
+- Não pedir testes para alterações exclusivamente documentais, de configuração interna ou já cobertas por testes equivalentes.
+
+### Integrações externas e segredos
+
+- Nunca expor credenciais, sessões administrativas ou chaves Supabase em componentes cliente ou respostas públicas.
+- Manter integrações externas em `src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
+- Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
+
+### Idioma
+
+- Escrever todos os findings, resumos e recomendações em português europeu.
+- Manter nomes de ficheiros, símbolos, comandos e mensagens técnicas no idioma original.
+
+### Formato da review
+
+- Começar com um resumo curto e evitar parágrafos longos.
+- Quando existirem vários findings, apresentar primeiro uma tabela com `Prioridade`, `Área`, `Localização` e `Problema`.
+- Detalhar depois cada finding com prioridade, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada.
+- Ordenar por prioridade, consolidar duplicados e terminar com as validações executadas e limitações relevantes.
+- Quando não existirem problemas e for publicada uma resposta textual, escrever apenas `Sem findings`.
+
+Estas regras orientam o julgamento da revisão. A formatação, o TypeScript e o lint continuam a ser validados pelos comandos determinísticos do projeto.
+
 ## Obrigações
 
 ### Código
@@ -1467,36 +1506,3 @@ Antes de publicar uma issue, o agente deve apresentar ao utilizador:
 * riscos relacionados com privacidade ou segurança.
 
 O agente nunca deve afirmar que uma issue foi criada, atualizada, fechada ou relacionada sem ter executado e confirmado essa ação.
-
-## Code Review Rules
-
-### Correção e regressões
-
-- Preservar `src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
-- Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
-
-### Cobertura de comportamento
-
-- Exigir testes para alterações de comportamento, incluindo o fluxo principal e os casos limite ou de erro relevantes.
-- Não pedir testes para alterações exclusivamente documentais, de configuração interna ou já cobertas por testes equivalentes.
-
-### Integrações externas e segredos
-
-- Nunca expor credenciais, sessões administrativas ou chaves Supabase em componentes cliente ou respostas públicas.
-- Manter integrações externas em `src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
-- Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
-
-### Idioma
-
-- Escrever todos os findings, resumos e recomendações em português europeu.
-- Manter nomes de ficheiros, símbolos, comandos e mensagens técnicas no idioma original.
-
-### Formato da review
-
-- Começar com um resumo curto e evitar parágrafos longos.
-- Quando existirem vários findings, apresentar primeiro uma tabela com `Prioridade`, `Área`, `Localização` e `Problema`.
-- Detalhar depois cada finding com prioridade, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada.
-- Ordenar por prioridade, consolidar duplicados e terminar com as validações executadas e limitações relevantes.
-- Quando não existirem problemas e for publicada uma resposta textual, escrever apenas `Sem findings`.
-
-Estas regras orientam o julgamento da revisão. A formatação, o TypeScript e o lint continuam a ser validados pelos comandos determinísticos do projeto.
