@@ -1331,9 +1331,14 @@
   .selected-actions .refresh-button,
   .selected-actions .station-favorite-toggle,
   .selected-actions .station-change-link {
+    align-items: center;
     box-sizing: border-box;
     flex: 0 0 140px;
     height: 42px;
+    justify-content: center;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
     width: 140px;
   }
 
@@ -1399,11 +1404,20 @@
   }
 
   @media (max-width: 520px) {
+    .selected-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .selected-actions .refresh-button,
     .selected-actions .station-favorite-toggle,
     .selected-actions .station-change-link {
-      flex-basis: 100%;
+      height: 44px;
       width: 100%;
+    }
+
+    .selected-actions .station-change-link {
+      grid-column: 1 / -1;
     }
   }
 }
