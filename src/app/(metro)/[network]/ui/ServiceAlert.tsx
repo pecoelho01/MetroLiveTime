@@ -6,6 +6,7 @@ import {
   formatLineStatus,
   isLineOperational,
 } from "@/app/(metro)/[network]/lib/status-utils";
+import { claimServiceAlertForSession } from "@/app/(metro)/[network]/ui/service-alert-session";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 export function ServiceAlert({ network }: { network: NetworkConfig }) {
@@ -15,8 +16,10 @@ export function ServiceAlert({ network }: { network: NetworkConfig }) {
   const disruptions = lines.filter((status) => !isLineOperational(status.value));
 
   useEffect(() => {
-    if (network.id === "lisbon" && disruptions.length > 0 && !hasShown.current) {
-      hasShown.current = true;
+    if (network.id !== "lisbon" || disruptions.length === 0 || hasShown.current) return;
+
+    hasShown.current = true;
+    if (claimServiceAlertForSession(window.sessionStorage)) {
       setOpen(true);
     }
   }, [disruptions.length, network.id]);
