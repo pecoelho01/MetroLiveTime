@@ -91,10 +91,6 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
           height={44}
           priority
         />
-        <span className="main-menu__wordmark">
-          MetroLiveTime
-          <small>{network.shortLabel}</small>
-        </span>
       </Link>
 
       <div className="main-menu__links">

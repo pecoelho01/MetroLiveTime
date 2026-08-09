@@ -36,7 +36,6 @@ export default async function MetroLayout({
               height={38}
               priority
             />
-            <span className="mobile-app-header__wordmark">MetroLiveTime</span>
           </Link>
           <div>
             <span className="mobile-app-header__live">
