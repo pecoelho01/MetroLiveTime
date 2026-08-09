@@ -224,9 +224,11 @@ npx supabase functions deploy monitor-interruptions
 
 ## Deploy
 
-Na Vercel, configura `apps/web` como Root Directory do projeto. Configura as
-variáveis de ambiente no projeto e publica através do repositório GitHub ou da
-Vercel CLI.
+O ficheiro `vercel.json` permite que a Vercel faça o build a partir da raiz do
+repositório e recolha o resultado em `apps/web/.next`. Em alternativa, podes
+configurar `apps/web` como Root Directory do projeto e manter `.next` como Output
+Directory. Configura as variáveis de ambiente no projeto e publica através do
+repositório GitHub ou da Vercel CLI.
 
 ## Nota
 
