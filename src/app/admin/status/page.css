@@ -73,7 +73,12 @@
 .admin-health-card {
   background: var(--chrome);
   border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 22px;
+}
+
+.admin-panel {
+  box-shadow: var(--shadow-soft);
 }
 
 .admin-login {
@@ -186,8 +191,76 @@
 }
 
 .admin-health-card {
+  --health-accent: var(--subtle);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--health-accent) 7%, transparent),
+      transparent 42%
+    ),
+    var(--chrome);
+  box-shadow: var(--shadow-tight);
   display: grid;
-  gap: 12px;
+  gap: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+.admin-health-card::before {
+  background: var(--health-accent);
+  content: "";
+  height: 3px;
+  inset: 0 0 auto;
+  position: absolute;
+}
+
+.admin-health-card[data-status="available"] {
+  --health-accent: var(--ok);
+}
+
+.admin-health-card[data-status="degraded"] {
+  --health-accent: var(--warn);
+}
+
+.admin-health-card[data-status="unavailable"] {
+  --health-accent: var(--red);
+}
+
+.admin-health-card__heading,
+.admin-health-card__heading > div,
+.admin-health-card__summary {
+  align-items: center;
+  display: flex;
+}
+
+.admin-health-card__heading,
+.admin-health-card__summary {
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.admin-health-card__heading > div {
+  gap: 9px;
+  min-width: 0;
+}
+
+.admin-health-card__indicator {
+  background: var(--health-accent);
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--health-accent) 12%, transparent);
+  flex: 0 0 auto;
+  height: 8px;
+  width: 8px;
+}
+
+.admin-health-card__status {
+  border: 1px solid color-mix(in srgb, var(--health-accent) 38%, var(--line));
+  color: var(--health-accent);
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 6px 8px;
+  text-transform: uppercase;
 }
 
 .admin-health-card h3,
@@ -206,6 +279,17 @@
   text-transform: uppercase;
 }
 
+.admin-health-card__summary small {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 5px 7px;
+  white-space: nowrap;
+}
+
+.admin-line-checks {
+  border-top: 1px solid var(--line);
+}
+
 .admin-line-check {
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -216,10 +300,35 @@
   min-height: 38px;
 }
 
-.admin-line-check > span:first-child {
+.admin-line-check strong {
   align-items: center;
   display: inline-flex;
   gap: 8px;
+}
+
+.admin-line-check strong > span {
+  background: var(--line-strong);
+  border-radius: 999px;
+  height: 7px;
+  width: 7px;
+}
+
+.admin-line-check[data-status="available"] strong > span {
+  background: var(--ok);
+}
+
+.admin-line-check[data-status="degraded"] strong > span {
+  background: var(--warn);
+}
+
+.admin-line-check[data-status="unavailable"] strong > span {
+  background: var(--red);
+}
+
+.admin-line-check > span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .admin-configuration {
@@ -251,7 +360,11 @@
   }
 
   .admin-header,
-.admin-summary {
+  .admin-summary {
+    align-items: flex-start;
+  }
+
+  .admin-health-card__summary {
     align-items: flex-start;
   }
 
