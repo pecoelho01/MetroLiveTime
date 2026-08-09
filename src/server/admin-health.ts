@@ -3,6 +3,7 @@ import type {
   HealthLineCheck,
   HealthStatus,
 } from "@/app/admin/status/lib/types";
+import { getNetworkById } from "@/app/lib/metro/config";
 import { normalizeText } from "@/app/lib/text";
 import { elevatorsService } from "@/server/features/elevators/elevators.service";
 import { lineStatusService } from "@/server/features/line-status/line-status.service";
@@ -13,7 +14,7 @@ import {
 import { getInterruptionSummary } from "@/server/interruptions";
 import { asRecord, createHttpError, type HttpError } from "@/server/http";
 
-const LINES = ["Azul", "Amarela", "Verde", "Vermelha"];
+const LISBON_NETWORK = getNetworkById("lisbon");
 
 interface CheckResult {
   detail: string;
@@ -27,7 +28,7 @@ export async function getAdminHealth() {
       const result = asRecord(await lineStatusService.getStatus());
       const response = asRecord(result?.resposta);
       if (!response) throw createHttpError("Resposta inválida.", 502);
-      const lineChecks = LINES.map((name) => {
+      const lineChecks = LISBON_NETWORK.statusLines.map((name) => {
         const value = String(response[name.toLowerCase()] || "").trim();
         return {
           name,
@@ -41,15 +42,25 @@ export async function getAdminHealth() {
       const received = lineChecks.filter((line) => line.received).length;
 
       return {
-        detail: `${received} / ${LINES.length} linhas com estado atualizado`,
-        status: statusFromAvailableCount(received, LINES.length),
+        detail: `${received} / ${LISBON_NETWORK.statusLines.length} linhas com estado atualizado`,
+        status: statusFromAvailableCount(
+          received,
+          LISBON_NETWORK.statusLines.length,
+        ),
         lineChecks,
       };
     }),
     runCheck("waiting-times", "Tempos em tempo real", async () => {
       const result = await stationsService.getDepartures("ALL");
       if (!isWaitingPayload(result)) throw createHttpError("Resposta inválida.", 502);
-      return `${result.resposta.length} registos recebidos`;
+      const lineChecks = summarizeRealtimeStations(result.resposta);
+      const stationsWithRealtime = realtimeStationCodes(result.resposta);
+
+      return {
+        detail: `${stationsWithRealtime.size} estações com tempos em tempo real`,
+        status: "available",
+        lineChecks,
+      };
     }),
     runCheck("elevators", "Elevadores", async () => {
       const result = await elevatorsService.getStatus();
@@ -85,6 +96,45 @@ export async function getAdminHealth() {
       ),
     },
   };
+}
+
+export function summarizeRealtimeStations(
+  records: Array<Record<string, unknown>>,
+): HealthLineCheck[] {
+  const stationCodes = realtimeStationCodes(records);
+
+  return LISBON_NETWORK.statusLines.map((lineName) => {
+    const stationsOnLine = LISBON_NETWORK.stations.filter(
+      (station) => station.lines.includes(lineName),
+    );
+    const stationsWithRealtime = stationsOnLine.filter(
+      (station) => stationCodes.has(station.code),
+    ).length;
+
+    return {
+      name: lineName,
+      status: stationsWithRealtime > 0 ? "available" : "unavailable",
+      detail: `${stationsWithRealtime} / ${stationsOnLine.length} estações`,
+    };
+  });
+}
+
+function realtimeStationCodes(
+  records: Array<Record<string, unknown>>,
+): Set<string> {
+  const knownStationCodes = new Set(
+    LISBON_NETWORK.stations.map((station) => station.code),
+  );
+
+  return new Set(
+    records
+      .map(stationCodeFromRecord)
+      .filter((stationCode) => knownStationCodes.has(stationCode)),
+  );
+}
+
+function stationCodeFromRecord(record: Record<string, unknown>): string {
+  return String(record.stop_id || "").trim().toUpperCase();
 }
 
 async function runCheck(

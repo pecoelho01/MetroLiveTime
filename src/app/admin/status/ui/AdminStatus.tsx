@@ -124,7 +124,10 @@ function HealthDashboard({
           <h2 id="dashboardTitle">Serviços monitorizados</h2>
         </div>
         <div className="admin-summary-actions">
-          <span className={`admin-status-badge ${health?.status || ""}`}>
+          <span
+            className="admin-status-badge"
+            data-status={health?.status}
+          >
             {health ? healthStatusLabels[health.status] : "A verificar"}
           </span>
           <button
@@ -150,24 +153,41 @@ function HealthCheckGrid({ checks }: { checks: HealthCheck[] }) {
     <div className="admin-health-grid" aria-live="polite">
       {checks.map((check) => (
         <article
-          className={`admin-health-card ${check.status}`}
+          className="admin-health-card"
+          data-check-id={check.id}
+          data-status={check.status}
           key={check.id}
         >
           <div className="admin-health-card__heading">
-            <h3>{check.name}</h3>
-            <span>{healthStatusLabels[check.status]}</span>
-          </div>
-          <p>{check.detail}</p>
-          <small>{check.latencyMs} ms</small>
-          {check.lineChecks?.map((line) => (
-            <div
-              className={`admin-line-check ${line.status}`}
-              key={line.name}
-            >
-              <strong>{line.name}</strong>
-              <span>{line.detail}</span>
+            <div>
+              <span className="admin-health-card__indicator" aria-hidden="true" />
+              <h3>{check.name}</h3>
             </div>
-          ))}
+            <span className="admin-health-card__status">
+              {healthStatusLabels[check.status]}
+            </span>
+          </div>
+          <div className="admin-health-card__summary">
+            <p>{check.detail}</p>
+            <small>{check.latencyMs} ms</small>
+          </div>
+          {check.lineChecks ? (
+            <div className="admin-line-checks">
+              {check.lineChecks.map((line) => (
+                <div
+                  className="admin-line-check"
+                  data-status={line.status}
+                  key={line.name}
+                >
+                  <strong>
+                    <span aria-hidden="true" />
+                    {line.name}
+                  </strong>
+                  <span>{line.detail}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </article>
       ))}
     </div>
@@ -213,7 +233,9 @@ function ConfigurationItem({
   return (
     <div>
       <span>{label}</span>
-      <strong>{configured ? configuredLabel : "Em falta"}</strong>
+      <strong data-configured={configured}>
+        {configured ? configuredLabel : "Em falta"}
+      </strong>
     </div>
   );
 }
