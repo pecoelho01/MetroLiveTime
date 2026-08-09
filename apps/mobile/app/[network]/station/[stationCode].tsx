@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   Pressable,
@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDepartures } from "@/api/client";
 import type { DeparturesResponse, DepartureGroup } from "@/api/contracts";
-import { LinePills } from "@/components/LinePills";
+import { LineMarkers } from "@/components/LineMarkers";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
 import { useFavorites } from "@/context/FavoritesContext";
@@ -19,7 +19,6 @@ import { colors, lineColor } from "@/theme";
 
 export default function StationDeparturesScreen() {
   const parameters = useLocalSearchParams<{ network?: string; stationCode?: string }>();
-  const navigation = useNavigation();
   const { findNetwork, loading: catalogLoading } = useCatalog();
   const { isFavorite, toggleFavorite } = useFavorites();
   const [departures, setDepartures] = useState<DeparturesResponse | null>(null);
@@ -44,10 +43,6 @@ export default function StationDeparturesScreen() {
       setLoading(false);
     }
   }, [parameters.network, parameters.stationCode]);
-
-  useEffect(() => {
-    if (station) navigation.setOptions({ title: station.name });
-  }, [navigation, station]);
 
   useEffect(() => {
     void refresh();
@@ -76,18 +71,32 @@ export default function StationDeparturesScreen() {
       >
         <View style={styles.stationHeader}>
           <View style={styles.stationIdentity}>
+            <LineMarkers lines={station.lines} />
             <Text style={styles.stationName}>{station.name}</Text>
-            <LinePills lines={station.lines} />
           </View>
+        </View>
+
+        <View style={styles.stationActions}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+            accessibilityState={{ selected: favorite }}
             onPress={() => void toggleFavorite(network.slug, station.code)}
-            style={({ pressed }) => [styles.favoriteButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
-            <Text style={[styles.favoriteIcon, favorite && styles.favoriteActive]}>
-              {favorite ? "★" : "☆"}
+            <Text style={[styles.actionLabel, favorite && styles.favoriteActive]}>
+              {favorite ? "★ Guardada" : "☆ Guardar"}
             </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.replace({
+              pathname: "/[network]",
+              params: { network: network.slug },
+            })}
+            style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.actionLabel}>Mudar estação</Text>
           </Pressable>
         </View>
 
@@ -103,6 +112,10 @@ export default function StationDeparturesScreen() {
         ) : null}
 
         {error ? <Text style={styles.inlineError}>{error}</Text> : null}
+
+        <View style={styles.detailTabs}>
+          <Text style={styles.activeTab}>Tempos</Text>
+        </View>
 
         <View style={styles.groups}>
           {departures?.groups.map((group) => (
@@ -131,21 +144,37 @@ export default function StationDeparturesScreen() {
 
 function DepartureCard({ group }: { group: DepartureGroup }) {
   return (
-    <View style={styles.departureCard}>
-      <View style={[styles.lineBar, { backgroundColor: lineColor(group.line) }]} />
-      <View style={styles.departureContent}>
-        <Text style={styles.destinationLabel}>Sentido</Text>
-        <Text style={styles.destination}>{group.destination}</Text>
-        <View style={styles.waits}>
-          {group.trains.map((train, index) => (
-            <View key={`${train.wait}:${index}`} style={styles.waitPill}>
-              <Text style={styles.waitText}>{train.wait}</Text>
-            </View>
-          ))}
+    <View style={styles.departureGroup}>
+      <View style={[styles.lineAccent, { backgroundColor: lineColor(group.line) }]} />
+      <View style={styles.directionHeader}>
+        <View style={styles.directionTitle}>
+          <Text style={styles.destinationLabel}>Sentido</Text>
+          <Text style={styles.destination}>{group.destination}</Text>
         </View>
+        <Text style={styles.sourceBadge}>
+          {group.source === "live" ? "Ao vivo" : "Estimado"}
+        </Text>
+      </View>
+      <View style={styles.trainTimes}>
+        {group.trains.map((train, index) => (
+          <View
+            key={`${train.wait}:${index}`}
+            style={[styles.trainTime, index > 0 && styles.trainTimeDivider]}
+          >
+            <Text style={styles.trainLabel}>{departurePositionLabel(index)}</Text>
+            <Text style={styles.waitText}>{train.wait}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
+}
+
+function departurePositionLabel(index: number): string {
+  if (index === 0) return "Próximo";
+  if (index === 1) return "Seguinte";
+  if (index === 2) return "Depois";
+  return `Partida ${index + 1}`;
 }
 
 function formatUpdatedAt(timestamp: string): string {
@@ -158,42 +187,57 @@ function formatUpdatedAt(timestamp: string): string {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
   },
   content: {
-    padding: 18,
+    backgroundColor: colors.surface,
+    padding: 20,
     paddingBottom: 36,
   },
   stationHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 18,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    paddingBottom: 18,
   },
   stationIdentity: {
-    flex: 1,
-    gap: 8,
+    gap: 12,
   },
   stationName: {
     color: colors.text,
+    fontFamily: "monospace",
     fontSize: 28,
     fontWeight: "800",
   },
-  favoriteButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 54,
-    height: 54,
+  stationActions: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 18,
+    marginTop: 12,
   },
-  favoriteIcon: {
-    color: colors.textMuted,
-    fontSize: 34,
+  actionButton: {
+    minHeight: 38,
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+  },
+  actionLabel: {
+    color: colors.text,
+    fontFamily: "monospace",
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
   },
   favoriteActive: {
-    color: "#D39200",
+    color: colors.primary,
   },
   estimatedNotice: {
     backgroundColor: colors.warningBackground,
-    borderRadius: 14,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    borderWidth: 1,
     gap: 4,
     marginBottom: 16,
     padding: 14,
@@ -214,54 +258,97 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   groups: {
-    gap: 12,
+    gap: 20,
   },
-  departureCard: {
-    minHeight: 132,
-    flexDirection: "row",
-    overflow: "hidden",
+  detailTabs: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    marginBottom: 18,
+  },
+  activeTab: {
+    alignSelf: "flex-start",
+    color: colors.text,
+    borderBottomColor: colors.text,
+    borderBottomWidth: 3,
+    fontFamily: "monospace",
+    fontSize: 11,
+    fontWeight: "800",
+    paddingBottom: 10,
+    textTransform: "uppercase",
+  },
+  departureGroup: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 18,
-    borderWidth: 1,
   },
-  lineBar: {
-    width: 10,
+  lineAccent: {
+    height: 5,
+    width: "72%",
   },
-  departureContent: {
+  directionHeader: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    gap: 12,
+    paddingHorizontal: 2,
+    paddingVertical: 10,
+  },
+  directionTitle: {
     flex: 1,
-    padding: 16,
   },
   destinationLabel: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "monospace",
+    fontSize: 9,
+    fontWeight: "800",
     letterSpacing: 0.7,
     textTransform: "uppercase",
   },
   destination: {
     color: colors.text,
-    fontSize: 19,
-    fontWeight: "700",
-    marginTop: 3,
+    fontFamily: "monospace",
+    fontSize: 14,
+    fontWeight: "800",
+    lineHeight: 20,
+    marginTop: 4,
   },
-  waits: {
+  sourceBadge: {
+    color: colors.primary,
+    fontFamily: "monospace",
+    fontSize: 9,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+  trainTimes: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 15,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
   },
-  waitPill: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  trainTime: {
+    flex: 1,
+    minHeight: 94,
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 14,
+  },
+  trainTimeDivider: {
+    borderLeftColor: colors.border,
+    borderLeftWidth: 1,
+  },
+  trainLabel: {
+    color: colors.textMuted,
+    fontFamily: "monospace",
+    fontSize: 9,
+    fontWeight: "800",
+    textTransform: "uppercase",
   },
   waitText: {
     color: colors.text,
-    fontSize: 16,
+    fontFamily: "monospace",
+    fontSize: 22,
     fontVariant: ["tabular-nums"],
-    fontWeight: "700",
+    fontWeight: "800",
   },
   emptyMessage: {
     color: colors.textMuted,

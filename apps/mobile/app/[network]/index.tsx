@@ -45,7 +45,10 @@ export default function StationListScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={(
           <View style={styles.header}>
-            <Text style={styles.networkName}>{network.label}</Text>
+            <View style={styles.heading}>
+              <Text style={styles.eyebrow}>{network.label}</Text>
+              <Text style={styles.title}>Próximos metros</Text>
+            </View>
             {network.dataMode === "estimated" ? (
               <View style={styles.estimatedNotice}>
                 <Text style={styles.estimatedNoticeText}>
@@ -53,33 +56,27 @@ export default function StationListScreen() {
                 </Text>
               </View>
             ) : null}
-            <View style={styles.actions}>
-              <NavigationButton
-                label="★ Favoritos"
-                onPress={() => router.push({
-                  pathname: "/[network]/favorites",
-                  params: { network: network.slug },
-                })}
-              />
-              <NavigationButton
-                label="● Linhas"
-                onPress={() => router.push({
-                  pathname: "/[network]/lines",
-                  params: { network: network.slug },
-                })}
+            <View style={styles.stationPicker}>
+              <Text style={styles.stationLabel}>Estação</Text>
+              <TextInput
+                accessibilityLabel="Pesquisar estações"
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                onChangeText={setSearch}
+                placeholder="Pesquisar ou escolher estação"
+                placeholderTextColor={colors.textMuted}
+                returnKeyType="search"
+                style={styles.searchInput}
+                value={search}
               />
             </View>
-            <TextInput
-              accessibilityLabel="Pesquisar estações"
-              autoCapitalize="none"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              onChangeText={setSearch}
-              placeholder="Pesquisar estação ou linha"
-              placeholderTextColor={colors.textMuted}
-              returnKeyType="search"
-              style={styles.searchInput}
-              value={search}
+            <NavigationButton
+              label="★ Ver estações favoritas"
+              onPress={() => router.push({
+                pathname: "/[network]/favorites",
+                params: { network: network.slug },
+              })}
             />
             {favoritesError ? <Text style={styles.storageError}>{favoritesError}</Text> : null}
             <Text style={styles.resultCount}>
@@ -124,17 +121,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    gap: 14,
-    padding: 18,
+    backgroundColor: colors.surface,
+    gap: 16,
+    padding: 20,
   },
-  networkName: {
-    color: colors.text,
-    fontSize: 27,
+  heading: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    paddingBottom: 18,
+  },
+  eyebrow: {
+    color: colors.textMuted,
+    fontFamily: "monospace",
+    fontSize: 10,
     fontWeight: "800",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  title: {
+    color: colors.text,
+    fontFamily: "monospace",
+    fontSize: 28,
+    fontWeight: "800",
+    marginTop: 8,
   },
   estimatedNotice: {
     backgroundColor: colors.warningBackground,
-    borderRadius: 12,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    borderWidth: 1,
     padding: 12,
   },
   estimatedNoticeText: {
@@ -143,36 +158,47 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 20,
   },
-  actions: {
-    flexDirection: "row",
-    gap: 10,
+  stationPicker: {
+    gap: 7,
+  },
+  stationLabel: {
+    color: colors.textMuted,
+    fontFamily: "monospace",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
   },
   actionButton: {
-    flex: 1,
     alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 12,
+    backgroundColor: colors.text,
+    borderColor: colors.text,
+    borderRadius: 2,
     borderWidth: 1,
-    padding: 12,
+    minHeight: 42,
+    justifyContent: "center",
+    paddingHorizontal: 13,
   },
   actionButtonPressed: {
-    backgroundColor: colors.surfaceMuted,
+    opacity: 0.75,
   },
   actionButtonLabel: {
-    color: colors.primary,
-    fontSize: 14,
-    fontWeight: "700",
+    color: colors.surface,
+    fontFamily: "monospace",
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "uppercase",
   },
   searchInput: {
-    minHeight: 52,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 14,
+    minHeight: 48,
+    backgroundColor: colors.background,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
     borderWidth: 1,
     color: colors.text,
-    fontSize: 16,
-    paddingHorizontal: 16,
+    fontFamily: "monospace",
+    fontSize: 14,
+    paddingHorizontal: 13,
   },
   storageError: {
     color: colors.danger,
@@ -180,8 +206,10 @@ const styles = StyleSheet.create({
   },
   resultCount: {
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "monospace",
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "uppercase",
   },
   emptyMessage: {
     color: colors.textMuted,

@@ -1,7 +1,7 @@
 import type { LineState } from "@/api/contracts";
 
 export const colors = {
-  background: "#F3F6F7",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
   surfaceMuted: "#E8EEF0",
   text: "#172126",
@@ -9,6 +9,7 @@ export const colors = {
   primary: "#006B61",
   primaryPressed: "#005149",
   border: "#D5DFE2",
+  borderStrong: "#B9C8D0",
   warning: "#8A5500",
   warningBackground: "#FFF0CE",
   danger: "#A42828",

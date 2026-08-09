@@ -17,11 +17,9 @@ export default function NetworkChoiceScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.content}>
         <View style={styles.brandBlock}>
-          <Text style={styles.eyebrow}>METROLIVETIME</Text>
-          <Text style={styles.title}>Que rede vais usar?</Text>
-          <Text style={styles.subtitle}>
-            Consulta estações, partidas e o estado das linhas.
-          </Text>
+          <Text style={styles.eyebrow}>MetroLiveTime</Text>
+          <Text style={styles.title}>Qual rede?</Text>
+          <Text style={styles.subtitle}>Escolhe a rede que queres consultar.</Text>
         </View>
 
         <View style={styles.networks}>
@@ -33,15 +31,12 @@ export default function NetworkChoiceScreen() {
                 pathname: "/[network]",
                 params: { network: network.slug },
               })}
-              style={({ pressed }) => [styles.networkCard, pressed && styles.networkCardPressed]}
+              style={({ pressed }) => [styles.networkOption, pressed && styles.networkPressed]}
             >
-              <View style={styles.networkMarker} />
               <View style={styles.networkText}>
                 <Text style={styles.networkName}>{network.label}</Text>
                 <Text style={styles.networkMode}>
-                  {network.dataMode === "live"
-                    ? "Tempos em tempo real"
-                    : "Horários estimados"}
+                  {network.dataMode === "live" ? "Tempos reais" : "Horários estimados"}
                 </Text>
               </View>
               <Text style={styles.arrow}>›</Text>
@@ -64,78 +59,85 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: "space-between",
-    paddingHorizontal: 22,
-    paddingVertical: 30,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 32,
   },
   brandBlock: {
-    marginTop: 42,
+    marginBottom: 40,
   },
   eyebrow: {
     color: colors.primary,
-    fontSize: 13,
+    fontFamily: "monospace",
+    fontSize: 12,
     fontWeight: "800",
-    letterSpacing: 2.2,
+    letterSpacing: 1,
   },
   title: {
     color: colors.text,
-    fontSize: 36,
+    fontFamily: "monospace",
+    fontSize: 40,
     fontWeight: "800",
-    letterSpacing: -1.2,
-    marginTop: 10,
+    letterSpacing: -1,
+    marginTop: 8,
   },
   subtitle: {
     color: colors.textMuted,
-    fontSize: 17,
-    lineHeight: 25,
-    marginTop: 12,
-    maxWidth: 320,
+    fontFamily: "monospace",
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 14,
   },
   networks: {
-    gap: 14,
+    borderBottomColor: colors.borderStrong,
+    borderBottomWidth: 1,
+    borderTopColor: colors.borderStrong,
+    borderTopWidth: 1,
   },
-  networkCard: {
-    minHeight: 94,
+  networkOption: {
+    minHeight: 132,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 4,
+    paddingVertical: 20,
   },
-  networkCardPressed: {
+  networkPressed: {
     backgroundColor: colors.surfaceMuted,
-  },
-  networkMarker: {
-    width: 12,
-    height: 50,
-    backgroundColor: colors.primary,
-    borderRadius: 999,
-    marginRight: 16,
   },
   networkText: {
     flex: 1,
-    gap: 5,
+    alignSelf: "stretch",
+    justifyContent: "space-between",
   },
   networkName: {
     color: colors.text,
-    fontSize: 19,
-    fontWeight: "700",
+    fontFamily: "monospace",
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 28,
   },
   networkMode: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontFamily: "monospace",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
   },
   arrow: {
-    color: colors.primary,
-    fontSize: 36,
+    color: colors.textMuted,
+    fontSize: 32,
     fontWeight: "300",
+    marginLeft: 12,
   },
   disclaimer: {
     color: colors.textMuted,
+    fontFamily: "monospace",
     fontSize: 12,
     lineHeight: 18,
+    marginTop: 40,
     textAlign: "center",
   },
 });

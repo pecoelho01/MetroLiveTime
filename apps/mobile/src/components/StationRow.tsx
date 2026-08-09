@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Station } from "@/api/contracts";
-import { LinePills } from "@/components/LinePills";
+import { LineMarkers } from "@/components/LineMarkers";
 import { colors } from "@/theme";
 
 export function StationRow({
@@ -23,7 +23,10 @@ export function StationRow({
         style={({ pressed }) => [styles.stationButton, pressed && styles.pressed]}
       >
         <Text style={styles.stationName}>{station.name}</Text>
-        <LinePills lines={station.lines} />
+        <View style={styles.stationMeta}>
+          <LineMarkers lines={station.lines} />
+          <Text style={styles.stationCode}>{station.code}</Text>
+        </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -45,7 +48,7 @@ export function StationRow({
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 78,
+    minHeight: 82,
     flexDirection: "row",
     alignItems: "stretch",
     backgroundColor: colors.surface,
@@ -55,14 +58,27 @@ const styles = StyleSheet.create({
   stationButton: {
     flex: 1,
     justifyContent: "center",
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
   stationName: {
     color: colors.text,
-    fontSize: 17,
-    fontWeight: "600",
+    fontFamily: "monospace",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  stationMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stationCode: {
+    color: colors.textMuted,
+    fontFamily: "monospace",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
   },
   favoriteButton: {
     width: 60,
@@ -71,7 +87,7 @@ const styles = StyleSheet.create({
   },
   favoriteIcon: {
     color: colors.textMuted,
-    fontSize: 30,
+    fontSize: 27,
   },
   favoriteActive: {
     color: "#D39200",

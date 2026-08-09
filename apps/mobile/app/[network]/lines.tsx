@@ -60,7 +60,10 @@ export default function LinesScreen() {
           />
         )}
       >
-        <Text style={styles.title}>{network.label}</Text>
+        <View style={styles.heading}>
+          <Text style={styles.eyebrow}>Estado da rede · {network.shortLabel}</Text>
+          <Text style={styles.title}>Linhas</Text>
+        </View>
         {status?.availability === "unavailable" ? (
           <View style={styles.notice}>
             <Text style={styles.noticeTitle}>Informação em tempo real indisponível</Text>
@@ -73,19 +76,23 @@ export default function LinesScreen() {
 
         <View style={styles.lines}>
           {status?.lines.map((lineStatus) => (
-            <View key={lineStatus.line} style={styles.lineCard}>
-              <View style={[styles.lineMarker, { backgroundColor: lineColor(lineStatus.line) }]}>
-                <Text style={styles.lineMarkerText}>{lineStatus.line}</Text>
-              </View>
-              <View style={styles.lineDetails}>
+            <View
+              key={lineStatus.line}
+              style={[styles.lineCard, { borderLeftColor: lineColor(lineStatus.line) }]}
+            >
+              <View style={styles.lineTop}>
+                <TrainIcon color={lineColor(lineStatus.line)} />
                 <Text style={styles.lineName}>Linha {lineStatus.line}</Text>
-                <Text style={[styles.lineStatus, { color: statusColor(lineStatus.state) }]}>
-                  {lineStatus.label}
-                </Text>
-                {lineStatus.reason ? (
-                  <Text style={styles.lineReason}>{lineStatus.reason}</Text>
-                ) : null}
               </View>
+              <View style={styles.statusState}>
+                <View
+                  style={[styles.statusLed, { backgroundColor: statusColor(lineStatus.state) }]}
+                />
+                <Text style={styles.lineStatus}>{lineStatus.label}</Text>
+              </View>
+              {lineStatus.reason ? (
+                <Text style={styles.lineReason}>{lineStatus.reason}</Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -97,6 +104,20 @@ export default function LinesScreen() {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function TrainIcon({ color }: { color: string }) {
+  return (
+    <View style={[styles.trainIcon, { backgroundColor: color }]}>
+      <View style={styles.trainBody}>
+        <View style={styles.trainWindow} />
+        <View style={styles.trainLights}>
+          <View style={styles.trainLight} />
+          <View style={styles.trainLight} />
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -113,18 +134,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: 18,
+    padding: 20,
     paddingBottom: 36,
+  },
+  heading: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    marginBottom: 18,
+    paddingBottom: 18,
+  },
+  eyebrow: {
+    color: colors.textMuted,
+    fontFamily: "monospace",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   title: {
     color: colors.text,
+    fontFamily: "monospace",
     fontSize: 28,
     fontWeight: "800",
-    marginBottom: 16,
+    marginTop: 8,
   },
   notice: {
     backgroundColor: colors.warningBackground,
-    borderRadius: 14,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    borderWidth: 1,
     gap: 5,
     marginBottom: 16,
     padding: 14,
@@ -148,46 +186,85 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   lineCard: {
-    minHeight: 96,
-    flexDirection: "row",
-    alignItems: "center",
+    minHeight: 142,
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: 18,
+    borderRadius: 2,
     borderWidth: 1,
-    padding: 15,
+    borderLeftWidth: 6,
+    gap: 10,
+    padding: 18,
   },
-  lineMarker: {
+  lineTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  trainIcon: {
     width: 48,
     height: 48,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 24,
-    marginRight: 14,
   },
-  lineMarkerText: {
-    color: "white",
-    fontSize: 13,
-    fontWeight: "800",
+  trainBody: {
+    width: 22,
+    height: 27,
+    justifyContent: "space-between",
+    borderColor: "white",
+    borderRadius: 4,
+    borderWidth: 2,
+    padding: 4,
   },
-  lineDetails: {
-    flex: 1,
+  trainWindow: {
+    height: 7,
+    borderColor: "white",
+    borderWidth: 1.5,
+  },
+  trainLights: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  trainLight: {
+    width: 3,
+    height: 3,
+    backgroundColor: "white",
+    borderRadius: 999,
   },
   lineName: {
+    flex: 1,
     color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
+    fontFamily: "monospace",
+    fontSize: 19,
+    fontWeight: "800",
+  },
+  statusState: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    marginLeft: 62,
+  },
+  statusLed: {
+    width: 9,
+    height: 9,
+    borderRadius: 999,
   },
   lineStatus: {
-    fontSize: 14,
-    fontWeight: "700",
-    marginTop: 4,
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "800",
   },
   lineReason: {
-    color: colors.textMuted,
+    color: colors.warning,
+    backgroundColor: colors.warningBackground,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    borderWidth: 1,
     fontSize: 13,
-    lineHeight: 18,
-    marginTop: 4,
+    fontWeight: "700",
+    lineHeight: 19,
+    marginLeft: 62,
+    padding: 10,
   },
   updatedAt: {
     color: colors.textMuted,
