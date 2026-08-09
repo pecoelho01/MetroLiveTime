@@ -91,6 +91,10 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
           height={44}
           priority
         />
+        <span className="main-menu__wordmark">
+          MetroLiveTime
+          <small>{network.shortLabel}</small>
+        </span>
       </Link>
 
       <div className="main-menu__links">
@@ -112,6 +116,7 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
               title={item.label}
             >
               <NavigationIcon name={item.icon} />
+              <span className="menu-label">{item.label}</span>
             </Link>
           );
         })}
