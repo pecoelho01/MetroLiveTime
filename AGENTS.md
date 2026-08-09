@@ -9,7 +9,7 @@
 
 ### Correção e regressões
 
-- Preservar `src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
+- Preservar `apps/web/src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
 - Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
 
 ### Cobertura de comportamento
@@ -20,7 +20,7 @@
 ### Integrações externas e segredos
 
 - Nunca expor credenciais, sessões administrativas ou chaves Supabase em componentes cliente ou respostas públicas.
-- Manter integrações externas em `src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
+- Manter integrações externas em `apps/web/src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
 - Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
 
 ### Idioma

@@ -1,10 +1,10 @@
 supabase/.temp/
-.next/
+**/.next/
 node_modules/
 .env*
 !.env.example
-.vercel/
-coverage/
+**/.vercel/
+**/coverage/
 apps/mobile/.expo/
 apps/mobile/dist/
 *.tsbuildinfo

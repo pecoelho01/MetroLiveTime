@@ -14,8 +14,6 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".vercel/**",
-    "apps/mobile/**",
     "coverage/**",
-    "supabase/functions/**",
   ]),
 ]);

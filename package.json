@@ -7,39 +7,27 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "next dev",
-    "dev:web": "next dev",
-    "dev:mobile": "npm --workspace @metrolivetime/mobile run start",
-    "android": "npm --workspace @metrolivetime/mobile run android",
-    "build": "next build",
-    "start": "next start",
+    "dev": "npm run dev:web --",
+    "dev:web": "npm --workspace @metrolivetime/web run dev --",
+    "dev:mobile": "npm --workspace @metrolivetime/mobile run start --",
+    "android": "npm --workspace @metrolivetime/mobile run android --",
+    "build": "npm run build:web",
+    "build:web": "npm --workspace @metrolivetime/web run build --",
+    "start": "npm run start:web --",
+    "start:web": "npm --workspace @metrolivetime/web run start --",
     "lint": "npm run lint:web && npm run lint:mobile",
-    "lint:web": "eslint .",
-    "lint:mobile": "npm --workspace @metrolivetime/mobile run lint",
+    "lint:web": "npm --workspace @metrolivetime/web run lint --",
+    "lint:mobile": "npm --workspace @metrolivetime/mobile run lint --",
     "typecheck": "npm run typecheck:web && npm run typecheck:mobile",
-    "typecheck:web": "next typegen && tsc --noEmit",
-    "typecheck:mobile": "npm --workspace @metrolivetime/mobile run typecheck",
+    "typecheck:web": "npm --workspace @metrolivetime/web run typecheck --",
+    "typecheck:mobile": "npm --workspace @metrolivetime/mobile run typecheck --",
     "check": "npm run typecheck && npm run lint",
     "test": "npm run test:web && npm run test:mobile",
-    "test:web": "vitest run",
-    "test:mobile": "npm --workspace @metrolivetime/mobile run test",
-    "test:watch": "vitest"
+    "test:web": "npm --workspace @metrolivetime/web run test --",
+    "test:mobile": "npm --workspace @metrolivetime/mobile run test --",
+    "test:watch": "npm --workspace @metrolivetime/web run test:watch --"
   },
   "engines": {
     "node": ">=22.13.0"
-  },
-  "dependencies": {
-    "next": "16.2.11",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
-  },
-  "devDependencies": {
-    "@types/node": "26.1.1",
-    "@types/react": "19.2.17",
-    "@types/react-dom": "19.2.3",
-    "eslint": "9.39.2",
-    "eslint-config-next": "16.2.11",
-    "typescript": "5.9.3",
-    "vitest": "4.0.18"
   }
 }
