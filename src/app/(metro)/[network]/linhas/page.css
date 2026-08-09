@@ -10,10 +10,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-#linesView .line-status {
-  grid-template-columns: 1fr;
-}
-
 .status-card {
   --status-accent: var(--line-strong);
   --status-tint: var(--panel);
