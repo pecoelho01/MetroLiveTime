@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
+import { getLineDisruptionDescription } from "@/app/(metro)/[network]/home/lib/line-disruptions";
+import type { LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 export function StationPicker({
@@ -9,6 +11,7 @@ export function StationPicker({
   suggestions,
   locationMessage,
   departures,
+  lineDisruptions,
   favoriteStations,
   isFavorite,
   onSearchChange,
@@ -24,6 +27,7 @@ export function StationPicker({
   suggestions: Station[];
   locationMessage: string;
   departures: DeparturesViewState;
+  lineDisruptions: LineStatus[];
   favoriteStations: Station[];
   isFavorite: (station: Station) => boolean;
   onSearchChange: (value: string) => void;
@@ -36,6 +40,11 @@ export function StationPicker({
   return (
     <div className="picker">
       <StationHeader network={network} departures={departures} />
+
+      <LineDisruptionWarning
+        network={network}
+        disruptions={lineDisruptions}
+      />
 
       <div className="station-picker">
         <label htmlFor="station-search">Estação</label>
@@ -99,6 +108,41 @@ export function StationPicker({
         onToggle={onToggleFavorite}
       />
     </div>
+  );
+}
+
+function LineDisruptionWarning({
+  network,
+  disruptions,
+}: {
+  network: NetworkConfig;
+  disruptions: LineStatus[];
+}) {
+  if (disruptions.length === 0) {
+    return null;
+  }
+
+  return (
+    <aside className="line-disruption-warning" role="status">
+      <div className="line-disruption-warning__heading">
+        <span className="line-disruption-warning__icon" aria-hidden="true">!</span>
+        <div>
+          <p className="eyebrow">Aviso de circulação</p>
+          <h2>Há perturbações na rede</h2>
+        </div>
+      </div>
+      <ul className="line-disruption-warning__lines">
+        {disruptions.map(({ line, value }) => (
+          <li key={line}>
+            <span className={`selected-line ${network.lineClass[line] || ""}`} />
+            <span>
+              <strong>Linha {line}</strong>
+              <span>{getLineDisruptionDescription(value)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 
