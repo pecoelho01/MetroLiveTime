@@ -2,7 +2,6 @@
 
 @layer refinements {
   :root {
-    --font-code: var(--font-mono), "SFMono-Regular", Consolas, monospace;
     --bg: #ffffff;
     --surface: #ffffff;
     --ink: #111412;
@@ -48,6 +47,7 @@
   }
 
   body {
+    --font-code: var(--font-mono), "SFMono-Regular", Consolas, monospace;
     background: var(--bg);
     font-family: var(--font-sans), "DM Sans", system-ui, sans-serif;
     font-feature-settings: "ss01", "ss02";
@@ -85,22 +85,32 @@
     outline-offset: 3px;
   }
 
-  .eyebrow,
   .refresh,
   .main-menu__live,
   .mobile-app-header__live,
   .status-code,
   .source-badge,
-  .station-picker > label,
-  .journey-field > span,
-  .favorites-heading > span {
+  .network-option__meta,
+  .station-suggestions button span:last-child,
+  #homeView .time,
+  .status-history strong {
     font-family: var(--font-code);
     font-weight: 500;
   }
 
-  .eyebrow {
+  .eyebrow,
+  #homeView .eyebrow {
+    font-family: var(--font-sans), "DM Sans", system-ui, sans-serif;
     font-size: 10px;
-    letter-spacing: 0.14em;
+    font-weight: 600;
+    letter-spacing: 0.075em;
+  }
+
+  .station-picker > label,
+  .journey-field > span,
+  .favorites-heading > span {
+    font-family: var(--font-sans), "DM Sans", system-ui, sans-serif;
+    letter-spacing: 0.035em;
   }
 
   button,
@@ -171,7 +181,7 @@
     font-family: var(--font-code);
     font-size: 10px;
     gap: 8px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.035em;
     text-transform: uppercase;
   }
 
@@ -335,7 +345,7 @@
   .shell:has(#homeView) .mobile-app-header__live {
     font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
   }
 
   .icon-button {
@@ -386,7 +396,7 @@
     border-radius: 11px;
     font-size: 10px;
     font-weight: 650;
-    letter-spacing: 0.035em;
+    letter-spacing: 0.02em;
   }
 
   .switch-button,
@@ -510,7 +520,7 @@
     font-family: var(--font-code);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.035em;
   }
 
   .station-detail-tabs {
@@ -547,8 +557,9 @@
     }
 
     .network-choice {
-      align-items: start;
-      padding: 10px;
+      align-items: center;
+      padding: max(10px, env(safe-area-inset-top)) 10px
+        max(10px, env(safe-area-inset-bottom));
     }
 
     .network-choice__inner {
