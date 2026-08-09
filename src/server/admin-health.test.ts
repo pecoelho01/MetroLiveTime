@@ -2,19 +2,53 @@ import { describe, expect, it } from "vitest";
 import { summarizeRealtimeStations } from "@/server/admin-health";
 
 describe("diagnóstico dos tempos em tempo real", () => {
-  it("conta uma estação uma única vez em cada linha a que pertence", () => {
-    const lineChecks = summarizeRealtimeStations([
-      { stop_id: "AM", tempoChegada1: 30 },
-      { stop_id: "am", tempoChegada1: 80 },
-      { stop_id: "MP", tempoChegada1: 45 },
-      { stop_id: "desconhecida", tempoChegada1: 20 },
-    ]);
+  const now = new Date("2026-08-09T09:01:30Z");
 
-    expect(lineChecks).toEqual([
+  it("conta apenas previsões válidas, atuais e da linha correta", () => {
+    const summary = summarizeRealtimeStations([
+      {
+        stop_id: "AM",
+        hora: "20260809005219",
+        comboio: "34C",
+        tempoChegada1: "--",
+        destino: "54",
+      },
+      {
+        stop_id: "AM",
+        hora: "20260809100124",
+        comboio: "3D",
+        tempoChegada1: 237,
+        destino: "60",
+      },
+      {
+        stop_id: "MP",
+        hora: "20260809100125",
+        comboio: "5B",
+        tempoChegada1: 129,
+        destino: "43",
+      },
+      {
+        stop_id: "MP",
+        hora: "20260809100125",
+        comboio: "6B",
+        tempoChegada1: "286",
+        destino: "48",
+      },
+      {
+        stop_id: "desconhecida",
+        hora: "20260809100125",
+        comboio: "1C",
+        tempoChegada1: 20,
+        destino: "50",
+      },
+    ], now);
+
+    expect(summary.stationCount).toBe(2);
+    expect(summary.lineChecks).toEqual([
       {
         name: "Azul",
-        status: "available",
-        detail: "1 / 18 estações",
+        status: "unavailable",
+        detail: "0 / 18 estações",
       },
       {
         name: "Amarela",
@@ -23,8 +57,8 @@ describe("diagnóstico dos tempos em tempo real", () => {
       },
       {
         name: "Verde",
-        status: "available",
-        detail: "1 / 13 estações",
+        status: "unavailable",
+        detail: "0 / 13 estações",
       },
       {
         name: "Vermelha",
@@ -34,16 +68,41 @@ describe("diagnóstico dos tempos em tempo real", () => {
     ]);
   });
 
-  it("assinala todas as linhas como indisponíveis sem estações conhecidas", () => {
-    const lineChecks = summarizeRealtimeStations([]);
+  it("ignora previsões numéricas com um timestamp desatualizado", () => {
+    const summary = summarizeRealtimeStations([{
+      stop_id: "TE",
+      hora: "20260809005218",
+      comboio: "31C",
+      tempoChegada1: 90,
+      destino: "50",
+    }], now);
 
-    expect(lineChecks).toHaveLength(4);
-    expect(lineChecks.every((line) => line.status === "unavailable")).toBe(true);
-    expect(lineChecks.map((line) => line.detail)).toEqual([
+    expect(summary.stationCount).toBe(0);
+    expect(summary.lineChecks).toHaveLength(4);
+    expect(summary.lineChecks.every((line) => (
+      line.status === "unavailable"
+    ))).toBe(true);
+    expect(summary.lineChecks.map((line) => line.detail)).toEqual([
       "0 / 18 estações",
       "0 / 13 estações",
       "0 / 13 estações",
       "0 / 12 estações",
     ]);
+  });
+
+  it("usa o destino quando o identificador do comboio não indica a linha", () => {
+    const summary = summarizeRealtimeStations([{
+      stop_id: "TE",
+      hora: "20260809100125",
+      tempoChegada1: 90,
+      destino: "54",
+    }], now);
+
+    expect(summary.stationCount).toBe(1);
+    expect(summary.lineChecks.find((line) => line.name === "Verde")).toEqual({
+      name: "Verde",
+      status: "available",
+      detail: "1 / 13 estações",
+    });
   });
 });
