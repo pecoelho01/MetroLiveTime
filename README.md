@@ -1,6 +1,8 @@
 # MetroLiveTime
 
-MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
+MetroLiveTime inclui uma aplicação web Next.js e uma aplicação mobile Expo para
+consultar os próximos metros e acompanhar o estado das linhas nas redes de
+Lisboa e do Porto.
 
 ## Funcionalidades
 
@@ -18,6 +20,7 @@ MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, aco
 
 - Next.js com App Router.
 - React e TypeScript.
+- React Native, Expo e Expo Router para Android e iOS.
 - Route Handlers para todas as APIs.
 - Vitest para testes unitários.
 - Supabase para o histórico global de interrupções.
@@ -25,7 +28,7 @@ MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, aco
 
 ## Requisitos
 
-- Node.js 20.9 ou superior.
+- Node.js 22.13 ou superior.
 - Credenciais da API do Metropolitano de Lisboa para os tempos reais.
 
 ## Instalação
@@ -44,6 +47,32 @@ npm run dev
 ```
 
 A aplicação fica disponível em `http://localhost:3000`.
+
+### Aplicação mobile
+
+Inicia primeiro o backend web:
+
+```bash
+npm run dev:web
+```
+
+Noutro terminal, inicia o Expo:
+
+```bash
+npm run dev:mobile
+```
+
+Para abrir diretamente num emulador Android:
+
+```bash
+npm run android
+```
+
+A app usa `https://metrolivetime.pt` por defeito. Em desenvolvimento, define
+`EXPO_PUBLIC_API_URL` em `apps/mobile/.env` com um endereço do backend acessível
+pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
+dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
+computador na rede local, por exemplo `http://192.168.1.10:3000`.
 
 ## Produção
 
@@ -105,6 +134,10 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ```text
 .
+├── apps/
+│   └── mobile/                     # Aplicação Expo para Android e iOS
+│       ├── app/                    # Ecrãs e navegação com Expo Router
+│       └── src/                    # API, componentes, contexto e tema
 ├── public/                         # PWA, imagens e assets estáticos
 ├── src/
 │   ├── app/                        # App Router e código colocado junto das rotas
@@ -149,6 +182,8 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   persistência no browser.
 - `server/` contém código que nunca deve ser importado diretamente por um
   componente cliente.
+- `apps/mobile` consome apenas os endpoints públicos em `app/api/mobile`; não
+  comunica diretamente com integrações externas nem contém segredos.
 - `app/lib/metro` é a fonte única para diferenças entre Lisboa e Porto.
 - Funções globais reutilizáveis e sem dependências de React ficam em
   `app/lib`.
@@ -171,6 +206,15 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/{rede}/mapa` — mapa da rede.
 - `/{rede}/sobre` — informação do projeto.
 - `/admin/status` — diagnóstico protegido.
+
+### API mobile
+
+- `/api/mobile/networks` — catálogo público de redes, linhas e estações.
+- `/api/mobile/departures/{rede}/{estação}` — partidas normalizadas, com a
+  origem `live` ou `estimated` identificada explicitamente.
+- `/api/mobile/status/{rede}` — estado normalizado das linhas. No Porto indica
+  que não existem dados de estado em tempo real, sem assumir que as linhas
+  estão operacionais.
 
 ## Supabase
 

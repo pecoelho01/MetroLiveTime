@@ -3,23 +3,35 @@
   "version": "1.0.0",
   "private": true,
   "description": "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.",
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "next dev",
+    "dev:web": "next dev",
+    "dev:mobile": "npm --workspace @metrolivetime/mobile run start",
+    "android": "npm --workspace @metrolivetime/mobile run android",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "npm run lint:web && npm run lint:mobile",
+    "lint:web": "eslint .",
+    "lint:mobile": "npm --workspace @metrolivetime/mobile run lint",
+    "typecheck": "npm run typecheck:web && npm run typecheck:mobile",
+    "typecheck:web": "next typegen && tsc --noEmit",
+    "typecheck:mobile": "npm --workspace @metrolivetime/mobile run typecheck",
     "check": "npm run typecheck && npm run lint",
-    "test": "vitest run",
+    "test": "npm run test:web && npm run test:mobile",
+    "test:web": "vitest run",
+    "test:mobile": "npm --workspace @metrolivetime/mobile run test",
     "test:watch": "vitest"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.13.0"
   },
   "dependencies": {
     "next": "16.2.11",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@types/node": "26.1.1",
