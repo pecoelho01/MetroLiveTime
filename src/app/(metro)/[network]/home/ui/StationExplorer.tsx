@@ -15,6 +15,7 @@ import {
   resolveStationSearch,
   suggestStationMatches,
 } from "@/app/(metro)/[network]/home/lib/station-search";
+import { getLineDisruptions } from "@/app/(metro)/[network]/home/lib/line-disruptions";
 import { StationPicker } from "@/app/(metro)/[network]/home/ui/StationPicker";
 import { StationResults } from "@/app/(metro)/[network]/home/ui/StationResults";
 import { useFavoriteStations } from "@/app/(metro)/[network]/home/hooks/useFavoriteStations";
@@ -42,6 +43,7 @@ export function StationExplorer({
   const departures = useDepartures(selectedStation, network);
   const { lines: lineStatuses } = useNetworkStatus();
   const favorites = useFavoriteStations(network);
+  const lineDisruptions = getLineDisruptions(network, lineStatuses);
 
   useEffect(() => {
     setSelectedStation(initialStation);
@@ -143,6 +145,7 @@ export function StationExplorer({
         suggestions={stationSuggestions}
         locationMessage={locationMessage}
         departures={departures}
+        lineDisruptions={lineDisruptions}
         favoriteStations={favorites.favoriteStations}
         isFavorite={favorites.isFavorite}
         onSearchChange={changeSearch}
