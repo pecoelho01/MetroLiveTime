@@ -11,10 +11,10 @@ export function NetworkChoice() {
             <strong>Metro de Lisboa</strong>
             <span>Tempos reais</span>
           </Link>
-          <Link className="network-option" href="/porto">
+          <button className="network-option" type="button" disabled>
             <strong>Metro do Porto</strong>
-            <span>Horários estimados</span>
-          </Link>
+            <span>(Em manutenção, volta em breve)</span>
+          </button>
         </div>
       </div>
     </main>
