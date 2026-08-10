@@ -41,8 +41,13 @@
   text-align: left;
 }
 
-.network-option:hover {
+.network-option:not(:disabled):hover {
   border-color: var(--line-strong);
+}
+
+.network-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .network-option strong {
@@ -450,7 +455,7 @@
   padding: 20px;
 }
 
-.network-option:hover {
+.network-option:not(:disabled):hover {
   transform: translateY(-1px);
 }
 
