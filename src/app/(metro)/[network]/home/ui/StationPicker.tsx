@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
 import { getLineDisruptionDescription } from "@/app/(metro)/[network]/home/lib/line-disruptions";
 import type { LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
@@ -167,9 +166,6 @@ function StationHeader({
         <h1>Próximos metros</h1>
       </div>
       <div className="top-actions">
-        <Link className="switch-button" href="/">
-          Mudar metro
-        </Link>
         {statusLabel ? (
           <div className="refresh">
             <span className={dotClasses} />
