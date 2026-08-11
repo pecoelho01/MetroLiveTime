@@ -34,11 +34,14 @@ Lisboa e do Porto.
 ## Instalação
 
 ```bash
-npm install
-cp apps/web/.env.example apps/web/.env.local
+npm run setup
 ```
 
-Preenche apenas as variáveis necessárias em `apps/web/.env.local`.
+Este comando instala as dependências e cria os ficheiros `apps/web/.env.local` e
+`apps/mobile/.env` a partir dos respetivos exemplos, caso ainda não existam. As
+configurações existentes não são substituídas.
+
+Preenche apenas as variáveis necessárias nos ficheiros criados.
 
 ## Desenvolvimento
 
