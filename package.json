@@ -7,6 +7,7 @@
     "apps/*"
   ],
   "scripts": {
+    "setup": "npm ci && node scripts/setup-env.mjs",
     "dev": "npm run dev:web --",
     "dev:web": "npm --workspace @metrolivetime/web run dev --",
     "dev:mobile": "npm --workspace @metrolivetime/mobile run start --",
