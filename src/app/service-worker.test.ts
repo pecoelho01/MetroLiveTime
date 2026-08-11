@@ -150,6 +150,27 @@ describe("service worker", () => {
     cacheWrite.reject(new Error("Cache indisponível"));
     await expect(lifetimePromises[0]).resolves.toBe(false);
   });
+
+  it("não guarda respostas HTTP sem sucesso na cache", async () => {
+    const networkResponse: ServiceWorkerResponse = {
+      ok: false,
+      clone: vi.fn(),
+    };
+    const { fetchHandler, cachePut } = loadServiceWorker({ networkResponse });
+    const responsePromises: Array<Promise<ServiceWorkerResponse>> = [];
+    const lifetimePromises: Array<Promise<unknown>> = [];
+
+    fetchHandler({
+      request: createNavigationRequest("/lisboa/linhas"),
+      respondWith: (response) => responsePromises.push(response),
+      waitUntil: (work) => lifetimePromises.push(work),
+    });
+
+    await expect(responsePromises[0]).resolves.toBe(networkResponse);
+    await expect(lifetimePromises[0]).resolves.toBe(false);
+    expect(networkResponse.clone).not.toHaveBeenCalled();
+    expect(cachePut).not.toHaveBeenCalled();
+  });
 });
 
 function loadServiceWorker({
