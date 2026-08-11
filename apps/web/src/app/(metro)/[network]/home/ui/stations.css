@@ -1160,7 +1160,8 @@
       gap: 9px;
     }
 
-    .shell:has(#homeView) .mobile-app-header .icon-button {
+    .shell:has(#homeView) .mobile-app-header .icon-button,
+    .shell:has(#homeView) .mobile-app-header .network-switch {
       height: 30px;
       width: 30px;
     }

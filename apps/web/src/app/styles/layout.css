@@ -41,8 +41,13 @@
   text-align: left;
 }
 
-.network-option:hover {
+.network-option:not(:disabled):hover {
   border-color: var(--line-strong);
+}
+
+.network-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .network-option strong {
@@ -176,28 +181,6 @@
 
 .icon-button:hover {
   border-color: var(--line-strong);
-}
-
-.switch-button {
-  align-items: center;
-  background: var(--active);
-  border: 1px solid var(--active);
-  color: var(--on-active);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 10px;
-  font-weight: 800;
-  justify-content: center;
-  line-height: 1;
-  min-height: 32px;
-  padding: 0 11px;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.switch-button:hover {
-  opacity: 0.88;
 }
 
 .eyebrow {
@@ -450,7 +433,7 @@
   padding: 20px;
 }
 
-.network-option:hover {
+.network-option:not(:disabled):hover {
   transform: translateY(-1px);
 }
 
@@ -522,13 +505,11 @@
 }
 
 .icon-button,
-.switch-button,
 .refresh,
 .refresh-button {
   border-radius: var(--radius);
 }
 
-.switch-button,
 .refresh-button {
   align-items: center;
   display: inline-flex;
@@ -696,6 +677,34 @@
     padding: 0 12px 0 18px;
   }
 
+  .network-switch {
+    align-items: center;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    display: inline-flex;
+    font-size: 10px;
+    font-weight: 800;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .network-switch:hover {
+    border-color: var(--line-strong);
+  }
+
+  .network-switch__icon {
+    fill: none;
+    height: 16px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+    width: 16px;
+  }
+
   .main-menu__live,
   .mobile-app-header__live {
     align-items: center;
@@ -753,6 +762,18 @@
       align-items: center;
       display: flex;
       gap: 9px;
+    }
+
+    .mobile-app-header .network-switch {
+      height: 34px;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0;
+      width: 34px;
+    }
+
+    .mobile-app-header .network-switch > span {
+      display: none;
     }
 
     .main-menu {

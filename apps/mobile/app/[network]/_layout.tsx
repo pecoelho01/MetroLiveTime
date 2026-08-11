@@ -1,9 +1,14 @@
-import { router, Tabs, useLocalSearchParams } from "expo-router";
+import { Redirect, router, Tabs, useLocalSearchParams } from "expo-router";
 import { Pressable, StyleSheet, Text, type ColorValue } from "react-native";
+import { isNetworkAvailable } from "@/networkAvailability";
 import { colors } from "@/theme";
 
 export default function NetworkLayout() {
   const { network } = useLocalSearchParams<{ network?: string }>();
+
+  if (!isNetworkAvailable(network)) {
+    return <Redirect href="/" />;
+  }
 
   return (
     <Tabs

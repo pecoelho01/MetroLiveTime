@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "@/app/ui/ThemeToggle";
@@ -179,9 +178,6 @@ function FullOutage() {
           </div>
           <div className="top-actions">
             <ThemeToggle />
-            <Link className="switch-button" href="/">
-              Mudar metro
-            </Link>
           </div>
         </div>
         <p className="outage-copy">

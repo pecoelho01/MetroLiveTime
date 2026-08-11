@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { MainNavigation } from "@/app/(metro)/[network]/ui/MainNavigation";
+import { NetworkSwitchLink } from "@/app/(metro)/[network]/ui/NetworkSwitchLink";
 import { NetworkStatusProvider } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
 import { getNetworkBySlug } from "@/app/lib/metro/config";
 
@@ -38,6 +39,7 @@ export default async function MetroLayout({
             />
           </Link>
           <div>
+            <NetworkSwitchLink network={network} />
             <span className="mobile-app-header__live">
               <span aria-hidden="true" />
               Ao vivo

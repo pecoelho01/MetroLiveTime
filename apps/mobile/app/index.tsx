@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { useCatalog } from "@/context/CatalogContext";
+import { isNetworkAvailable } from "@/networkAvailability";
 import { colors } from "@/theme";
 
 export default function NetworkChoiceScreen() {
@@ -23,25 +24,37 @@ export default function NetworkChoiceScreen() {
         </View>
 
         <View style={styles.networks}>
-          {networks.map((network) => (
-            <Pressable
-              key={network.id}
-              accessibilityRole="button"
-              onPress={() => router.push({
-                pathname: "/[network]",
-                params: { network: network.slug },
-              })}
-              style={({ pressed }) => [styles.networkOption, pressed && styles.networkPressed]}
-            >
-              <View style={styles.networkText}>
-                <Text style={styles.networkName}>{network.label}</Text>
-                <Text style={styles.networkMode}>
-                  {network.dataMode === "live" ? "Tempos reais" : "Horários estimados"}
-                </Text>
-              </View>
-              <Text style={styles.arrow}>›</Text>
-            </Pressable>
-          ))}
+          {networks.map((network) => {
+            const networkAvailable = isNetworkAvailable(network.slug);
+
+            return (
+              <Pressable
+                key={network.id}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !networkAvailable }}
+                disabled={!networkAvailable}
+                onPress={() => router.push({
+                  pathname: "/[network]",
+                  params: { network: network.slug },
+                })}
+                style={({ pressed }) => [
+                  styles.networkOption,
+                  !networkAvailable && styles.networkUnavailable,
+                  pressed && styles.networkPressed,
+                ]}
+              >
+                <View style={styles.networkText}>
+                  <Text style={styles.networkName}>{network.label}</Text>
+                  <Text style={styles.networkMode}>
+                    {networkAvailable
+                      ? (network.dataMode === "live" ? "Tempos reais" : "Horários estimados")
+                      : "Em manutenção, volta em breve"}
+                  </Text>
+                </View>
+                <Text style={styles.arrow}>{networkAvailable ? "›" : "—"}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <Text style={styles.disclaimer}>
@@ -105,6 +118,10 @@ const styles = StyleSheet.create({
   },
   networkPressed: {
     backgroundColor: colors.surfaceMuted,
+  },
+  networkUnavailable: {
+    backgroundColor: colors.surfaceMuted,
+    opacity: 0.65,
   },
   networkText: {
     flex: 1,

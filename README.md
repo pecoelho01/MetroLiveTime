@@ -74,6 +74,10 @@ pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
 dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
 computador na rede local, por exemplo `http://192.168.1.10:3000`.
 
+O Metro do Porto está temporariamente indisponível na aplicação web e mobile.
+Mantém-se visível na escolha de rede com a indicação de manutenção, sem permitir
+o acesso às respetivas páginas.
+
 ## Produção
 
 ```bash

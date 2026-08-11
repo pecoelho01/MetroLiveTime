@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { stationMapQuery } from "@/app/(metro)/[network]/home/lib/station-location";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 type DetailPanel = "times" | "location" | "accessibility";
@@ -203,12 +204,4 @@ function StationLocation({
       </a>
     </div>
   );
-}
-
-function stationMapQuery(
-  station: Station,
-  network: NetworkConfig,
-): string {
-  const operatorName = network.id === "porto" ? "Metro do Porto" : "Metro";
-  return encodeURIComponent(`${operatorName} ${station.name}`);
 }
