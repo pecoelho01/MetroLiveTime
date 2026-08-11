@@ -8,6 +8,21 @@ import {
 } from "@/app/(metro)/[network]/lib/departures";
 import { getNetworkById } from "@/app/lib/metro/config";
 
+function withProcessTimezone(timezone: string, assertions: () => void): void {
+  const previousTimezone = process.env.TZ;
+  process.env.TZ = timezone;
+
+  try {
+    assertions();
+  } finally {
+    if (previousTimezone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = previousTimezone;
+    }
+  }
+}
+
 describe("partidas", () => {
   it("apresenta as unidades junto aos valores de espera", () => {
     const departure: Departure = {
@@ -70,5 +85,48 @@ describe("partidas", () => {
 
     expect(expectedDepartureGroupCount(aeroporto, network)).toBe(1);
     expect(expectedDepartureGroupCount(alameda, network)).toBe(4);
+  });
+
+  it("calcula estimativas pela hora local de Lisboa durante todo o ano", () => {
+    withProcessTimezone("UTC", () => {
+      const network = getNetworkById("porto");
+      const station = network.stations[0];
+      const winterGroups = createDepartureGroups(
+        [],
+        station,
+        network,
+        new Date("2026-01-15T06:30:00.000Z"),
+      );
+      const equivalentLisbonTimes = [
+        new Date("2026-03-29T05:30:00.000Z"),
+        new Date("2026-07-15T05:30:00.000Z"),
+        new Date("2026-10-25T06:30:00.000Z"),
+      ];
+
+      for (const lisbonTime of equivalentLisbonTimes) {
+        expect(createDepartureGroups([], station, network, lisbonTime)).toEqual(winterGroups);
+      }
+    });
+  });
+
+  it("mantém o fecho do serviço alinhado com a hora local de Lisboa", () => {
+    withProcessTimezone("UTC", () => {
+      const network = getNetworkById("porto");
+      const station = network.stations[0];
+      const winterGroups = createDepartureGroups(
+        [],
+        station,
+        network,
+        new Date("2026-01-16T01:04:00.000Z"),
+      );
+      const summerGroups = createDepartureGroups(
+        [],
+        station,
+        network,
+        new Date("2026-07-16T00:04:00.000Z"),
+      );
+
+      expect(summerGroups).toEqual(winterGroups);
+    });
   });
 });

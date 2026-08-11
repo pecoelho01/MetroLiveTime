@@ -9,6 +9,13 @@ import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 const SERVICE_START_MINUTES = 6 * 60 + 30;
 const SERVICE_END_MINUTES = 25 * 60 + 5;
 const BETWEEN_STATIONS_SECONDS = 105;
+const LISBON_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Lisbon",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
 
 type DataRecord = Record<string, unknown>;
 
@@ -333,7 +340,16 @@ export function expectedDepartureGroupCount(
 }
 
 function minutesSinceServiceDay(date: Date): number {
-  const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  const timeParts = LISBON_TIME_FORMATTER.formatToParts(date);
+  const hour = Number(timeParts.find((part) => part.type === "hour")?.value);
+  const minute = Number(timeParts.find((part) => part.type === "minute")?.value);
+  const second = Number(timeParts.find((part) => part.type === "second")?.value);
+
+  if (![hour, minute, second].every(Number.isFinite)) {
+    throw new Error("Não foi possível calcular a hora local de Lisboa.");
+  }
+
+  const minutes = hour * 60 + minute + second / 60;
   return minutes < 3 * 60 ? minutes + 24 * 60 : minutes;
 }
 

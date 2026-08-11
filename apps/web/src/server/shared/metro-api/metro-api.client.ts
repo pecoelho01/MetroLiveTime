@@ -15,11 +15,21 @@ interface CachedAccessToken {
   expiresAt: number;
 }
 
+interface MetroApiRequestOptions {
+  timeout?: number;
+}
+
 export class MetroApiClient {
   private cachedAccessToken: CachedAccessToken | null = null;
 
-  async get<T = unknown>(path: string): Promise<T> {
-    const accessToken = await this.getAccessToken();
+  async get<T = unknown>(
+    path: string,
+    options: MetroApiRequestOptions = {},
+  ): Promise<T> {
+    const deadline = options.timeout
+      ? Date.now() + options.timeout
+      : null;
+    const accessToken = await this.getAccessToken(remainingTimeout(deadline));
     const normalizedPath = path.replace(/^\/+/, "");
 
     return fetchJson<T>(`${METRO_API_BASE_URL}/${normalizedPath}`, {
@@ -27,10 +37,11 @@ export class MetroApiClient {
         accept: "application/json",
         authorization: `Bearer ${accessToken}`,
       },
+      timeout: remainingTimeout(deadline),
     });
   }
 
-  private async getAccessToken(): Promise<string> {
+  private async getAccessToken(timeout?: number): Promise<string> {
     if (process.env.METRO_API_TOKEN) {
       return process.env.METRO_API_TOKEN;
     }
@@ -67,6 +78,7 @@ export class MetroApiClient {
         "content-type": "application/x-www-form-urlencoded",
       },
       body: "grant_type=client_credentials",
+      timeout,
     });
 
     if (!token.access_token) {
@@ -84,6 +96,19 @@ export class MetroApiClient {
 
     return this.cachedAccessToken.value;
   }
+}
+
+function remainingTimeout(deadline: number | null): number | undefined {
+  if (deadline === null) {
+    return undefined;
+  }
+
+  const remainingMilliseconds = deadline - Date.now();
+  if (remainingMilliseconds <= 0) {
+    throw createHttpError("O pedido à API do Metro excedeu o tempo limite.", 504);
+  }
+
+  return remainingMilliseconds;
 }
 
 export const metroApiClient = new MetroApiClient();
