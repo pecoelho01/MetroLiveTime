@@ -8,7 +8,7 @@ import {
   type StatusResponse,
 } from "@/api/contracts";
 
-const DEFAULT_API_URL = "https://metrolivetime.pt";
+const DEFAULT_API_URL = "https://metro-live-time.vercel.app";
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export class ApiRequestError extends Error {

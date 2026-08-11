@@ -68,7 +68,7 @@ Para abrir diretamente num emulador Android:
 npm run android
 ```
 
-A app usa `https://metrolivetime.pt` por defeito. Em desenvolvimento, define
+A app usa `https://metro-live-time.vercel.app` por defeito. Em desenvolvimento, define
 `EXPO_PUBLIC_API_URL` em `apps/mobile/.env` com um endereço do backend acessível
 pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
 dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
