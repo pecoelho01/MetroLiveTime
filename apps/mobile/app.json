@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "MetroLiveTime",
+    "slug": "metrolivetime",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "metrolivetime",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "pt.metrolivetime.app"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
