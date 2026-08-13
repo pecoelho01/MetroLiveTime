@@ -24,6 +24,7 @@ export function requestText(url: string | URL, options: ExternalRequestOptions =
     const target = new URL(url);
     const transport = target.protocol === "https:" ? https : http;
     const body = options.body || null;
+    const timeoutMilliseconds = options.timeout || 10_000;
     const request = transport.request(
       target,
       {
@@ -42,15 +43,23 @@ export function requestText(url: string | URL, options: ExternalRequestOptions =
           text += chunk;
         });
         response.on("end", () => {
+          clearTimeout(absoluteTimeout);
           const status = response.statusCode || 0;
           resolve({ status, ok: status >= 200 && status < 300, text });
+        });
+        response.on("error", (error) => {
+          clearTimeout(absoluteTimeout);
+          reject(error);
         });
       },
     );
 
-    request.on("error", reject);
-    request.setTimeout(options.timeout || 10_000, () => {
+    const absoluteTimeout = setTimeout(() => {
       request.destroy(createHttpError("O pedido à fonte externa excedeu o tempo limite.", 504));
+    }, timeoutMilliseconds);
+    request.on("error", (error) => {
+      clearTimeout(absoluteTimeout);
+      reject(error);
     });
     if (body) request.write(body);
     request.end();

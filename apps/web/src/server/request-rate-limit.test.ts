@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("limite de pedidos externos", () => {
   beforeEach(() => {
     vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("bloqueia pedidos acima do limite até terminar a janela", async () => {
@@ -43,5 +47,31 @@ describe("limite de pedidos externos", () => {
       .toEqual({ allowed: false, retryAfter: 60 });
     expect(consumeRequestLimit("capacity", "new-client", 1, 60_000, 61_000).allowed)
       .toBe(true);
+  });
+
+  it("ignora headers de IP não confiáveis fora da Vercel", async () => {
+    const { requestClientIdentifier } = await import("@/server/request-rate-limit");
+    const request = new Request("https://metrolivetime.pt/api/places", {
+      headers: {
+        "x-forwarded-for": "203.0.113.10",
+        "x-real-ip": "203.0.113.11",
+        "x-vercel-forwarded-for": "203.0.113.12",
+      },
+    });
+
+    expect(requestClientIdentifier(request)).toBe("unknown");
+  });
+
+  it("usa o header protegido pela Vercel", async () => {
+    vi.stubEnv("VERCEL", "1");
+    const { requestClientIdentifier } = await import("@/server/request-rate-limit");
+    const request = new Request("https://metrolivetime.pt/api/places", {
+      headers: {
+        "x-forwarded-for": "198.51.100.20",
+        "x-vercel-forwarded-for": "203.0.113.20",
+      },
+    });
+
+    expect(requestClientIdentifier(request)).toBe("203.0.113.20");
   });
 });

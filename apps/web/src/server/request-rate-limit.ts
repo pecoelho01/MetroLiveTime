@@ -52,8 +52,11 @@ export function consumeRequestLimit(
 }
 
 export function requestClientIdentifier(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0].trim()
-    || request.headers.get("x-real-ip")?.trim()
+  if (!process.env.VERCEL) {
+    return "unknown";
+  }
+
+  return request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim()
     || "unknown";
 }
 
