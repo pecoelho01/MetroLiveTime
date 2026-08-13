@@ -27,7 +27,7 @@ describe("Google Places", () => {
     fetchJsonMock.mockReset();
   });
 
-  it("restringe o autocomplete à rede e devolve apenas previsões válidas", async () => {
+  it("restringe o autocomplete à rede e devolve previsões válidas", async () => {
     fetchJsonMock.mockResolvedValue({
       suggestions: [
         {
@@ -40,7 +40,6 @@ describe("Google Places", () => {
             types: ["university", "point_of_interest"],
           },
         },
-        { placePrediction: { placeId: "inválido", structuredFormat: {} } },
       ],
     });
 
@@ -102,6 +101,24 @@ describe("Google Places", () => {
       }
     },
   );
+
+  it.each([
+    null,
+    { suggestions: {} },
+    { suggestions: [null] },
+  ])("rejeita uma resposta de autocomplete malformada", async (response) => {
+    fetchJsonMock.mockResolvedValue(response);
+
+    await expect(autocompleteGooglePlaces(
+      "ISCTE",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 502,
+      payload: { error: "invalid_places_response" },
+    });
+  });
 
   it("pede apenas campos Essentials ao confirmar o destino", async () => {
     fetchJsonMock.mockResolvedValue({

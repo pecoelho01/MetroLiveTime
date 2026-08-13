@@ -18,25 +18,6 @@ const SESSION_TOKEN_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,255}$/;
 
-interface GoogleText {
-  text?: string;
-}
-
-interface GooglePlacePrediction {
-  placeId?: string;
-  structuredFormat?: {
-    mainText?: GoogleText;
-    secondaryText?: GoogleText;
-  };
-  types?: string[];
-}
-
-interface GoogleAutocompleteResponse {
-  suggestions?: Array<{
-    placePrediction?: GooglePlacePrediction;
-  }>;
-}
-
 interface GooglePlaceDetailsResponse {
   id?: string;
   formattedAddress?: string;
@@ -72,7 +53,7 @@ export async function autocompleteGooglePlaces(
   const normalizedQuery = validateQuery(query);
   validateSessionToken(sessionToken);
 
-  const response = await fetchJson<GoogleAutocompleteResponse>(
+  const response = await fetchJson<unknown>(
     GOOGLE_PLACES_AUTOCOMPLETE_URL,
     {
       method: "POST",
@@ -101,26 +82,7 @@ export async function autocompleteGooglePlaces(
     },
   );
 
-  return (response.suggestions || [])
-    .flatMap((suggestion) => {
-      const prediction = suggestion.placePrediction;
-      const placeId = String(prediction?.placeId || "").trim();
-      const name = String(prediction?.structuredFormat?.mainText?.text || "").trim();
-
-      if (!PLACE_ID_PATTERN.test(placeId) || !name) {
-        return [];
-      }
-
-      return [{
-        placeId,
-        name,
-        address: String(
-          prediction?.structuredFormat?.secondaryText?.text || "",
-        ).trim(),
-        placeType: firstPlaceType(prediction?.types),
-      }];
-    })
-    .slice(0, 5);
+  return parseAutocompleteResponse(response).slice(0, 5);
 }
 
 export async function getGooglePlaceDetails(
@@ -240,6 +202,72 @@ function firstPlaceType(types: string[] | undefined): string {
   return (types || []).find((placeType) => placeType !== "point_of_interest")
     || types?.[0]
     || "place";
+}
+
+function parseAutocompleteResponse(
+  response: unknown,
+): GooglePlacePredictionResult[] {
+  const responseRecord = asRecord(response);
+  if (!responseRecord) {
+    throw invalidPlacesResponse();
+  }
+
+  const suggestions = responseRecord.suggestions;
+  if (suggestions === undefined) {
+    return [];
+  }
+  if (!Array.isArray(suggestions)) {
+    throw invalidPlacesResponse();
+  }
+
+  return suggestions.map((suggestion) => {
+    const suggestionRecord = asRecord(suggestion);
+    const prediction = asRecord(suggestionRecord?.placePrediction);
+    const structuredFormat = asRecord(prediction?.structuredFormat);
+    const mainText = asRecord(structuredFormat?.mainText);
+    const secondaryText = structuredFormat?.secondaryText === undefined
+      ? null
+      : asRecord(structuredFormat.secondaryText);
+    const placeId = typeof prediction?.placeId === "string"
+      ? prediction.placeId.trim()
+      : "";
+    const name = typeof mainText?.text === "string"
+      ? mainText.text.trim()
+      : "";
+    const address = typeof secondaryText?.text === "string"
+      ? secondaryText.text.trim()
+      : "";
+    const types = prediction?.types === undefined
+      ? undefined
+      : prediction.types;
+
+    if (
+      !PLACE_ID_PATTERN.test(placeId)
+      || !name
+      || (types !== undefined && (
+        !Array.isArray(types)
+        || !types.every((placeType) => typeof placeType === "string")
+      ))
+      || (structuredFormat?.secondaryText !== undefined && !secondaryText)
+    ) {
+      throw invalidPlacesResponse();
+    }
+
+    return {
+      placeId,
+      name,
+      address,
+      placeType: firstPlaceType(types as string[] | undefined),
+    };
+  });
+}
+
+function invalidPlacesResponse(): Error {
+  return createHttpError(
+    "A Google Places devolveu uma resposta inválida.",
+    502,
+    { error: "invalid_places_response" },
+  );
 }
 
 function coordinatesWithinNetwork(
