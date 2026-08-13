@@ -251,6 +251,27 @@ describe("Google Places", () => {
   });
 
   it.each([
+    { id: {}, formattedAddress: "Lisboa" },
+    { id: "ChIJ-valid-place-id", formattedAddress: {} },
+  ])("rejeita campos textuais malformados nos detalhes", async (fields) => {
+    fetchJsonMock.mockResolvedValue({
+      ...fields,
+      location: { latitude: 38.7486, longitude: -9.154 },
+      types: ["university"],
+    });
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 502,
+      payload: { error: "invalid_places_response" },
+    });
+  });
+
+  it.each([
     ["Cascais", 38.6979, -9.4215],
     ["Setúbal", 38.5244, -8.8882],
     ["Montijo", 38.7067, -8.9739],

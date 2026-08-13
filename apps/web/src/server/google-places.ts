@@ -100,11 +100,15 @@ export async function getGooglePlaceDetails(
   const latitude = Number(location?.latitude);
   const longitude = Number(location?.longitude);
   const types = record?.types;
+  const responsePlaceId = record?.id;
+  const formattedAddress = record?.formattedAddress;
 
   if (
     !record
     || !Number.isFinite(latitude)
     || !Number.isFinite(longitude)
+    || (responsePlaceId !== undefined && typeof responsePlaceId !== "string")
+    || (formattedAddress !== undefined && typeof formattedAddress !== "string")
     || (types !== undefined && (
       !Array.isArray(types)
       || !types.every((placeType) => typeof placeType === "string")
@@ -121,8 +125,8 @@ export async function getGooglePlaceDetails(
   }
 
   return {
-    placeId: String(record.id || normalizedPlaceId),
-    address: String(record.formattedAddress || "").trim(),
+    placeId: responsePlaceId?.trim() || normalizedPlaceId,
+    address: formattedAddress?.trim() || "",
     latitude,
     longitude,
     placeType: firstPlaceType(types as string[] | undefined),
