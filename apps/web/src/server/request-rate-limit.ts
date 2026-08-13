@@ -23,6 +23,12 @@ export function consumeRequestLimit(
 
   if (!currentEntry || currentEntry.expiresAt <= now) {
     removeExpiredEntries(now);
+    if (rateLimitEntries.size >= MAX_TRACKED_CLIENTS) {
+      return {
+        allowed: false,
+        retryAfter: retryAfterForCapacity(now),
+      };
+    }
     rateLimitEntries.set(key, {
       count: 1,
       expiresAt: now + windowMilliseconds,
@@ -66,20 +72,20 @@ export function validateSameOriginRequest(request: Request) {
 }
 
 function removeExpiredEntries(now: number) {
-  if (rateLimitEntries.size < MAX_TRACKED_CLIENTS) {
-    return;
-  }
-
   for (const [key, entry] of rateLimitEntries) {
     if (entry.expiresAt <= now) {
       rateLimitEntries.delete(key);
     }
   }
+}
 
-  if (rateLimitEntries.size >= MAX_TRACKED_CLIENTS) {
-    const oldestKey = rateLimitEntries.keys().next().value as string | undefined;
-    if (oldestKey) {
-      rateLimitEntries.delete(oldestKey);
-    }
+function retryAfterForCapacity(now: number): number {
+  let earliestExpiry = Number.POSITIVE_INFINITY;
+  for (const entry of rateLimitEntries.values()) {
+    earliestExpiry = Math.min(earliestExpiry, entry.expiresAt);
   }
+
+  return Number.isFinite(earliestExpiry)
+    ? Math.max(1, Math.ceil((earliestExpiry - now) / 1_000))
+    : 1;
 }

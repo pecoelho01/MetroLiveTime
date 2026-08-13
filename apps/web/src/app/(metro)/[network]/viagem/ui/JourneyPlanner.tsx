@@ -10,6 +10,7 @@ import {
 import type {
   DestinationSuggestion,
   JourneyResult,
+  ResolvedDestinationSuggestion,
 } from "@/app/(metro)/[network]/viagem/lib/types";
 import { useDestinationSuggestions } from "@/app/(metro)/[network]/viagem/hooks/useDestinationSuggestions";
 import type { DestinationSearchStatus } from "@/app/(metro)/[network]/viagem/hooks/useDestinationSuggestions";
@@ -98,10 +99,10 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   }
 
   async function selectDestination(suggestion: DestinationSuggestion) {
-    clearSuggestions();
     setError("");
 
     if (suggestion.coordinates) {
+      clearSuggestions();
       setSelectedDestination(suggestion);
       setDestinationInput(suggestion.label);
       setSessionToken("");
@@ -115,14 +116,17 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
 
     setResolvingDestination(true);
     try {
-      const resolvedDestination = await resolvePlacePrediction(
+      await confirmRemoteDestination(
         suggestion,
         sessionToken,
         network,
+        (resolvedDestination) => {
+          clearSuggestions();
+          setSelectedDestination(resolvedDestination);
+          setDestinationInput(resolvedDestination.label);
+          setSessionToken("");
+        },
       );
-      setSelectedDestination(resolvedDestination);
-      setDestinationInput(resolvedDestination.label);
-      setSessionToken("");
     } catch {
       setError("Não foi possível confirmar esse destino. Tenta novamente.");
     } finally {
@@ -181,6 +185,20 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
       {result ? <JourneyResults result={result} network={network} /> : null}
     </section>
   );
+}
+
+export async function confirmRemoteDestination(
+  suggestion: DestinationSuggestion,
+  sessionToken: string,
+  network: NetworkConfig,
+  onConfirmed: (destination: ResolvedDestinationSuggestion) => void,
+) {
+  const resolvedDestination = await resolvePlacePrediction(
+    suggestion,
+    sessionToken,
+    network,
+  );
+  onConfirmed(resolvedDestination);
 }
 
 function OriginField({
