@@ -31,11 +31,12 @@ self.addEventListener("fetch", (event) => {
     request.mode === "navigate"
     || request.destination === "document"
   );
-  const response = requestIsNavigation
-    ? respondToNavigation(request)
-    : respondToAsset(request);
+  if (requestIsNavigation) {
+    respondToNavigation(event);
+    return;
+  }
 
-  event.respondWith(response);
+  respondToAsset(event);
 });
 
 async function cacheAppShell() {
@@ -56,30 +57,56 @@ async function deleteOldCaches() {
   );
 }
 
-async function respondToNavigation(request) {
-  try {
-    const response = await fetch(request);
-    await storeResponse(request, response);
-    return response;
-  } catch {
-    return await caches.match(request) || caches.match("/");
-  }
+function respondToNavigation(event) {
+  const { request } = event;
+  const networkResponse = fetch(request).then(prepareNetworkResponse);
+
+  event.respondWith(
+    networkResponse
+      .then(({ response }) => response)
+      .catch(async () => {
+        return await caches.match(request) || caches.match("/");
+      }),
+  );
+  event.waitUntil(storePreparedResponse(request, networkResponse));
 }
 
-async function respondToAsset(request) {
+function respondToAsset(event) {
+  const { request } = event;
+  const assetResponse = findAssetResponse(request);
+
+  event.respondWith(assetResponse.then(({ response }) => response));
+  event.waitUntil(storePreparedResponse(request, assetResponse));
+}
+
+async function findAssetResponse(request) {
   const cachedResponse = await caches.match(request);
   if (cachedResponse) {
-    return cachedResponse;
+    return { response: cachedResponse, cacheResponse: null };
   }
 
-  const response = await fetch(request);
-  if (response.ok) {
-    await storeResponse(request, response);
-  }
-  return response;
+  return prepareNetworkResponse(await fetch(request));
 }
 
-async function storeResponse(request, response) {
-  const cache = await caches.open(CACHE_NAME);
-  await cache.put(request, response.clone());
+function prepareNetworkResponse(response) {
+  return {
+    response,
+    cacheResponse: response.ok ? response.clone() : null,
+  };
+}
+
+async function storePreparedResponse(request, responsePromise) {
+  try {
+    const { cacheResponse } = await responsePromise;
+    if (!cacheResponse) {
+      return false;
+    }
+
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, cacheResponse);
+    return true;
+  } catch {
+    // A cache é uma otimização; a resposta de rede deve continuar disponível.
+    return false;
+  }
 }
