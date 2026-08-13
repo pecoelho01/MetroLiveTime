@@ -1,5 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { summarizeRealtimeStations } from "@/server/admin-health";
+import {
+  overallHealthStatus,
+  summarizeRealtimeStations,
+} from "@/server/admin-health";
+
+describe("estado global do diagnóstico", () => {
+  it("apresenta o estado mais grave dos serviços", () => {
+    expect(overallHealthStatus([
+      { status: "available" },
+      { status: "degraded" },
+      { status: "unavailable" },
+    ])).toBe("unavailable");
+  });
+
+  it("fica condicionado quando não existem serviços indisponíveis", () => {
+    expect(overallHealthStatus([
+      { status: "available" },
+      { status: "degraded" },
+    ])).toBe("degraded");
+  });
+
+  it("inclui as perturbações operacionais no estado global", () => {
+    expect(overallHealthStatus([{
+      status: "available",
+      lineChecks: [{
+        name: "Verde",
+        status: "degraded",
+        detail: "Circulação interrompida",
+      }],
+    }])).toBe("degraded");
+  });
+
+  it("não considera saudável um diagnóstico sem serviços", () => {
+    expect(overallHealthStatus([])).toBe("unavailable");
+  });
+});
 
 describe("diagnóstico dos tempos em tempo real", () => {
   const now = new Date("2026-08-09T09:01:30Z");

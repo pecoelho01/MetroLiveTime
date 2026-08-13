@@ -3,7 +3,7 @@ import { AdminStatus } from "@/app/admin/status/ui/AdminStatus";
 import "@/app/admin/status/page.css";
 
 export const metadata: Metadata = {
-  title: "Estado da API",
+  title: "Centro de operações",
   robots: { index: false, follow: false, nocache: true },
 };
 

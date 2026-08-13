@@ -105,12 +105,8 @@ export async function getAdminHealth() {
     }),
   ]);
 
-  const availableChecks = checks.filter(
-    (check) => check.status === "available",
-  ).length;
-
   return {
-    status: statusFromAvailableCount(availableChecks, checks.length),
+    status: overallHealthStatus(checks),
     checkedAt: new Date().toISOString(),
     checks,
     configuration: {
@@ -124,6 +120,25 @@ export async function getAdminHealth() {
       ),
     },
   };
+}
+
+export function overallHealthStatus(
+  checks: Array<Pick<HealthCheck, "status" | "lineChecks">>,
+): HealthStatus {
+  const statuses = checks.flatMap((check) => [
+    check.status,
+    ...(check.lineChecks?.map((line) => line.status) ?? []),
+  ]);
+
+  if (statuses.includes("unavailable")) {
+    return "unavailable";
+  }
+
+  if (statuses.includes("degraded")) {
+    return "degraded";
+  }
+
+  return checks.length > 0 ? "available" : "unavailable";
 }
 
 export function summarizeRealtimeStations(
