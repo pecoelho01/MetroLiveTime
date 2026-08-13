@@ -4,7 +4,10 @@ import type {
   DestinationSuggestion,
   ResolvedDestinationSuggestion,
 } from "@/app/(metro)/[network]/viagem/lib/types";
-import { confirmRemoteDestination } from "@/app/(metro)/[network]/viagem/ui/JourneyPlanner";
+import {
+  confirmRemoteDestination,
+  destinationSessionToken,
+} from "@/app/(metro)/[network]/viagem/ui/JourneyPlanner";
 import { getNetworkById } from "@/app/lib/metro/config";
 
 vi.mock("@/app/(metro)/[network]/viagem/lib/journey-search", async (importOriginal) => {
@@ -101,5 +104,35 @@ describe("confirmação de um destino Google", () => {
     });
     await firstConfirmation;
     expect(onConfirmed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sessão de pesquisa Google", () => {
+  it("renova o token depois de abandonar uma pesquisa", () => {
+    const createToken = vi.fn()
+      .mockReturnValueOnce("first-token")
+      .mockReturnValueOnce("second-token");
+
+    const firstToken = destinationSessionToken("", "ISCTE", createToken);
+    const retainedToken = destinationSessionToken(
+      firstToken,
+      "ISCTE Lisboa",
+      createToken,
+    );
+    const clearedToken = destinationSessionToken(
+      retainedToken,
+      "   ",
+      createToken,
+    );
+    const secondToken = destinationSessionToken(
+      clearedToken,
+      "NTT Data",
+      createToken,
+    );
+
+    expect(retainedToken).toBe("first-token");
+    expect(clearedToken).toBe("");
+    expect(secondToken).toBe("second-token");
+    expect(createToken).toHaveBeenCalledTimes(2);
   });
 });

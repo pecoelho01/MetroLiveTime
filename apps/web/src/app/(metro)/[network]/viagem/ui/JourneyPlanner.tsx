@@ -90,9 +90,10 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   }
 
   function handleDestinationChange(value: string) {
-    if (!sessionToken && value.trim()) {
-      setSessionToken(crypto.randomUUID());
-    }
+    setSessionToken((currentToken) => destinationSessionToken(
+      currentToken,
+      value,
+    ));
     setDestinationInput(value);
     setSelectedDestination(null);
     setError("");
@@ -218,6 +219,17 @@ export async function confirmRemoteDestination(
 
 export interface DestinationConfirmation {
   inProgress: boolean;
+}
+
+export function destinationSessionToken(
+  currentToken: string,
+  destinationInput: string,
+  createToken: () => string = () => crypto.randomUUID(),
+): string {
+  if (!destinationInput.trim()) {
+    return "";
+  }
+  return currentToken || createToken();
 }
 
 function OriginField({
