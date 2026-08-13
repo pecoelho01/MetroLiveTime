@@ -3,7 +3,8 @@
 @layer features {
 
 
-.journey-field input {
+.journey-field input,
+.journey-field select {
   background: var(--panel);
   border: 1px solid var(--line-strong);
   color: var(--ink);
@@ -13,7 +14,26 @@
   width: 100%;
 }
 
-.journey-field input:focus {
+.journey-field select {
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%),
+    var(--panel);
+  background-position:
+    calc(100% - 18px) 20px,
+    calc(100% - 13px) 20px,
+    0 0;
+  background-repeat: no-repeat;
+  background-size:
+    5px 5px,
+    5px 5px,
+    100% 100%;
+  padding-right: 34px;
+}
+
+.journey-field input:focus,
+.journey-field select:focus {
   background: var(--surface);
   border-color: var(--active);
 }
@@ -572,12 +592,14 @@
 @layer refinements {
 
 
-.journey-field input {
+.journey-field input,
+.journey-field select {
   border-radius: var(--radius);
   height: 50px;
 }
 
-.journey-field input {
+.journey-field input,
+.journey-field select {
   font-size: 16px;
 }
 
