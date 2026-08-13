@@ -87,6 +87,23 @@ export function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+export async function requestJsonRecord(
+  request: Request,
+): Promise<Record<string, unknown>> {
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
+  }
+
+  const record = asRecord(payload);
+  if (!record) {
+    throw createHttpError("O corpo do pedido é inválido.", 400);
+  }
+  return record;
+}
+
 export function errorResponse(error: unknown): Response {
   const httpError = error as Partial<HttpError>;
   const status = Number(httpError.status) || 500;

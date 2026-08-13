@@ -1,7 +1,6 @@
 import { decodeHtml, normalizeText } from "@/app/lib/text";
 import { asRecord, createHttpError, fetchJson, requestText } from "@/server/http";
 
-const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
 const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const APP_USER_AGENT = "MetroLiveTime/1.0 (https://github.com/pecoelhoo/MetroLiveTime)";
@@ -52,44 +51,6 @@ function storeValue(cache: Map<string, CacheEntry>, key: string, value: unknown)
     if (firstKey) cache.delete(firstKey);
   }
   cache.set(key, { createdAt: Date.now(), value });
-}
-
-export async function getGeocode(query: string | null, network = "lisbon") {
-  const normalizedQuery = String(query || "").trim().slice(0, 180);
-  if (normalizedQuery.length < 3) throw createHttpError("Indica um destino com pelo menos 3 caracteres.", 400);
-
-  const networkBounds: Record<string, string> = {
-    lisbon: "-9.60,39.05,-8.65,38.35",
-    porto: "-8.80,41.35,-8.45,40.95",
-  };
-  const cacheKey = `${network}:${normalizedQuery.toLowerCase()}`;
-  const cached = cachedValue<unknown[]>(geocodeCache, cacheKey, GEOCODE_CACHE_MS);
-  if (cached) return cached;
-
-  await respectNominatimRateLimit();
-  const url = new URL(NOMINATIM_SEARCH_URL);
-  url.searchParams.set("q", normalizedQuery);
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", "5");
-  url.searchParams.set("countrycodes", "pt");
-  url.searchParams.set("addressdetails", "1");
-  url.searchParams.set("accept-language", "pt");
-  url.searchParams.set("viewbox", networkBounds[network] || networkBounds.lisbon);
-  url.searchParams.set("bounded", "1");
-
-  const results = await fetchJson<NominatimPlace[]>(url, {
-    headers: { accept: "application/json", "user-agent": APP_USER_AGENT },
-  });
-  const value = Array.isArray(results)
-    ? results.map((item) => ({
-      name: item.display_name,
-      latitude: Number(item.lat),
-      longitude: Number(item.lon),
-      type: item.type,
-    })).filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude))
-    : [];
-  storeValue(geocodeCache, cacheKey, value);
-  return value;
 }
 
 export async function getStationExits(

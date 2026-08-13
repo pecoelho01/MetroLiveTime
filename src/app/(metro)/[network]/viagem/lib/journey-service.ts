@@ -5,8 +5,8 @@ import {
 } from "@/app/(metro)/[network]/viagem/lib/journey-planner";
 import {
   createStationSuggestion,
+  isResolvedDestination,
   normalizeJourneyInput,
-  searchPlaces,
 } from "@/app/(metro)/[network]/viagem/lib/journey-search";
 import { lisbonTransportInterfaces } from "@/app/(metro)/[network]/viagem/lib/data";
 import type {
@@ -14,6 +14,7 @@ import type {
   DestinationSuggestion,
   JourneyResult,
   RecommendedExit,
+  ResolvedDestinationSuggestion,
 } from "@/app/(metro)/[network]/viagem/lib/types";
 import { normalizeText } from "@/app/lib/text";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
@@ -26,7 +27,12 @@ interface TransportInterface {
 }
 
 export class JourneyPlanningError extends Error {
-  constructor(public readonly code: "destination_not_found" | "route_not_found") {
+  constructor(
+    public readonly code:
+      | "destination_not_found"
+      | "destination_not_selected"
+      | "route_not_found",
+  ) {
     super(code);
   }
 }
@@ -35,13 +41,14 @@ export async function resolveDestination(
   input: string,
   selection: DestinationSuggestion | null,
   network: NetworkConfig,
-): Promise<DestinationSuggestion> {
+): Promise<ResolvedDestinationSuggestion> {
   const query = input.trim();
   const normalizedQuery = normalizeJourneyInput(query);
 
   if (
     selection
     && normalizeJourneyInput(selection.label) === normalizedQuery
+    && isResolvedDestination(selection)
   ) {
     return selection;
   }
@@ -55,17 +62,12 @@ export async function resolveDestination(
     return stationSuggestion;
   }
 
-  const [place] = await searchPlaces(query, network);
-  if (!place) {
-    throw new JourneyPlanningError("destination_not_found");
-  }
-
-  return place;
+  throw new JourneyPlanningError("destination_not_selected");
 }
 
 export async function createJourney(
   origin: Station,
-  destination: DestinationSuggestion,
+  destination: ResolvedDestinationSuggestion,
   destinationQuery: string,
   network: NetworkConfig,
 ): Promise<JourneyResult> {
@@ -94,7 +96,7 @@ export async function createJourney(
 
 async function createMetroJourney(
   origin: Station,
-  destination: DestinationSuggestion,
+  destination: ResolvedDestinationSuggestion,
   recommendation: NonNullable<ReturnType<typeof bestDestinationStation>>,
   network: NetworkConfig,
 ): Promise<JourneyResult> {
@@ -122,7 +124,7 @@ async function createMetroJourney(
 
 async function createLongDistanceJourney(
   origin: Station,
-  destination: DestinationSuggestion,
+  destination: ResolvedDestinationSuggestion,
   destinationQuery: string,
   walkingDistance: number,
   network: NetworkConfig,

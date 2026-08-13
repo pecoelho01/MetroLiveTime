@@ -62,4 +62,12 @@ describe("resolução local do planeador de viagens", () => {
     expect(destination).toBe(selection);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("exige a seleção de um local remoto antes de calcular a viagem", async () => {
+    const network = getNetworkById("lisbon");
+
+    await expect(resolveDestination("ISCTE", null, network)).rejects.toMatchObject({
+      code: "destination_not_selected",
+    });
+  });
 });

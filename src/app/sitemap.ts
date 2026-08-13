@@ -3,12 +3,21 @@ import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://metrolivetime.pt";
   const sections = ["", "/viagem", "/linhas", "/mapa", "/sobre"];
+  const legalPages: MetadataRoute.Sitemap = ["/privacidade", "/termos"].map(
+    (path) => ({
+      url: `${baseUrl}${path}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    }),
+  );
 
-  return ["lisboa", "porto"].flatMap((network) => {
+  const networkPages = ["lisboa", "porto"].flatMap((network) => {
     return sections.map((section) => ({
       url: `${baseUrl}/${network}${section}`,
       changeFrequency: section === "" || section === "/linhas" ? "hourly" as const : "weekly" as const,
       priority: section === "" ? 1 : 0.7,
     }));
   });
+
+  return [...networkPages, ...legalPages];
 }

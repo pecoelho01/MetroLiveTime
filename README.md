@@ -8,7 +8,8 @@ MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, aco
 - Horários estimados no Metro do Porto.
 - Pesquisa de estações, favoritos e estação mais próxima.
 - Estado das linhas e histórico de interrupções.
-- Planeador de viagens com pesquisa de locais e acessos recomendados.
+- Planeador de viagens com Google Places Autocomplete, fallback local de
+  estações e acessos recomendados.
 - Mapa da rede com comboios em circulação.
 - Informação de localização, acessibilidade e elevadores.
 - Tema claro/escuro e instalação como PWA.
@@ -85,6 +86,33 @@ METRO_API_TOKEN=
 SUPABASE_URL=
 SUPABASE_SECRET_KEY=
 ```
+
+### Pesquisa de destinos
+
+```bash
+GOOGLE_MAPS_API_KEY=
+```
+
+Ativa a **Places API (New)** no projeto Google Cloud e associa uma conta de
+faturação. A chave é utilizada exclusivamente nos Route Handlers do servidor e
+nunca deve ter o prefixo `NEXT_PUBLIC_`.
+
+Antes de publicar:
+
+- restringe a chave à `Places API (New)`;
+- aplica uma restrição de IP quando a infraestrutura possuir endereços de saída
+  estáveis;
+- define quotas e alertas de orçamento no Google Cloud;
+- mantém os limites por minuto dos endpoints da aplicação;
+- consulta os termos específicos do Google Maps Platform aplicáveis ao Espaço
+  Económico Europeu.
+
+O autocomplete começa aos três caracteres, espera 450 ms entre alterações e
+usa um token UUID por sessão. A confirmação pede apenas `id`, morada,
+coordenadas e tipos, evitando campos de níveis de preço superiores. O conteúdo
+Google Places não é guardado em cache. Sem esta variável, a pesquisa de
+estações continua disponível localmente e a interface explica que a pesquisa
+de outros locais não está configurada.
 
 ### Administração
 
@@ -190,3 +218,6 @@ A Vercel reconhece automaticamente o projeto Next.js. Configura as variáveis de
 ## Nota
 
 MetroLiveTime é um projeto independente. Não é uma aplicação oficial do Metropolitano de Lisboa, do Metro do Porto ou de qualquer operador de transporte.
+
+A utilização da pesquisa de destinos está também sujeita aos Termos do Google
+Maps Platform e à política de privacidade publicada em `/privacidade`.

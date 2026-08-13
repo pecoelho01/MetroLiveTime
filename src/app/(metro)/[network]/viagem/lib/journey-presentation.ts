@@ -4,9 +4,9 @@ import {
   type JourneySegment,
 } from "@/app/(metro)/[network]/viagem/lib/journey-planner";
 import type {
-  DestinationSuggestion,
   JourneyResult,
   RecommendedExit,
+  ResolvedDestinationSuggestion,
 } from "@/app/(metro)/[network]/viagem/lib/types";
 import { normalizeText } from "@/app/lib/text";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
@@ -127,7 +127,7 @@ export function walkingMapsUrl(result: JourneyResult): string {
 
 export function transitMapsUrl(
   origin: Station,
-  place: DestinationSuggestion,
+  place: ResolvedDestinationSuggestion,
   network: NetworkConfig,
 ): string {
   const originCoordinates = network.coordinates[origin.code];
