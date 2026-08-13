@@ -291,6 +291,29 @@ describe("Google Places", () => {
     )).resolves.toMatchObject({ latitude, longitude });
   });
 
+  it.each([
+    ["Oliveira de Azeméis", 40.84, -8.48],
+    ["Arouca", 40.9333, -8.25],
+  ])("aceita o destino metropolitano do Porto %s", async (
+    _name,
+    latitude,
+    longitude,
+  ) => {
+    fetchJsonMock.mockResolvedValue({
+      id: "ChIJ-valid-place-id",
+      formattedAddress: _name,
+      location: { latitude, longitude },
+      types: ["locality"],
+    });
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "porto",
+      environment,
+    )).resolves.toMatchObject({ latitude, longitude });
+  });
+
   it("rejeita detalhes de um local fora da rede escolhida", async () => {
     fetchJsonMock.mockResolvedValue({
       id: "ChIJ-valid-place-id",

@@ -37,8 +37,8 @@ const networks: Record<NetworkId, NetworkConfig> = {
     dataMode: "estimated",
     sunlightCoordinates: [41.1579, -8.6291],
     destinationSearchBounds: {
-      low: { latitude: 40.95, longitude: -8.80 },
-      high: { latitude: 41.48, longitude: -8.45 },
+      low: { latitude: 40.75, longitude: -8.85 },
+      high: { latitude: 41.55, longitude: -8.00 },
     },
     stations: portoMetroData.stations,
     lineClass: portoMetroData.lineClass,

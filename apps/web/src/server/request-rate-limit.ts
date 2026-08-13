@@ -9,7 +9,7 @@ interface RateLimitResult {
 }
 
 const MAX_TRACKED_CLIENTS = 1_000;
-const rateLimitEntries = new Map<string, RateLimitEntry>();
+const rateLimitEntries = new Map<string, Map<string, RateLimitEntry>>();
 
 export function consumeRequestLimit(
   scope: string,
@@ -18,18 +18,22 @@ export function consumeRequestLimit(
   windowMilliseconds: number,
   now = Date.now(),
 ): RateLimitResult {
-  const key = `${scope}:${clientIdentifier}`;
-  const currentEntry = rateLimitEntries.get(key);
+  removeExpiredEntries(now);
+  let clientEntries = rateLimitEntries.get(clientIdentifier);
+  const currentEntry = clientEntries?.get(scope);
 
-  if (!currentEntry || currentEntry.expiresAt <= now) {
-    removeExpiredEntries(now);
-    if (rateLimitEntries.size >= MAX_TRACKED_CLIENTS) {
+  if (!currentEntry) {
+    if (!clientEntries && rateLimitEntries.size >= MAX_TRACKED_CLIENTS) {
       return {
         allowed: false,
         retryAfter: retryAfterForCapacity(now),
       };
     }
-    rateLimitEntries.set(key, {
+    if (!clientEntries) {
+      clientEntries = new Map<string, RateLimitEntry>();
+      rateLimitEntries.set(clientIdentifier, clientEntries);
+    }
+    clientEntries.set(scope, {
       count: 1,
       expiresAt: now + windowMilliseconds,
     });
@@ -72,17 +76,24 @@ export function validateSameOriginRequest(request: Request) {
 }
 
 function removeExpiredEntries(now: number) {
-  for (const [key, entry] of rateLimitEntries) {
-    if (entry.expiresAt <= now) {
-      rateLimitEntries.delete(key);
+  for (const [clientIdentifier, clientEntries] of rateLimitEntries) {
+    for (const [scope, entry] of clientEntries) {
+      if (entry.expiresAt <= now) {
+        clientEntries.delete(scope);
+      }
+    }
+    if (clientEntries.size === 0) {
+      rateLimitEntries.delete(clientIdentifier);
     }
   }
 }
 
 function retryAfterForCapacity(now: number): number {
   let earliestExpiry = Number.POSITIVE_INFINITY;
-  for (const entry of rateLimitEntries.values()) {
-    earliestExpiry = Math.min(earliestExpiry, entry.expiresAt);
+  for (const clientEntries of rateLimitEntries.values()) {
+    for (const entry of clientEntries.values()) {
+      earliestExpiry = Math.min(earliestExpiry, entry.expiresAt);
+    }
   }
 
   return Number.isFinite(earliestExpiry)

@@ -19,7 +19,7 @@ describe("limite de pedidos externos", () => {
       .toBe(true);
   });
 
-  it("preserva contadores ativos quando atinge a capacidade", async () => {
+  it("preserva contadores ativos e permite outro scope do mesmo cliente", async () => {
     const { consumeRequestLimit } = await import("@/server/request-rate-limit");
     const now = 1_000;
 
@@ -36,6 +36,10 @@ describe("limite de pedidos externos", () => {
     expect(consumeRequestLimit("capacity", "new-client", 1, 60_000, now))
       .toEqual({ allowed: false, retryAfter: 60 });
     expect(consumeRequestLimit("capacity", "client-0", 1, 60_000, now))
+      .toEqual({ allowed: false, retryAfter: 60 });
+    expect(consumeRequestLimit("details", "client-0", 1, 60_000, now))
+      .toEqual({ allowed: true, retryAfter: 0 });
+    expect(consumeRequestLimit("details", "new-client", 1, 60_000, now))
       .toEqual({ allowed: false, retryAfter: 60 });
     expect(consumeRequestLimit("capacity", "new-client", 1, 60_000, 61_000).allowed)
       .toBe(true);
