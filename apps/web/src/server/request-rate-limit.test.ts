@@ -62,6 +62,29 @@ describe("limite de pedidos externos", () => {
     expect(requestClientIdentifier(request)).toBe("unknown");
   });
 
+  it("usa o header de IP explicitamente configurado em self-hosting", async () => {
+    vi.stubEnv("RATE_LIMIT_TRUSTED_IP_HEADER", "x-real-ip");
+    const { requestClientIdentifier } = await import("@/server/request-rate-limit");
+    const request = new Request("https://metrolivetime.pt/api/places", {
+      headers: {
+        "x-forwarded-for": "198.51.100.20",
+        "x-real-ip": "203.0.113.30",
+      },
+    });
+
+    expect(requestClientIdentifier(request)).toBe("203.0.113.30");
+  });
+
+  it("ignora nomes de header configurados com formato inválido", async () => {
+    vi.stubEnv("RATE_LIMIT_TRUSTED_IP_HEADER", "x-real-ip, x-forwarded-for");
+    const { requestClientIdentifier } = await import("@/server/request-rate-limit");
+    const request = new Request("https://metrolivetime.pt/api/places", {
+      headers: { "x-real-ip": "203.0.113.30" },
+    });
+
+    expect(requestClientIdentifier(request)).toBe("unknown");
+  });
+
   it("usa o header protegido pela Vercel", async () => {
     vi.stubEnv("VERCEL", "1");
     const { requestClientIdentifier } = await import("@/server/request-rate-limit");

@@ -127,11 +127,20 @@ SUPABASE_SECRET_KEY=
 
 ```bash
 GOOGLE_MAPS_API_KEY=
+# Apenas em self-hosting atrás de um proxy confiável:
+RATE_LIMIT_TRUSTED_IP_HEADER=x-real-ip
 ```
 
 Ativa a **Places API (New)** no projeto Google Cloud e associa uma conta de
 faturação. A chave é utilizada exclusivamente nos Route Handlers do servidor e
 nunca deve ter o prefixo `NEXT_PUBLIC_`.
+
+Na Vercel, os limites por cliente usam automaticamente o header protegido
+`x-vercel-forwarded-for`. Em self-hosting, configura
+`RATE_LIMIT_TRUSTED_IP_HEADER` apenas quando a aplicação estiver atrás de um
+proxy confiável que substitua esse header e impeça acesso direto ao servidor.
+Sem essa garantia, não definas a variável: os pedidos usam o identificador
+conservador `unknown` e partilham o mesmo limite.
 
 Antes de publicar:
 

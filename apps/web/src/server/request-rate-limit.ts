@@ -9,6 +9,7 @@ interface RateLimitResult {
 }
 
 const MAX_TRACKED_CLIENTS = 1_000;
+const HEADER_NAME_PATTERN = /^[a-z0-9-]{1,64}$/i;
 const rateLimitEntries = new Map<string, Map<string, RateLimitEntry>>();
 
 export function consumeRequestLimit(
@@ -52,12 +53,24 @@ export function consumeRequestLimit(
 }
 
 export function requestClientIdentifier(request: Request): string {
-  if (!process.env.VERCEL) {
+  const clientIpHeader = process.env.VERCEL
+    ? "x-vercel-forwarded-for"
+    : trustedClientIpHeader();
+
+  if (!clientIpHeader) {
     return "unknown";
   }
 
-  return request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim()
+  return request.headers.get(clientIpHeader)?.split(",")[0].trim()
     || "unknown";
+}
+
+function trustedClientIpHeader(): string | null {
+  const configuredHeader = process.env.RATE_LIMIT_TRUSTED_IP_HEADER?.trim();
+  if (!configuredHeader || !HEADER_NAME_PATTERN.test(configuredHeader)) {
+    return null;
+  }
+  return configuredHeader.toLowerCase();
 }
 
 export function validateSameOriginRequest(request: Request) {
