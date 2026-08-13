@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePlacePrediction } from "@/app/(metro)/[network]/viagem/lib/journey-search";
 import type {
   DestinationSuggestion,
@@ -7,6 +16,7 @@ import type {
 import {
   confirmRemoteDestination,
   destinationSessionToken,
+  JourneyPlanner,
 } from "@/app/(metro)/[network]/viagem/ui/JourneyPlanner";
 import { getNetworkById } from "@/app/lib/metro/config";
 
@@ -31,6 +41,31 @@ const suggestion: DestinationSuggestion = {
   placeId: "ChIJ-valid-place-id",
 };
 const sessionToken = "123e4567-e89b-42d3-a456-426614174000";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("seleção do destino", () => {
+  it("fecha as sugestões sem deixar um cartão por baixo do campo", async () => {
+    render(<JourneyPlanner network={getNetworkById("lisbon")} />);
+    const destinationInput = screen.getByLabelText("Para onde vais?");
+
+    fireEvent.change(destinationInput, { target: { value: "Odi" } });
+    const odivelasSuggestion = await screen.findByRole("option", {
+      name: /Odivelas/,
+    });
+    fireEvent.click(odivelasSuggestion);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).toBeNull();
+    });
+    expect(destinationInput).toHaveProperty("value", "Odivelas");
+    expect(destinationInput.getAttribute("aria-expanded")).toBe("false");
+    expect(destinationInput.getAttribute("aria-activedescendant")).toBeNull();
+    expect(screen.queryByText("Estação de metro")).toBeNull();
+  });
+});
 
 describe("confirmação de um destino Google", () => {
   beforeEach(() => {
