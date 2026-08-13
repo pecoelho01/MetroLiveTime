@@ -1,21 +1,17 @@
-import { asRecord, createHttpError, fetchJson } from "@/server/http";
+import { getNetworkById } from "@/app/lib/metro/config";
 import type { NetworkId } from "@/app/lib/metro/types";
+import { asRecord, createHttpError, fetchJson } from "@/server/http";
 
 const GOOGLE_PLACES_AUTOCOMPLETE_URL =
   "https://places.googleapis.com/v1/places:autocomplete";
 const GOOGLE_PLACES_DETAILS_URL = "https://places.googleapis.com/v1/places";
 const AUTOCOMPLETE_TIMEOUT_MS = 5_000;
 const DETAILS_TIMEOUT_MS = 5_000;
+const NETWORK_BOUNDS_PADDING_DEGREES = 0.1;
 
 const NETWORK_BOUNDS = {
-  lisbon: {
-    low: { latitude: 38.35, longitude: -9.60 },
-    high: { latitude: 39.05, longitude: -8.65 },
-  },
-  porto: {
-    low: { latitude: 40.95, longitude: -8.80 },
-    high: { latitude: 41.35, longitude: -8.45 },
-  },
+  lisbon: createNetworkBounds("lisbon"),
+  porto: createNetworkBounds("porto"),
 } as const;
 
 const SESSION_TOKEN_PATTERN =
@@ -256,4 +252,21 @@ function coordinatesWithinNetwork(
     && latitude <= bounds.high.latitude
     && longitude >= bounds.low.longitude
     && longitude <= bounds.high.longitude;
+}
+
+function createNetworkBounds(network: NetworkId) {
+  const coordinates = Object.values(getNetworkById(network).coordinates);
+  const latitudes = coordinates.map(([latitude]) => latitude);
+  const longitudes = coordinates.map(([, longitude]) => longitude);
+
+  return {
+    low: {
+      latitude: Math.min(...latitudes) - NETWORK_BOUNDS_PADDING_DEGREES,
+      longitude: Math.min(...longitudes) - NETWORK_BOUNDS_PADDING_DEGREES,
+    },
+    high: {
+      latitude: Math.max(...latitudes) + NETWORK_BOUNDS_PADDING_DEGREES,
+      longitude: Math.max(...longitudes) + NETWORK_BOUNDS_PADDING_DEGREES,
+    },
+  };
 }

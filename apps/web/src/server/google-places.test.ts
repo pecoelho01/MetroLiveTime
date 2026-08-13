@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getNetworkById } from "@/app/lib/metro/config";
+import type { NetworkId } from "@/app/lib/metro/types";
 import { fetchJson } from "@/server/http";
 import {
   autocompleteGooglePlaces,
@@ -59,18 +61,47 @@ describe("Google Places", () => {
     expect(options?.headers).toMatchObject({
       "x-goog-api-key": "test-api-key",
     });
-    expect(JSON.parse(options?.body || "{}")).toMatchObject({
+    const requestBody = JSON.parse(options?.body || "{}");
+    expect(requestBody).toMatchObject({
       input: "ISCTE",
       includedRegionCodes: ["pt"],
       sessionToken,
-      locationRestriction: {
-        rectangle: {
-          low: { latitude: 38.35, longitude: -9.60 },
-          high: { latitude: 39.05, longitude: -8.65 },
-        },
-      },
     });
+    expect(
+      requestBody.locationRestriction.rectangle.low.latitude,
+    ).toBeCloseTo(38.6056);
+    expect(
+      requestBody.locationRestriction.rectangle.high.latitude,
+    ).toBeCloseTo(38.8935);
   });
+
+  it.each<NetworkId>(["lisbon", "porto"])(
+    "abrange todas as estações de %s com margem geográfica",
+    async (networkId) => {
+      fetchJsonMock.mockResolvedValue({ suggestions: [] });
+
+      await autocompleteGooglePlaces(
+        "Metro",
+        sessionToken,
+        networkId,
+        environment,
+      );
+
+      const [, options] = fetchJsonMock.mock.calls[0];
+      const requestBody = JSON.parse(options?.body || "{}");
+      const bounds = requestBody.locationRestriction.rectangle;
+      const stationCoordinates = Object.values(
+        getNetworkById(networkId).coordinates,
+      );
+
+      for (const [latitude, longitude] of stationCoordinates) {
+        expect(latitude).toBeGreaterThan(bounds.low.latitude);
+        expect(latitude).toBeLessThan(bounds.high.latitude);
+        expect(longitude).toBeGreaterThan(bounds.low.longitude);
+        expect(longitude).toBeLessThan(bounds.high.longitude);
+      }
+    },
+  );
 
   it("pede apenas campos Essentials ao confirmar o destino", async () => {
     fetchJsonMock.mockResolvedValue({
