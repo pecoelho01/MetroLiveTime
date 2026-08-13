@@ -1,16 +1,13 @@
-import { errorResponse, jsonResponse } from "@/server/http";
-import { getGeocode } from "@/server/location";
+import { jsonResponse } from "@/server/http";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  try {
-    return jsonResponse(await getGeocode(
-      url.searchParams.get("q"),
-      url.searchParams.get("network") === "porto" ? "porto" : "lisbon",
-    ));
-  } catch (error) {
-    return errorResponse(error);
-  }
+export async function GET() {
+  return jsonResponse(
+    {
+      error: "endpoint_replaced",
+      message: "A pesquisa de destinos passou a usar Google Places Autocomplete.",
+    },
+    { status: 410 },
+  );
 }

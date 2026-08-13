@@ -7,8 +7,16 @@ export interface DestinationSuggestion {
   type: "station" | "place";
   label: string;
   name: string;
-  coordinates: Coordinates;
+  secondaryLabel: string;
+  placeType: string;
+  source: "local" | "google";
+  coordinates?: Coordinates;
   stationCode?: string;
+  placeId?: string;
+}
+
+export interface ResolvedDestinationSuggestion extends DestinationSuggestion {
+  coordinates: Coordinates;
 }
 
 export interface RecommendedExit {
@@ -21,7 +29,7 @@ export interface RecommendedExit {
 export interface JourneyResult {
   origin: Station;
   destination: Station;
-  place: DestinationSuggestion;
+  place: ResolvedDestinationSuggestion;
   segments: JourneySegment[];
   walkingDistance: number;
   recommendedExit: RecommendedExit | null;

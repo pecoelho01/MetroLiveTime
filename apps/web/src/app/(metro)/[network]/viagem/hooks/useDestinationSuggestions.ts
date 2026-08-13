@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createStationSuggestion,
-  searchPlaces,
+  PlaceSearchError,
+  searchPlacePredictions,
 } from "@/app/(metro)/[network]/viagem/lib/journey-search";
 import type { DestinationSuggestion } from "@/app/(metro)/[network]/viagem/lib/types";
 import { normalizeText } from "@/app/lib/text";
@@ -11,14 +12,32 @@ import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const MINIMUM_LOCAL_QUERY_LENGTH = 2;
 const MINIMUM_REMOTE_QUERY_LENGTH = 3;
-const REMOTE_SEARCH_DELAY_MS = 350;
+const REMOTE_SEARCH_DELAY_MS = 450;
+
+export type DestinationSearchStatus =
+  | "idle"
+  | "too-short"
+  | "loading"
+  | "results"
+  | "empty"
+  | "not-configured"
+  | "rate-limited"
+  | "unavailable";
+
+export interface DestinationSearchRequest {
+  controller: AbortController;
+  timer: ReturnType<typeof setTimeout> | null;
+}
 
 export function useDestinationSuggestions(
   input: string,
   selection: DestinationSuggestion | null,
   network: NetworkConfig,
+  sessionToken: string,
 ) {
   const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
+  const [status, setStatus] = useState<DestinationSearchStatus>("idle");
+  const activeSearch = useRef<DestinationSearchRequest | null>(null);
 
   const localSuggestions = useMemo(
     () => findLocalSuggestions(input, network),
@@ -26,47 +45,106 @@ export function useDestinationSuggestions(
   );
 
   useEffect(() => {
-    setSuggestions(localSuggestions);
-
     const query = input.trim();
     const selectedCurrentValue = selection?.label === query;
-    if (query.length < MINIMUM_REMOTE_QUERY_LENGTH || selectedCurrentValue) {
+    setSuggestions(localSuggestions);
+
+    if (!query) {
+      setStatus("idle");
+      return;
+    }
+    if (selectedCurrentValue) {
+      setStatus("idle");
+      return;
+    }
+    if (query.length < MINIMUM_REMOTE_QUERY_LENGTH) {
+      setStatus(localSuggestions.length > 0 ? "results" : "too-short");
+      return;
+    }
+    if (!sessionToken) {
+      setStatus("loading");
       return;
     }
 
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
+    setStatus("loading");
+    const searchRequest: DestinationSearchRequest = {
+      controller,
+      timer: null,
+    };
+    searchRequest.timer = setTimeout(async () => {
+      searchRequest.timer = null;
       try {
-        const remoteSuggestions = await searchPlaces(
+        const remoteSuggestions = await searchPlacePredictions(
           query,
           network,
+          sessionToken,
           controller.signal,
         );
-        const localNames = new Set(
-          localSuggestions.map((suggestion) => normalizeText(suggestion.name)),
-        );
-        const newRemoteSuggestions = remoteSuggestions.filter(
-          (suggestion) => !localNames.has(normalizeText(suggestion.name)),
+        const combinedSuggestions = mergeSuggestions(
+          localSuggestions,
+          remoteSuggestions,
         );
 
-        setSuggestions(
-          [...localSuggestions, ...newRemoteSuggestions].slice(0, 6),
-        );
-      } catch {
-        // As sugestões locais continuam disponíveis se a pesquisa remota falhar.
+        if (controller.signal.aborted) {
+          return;
+        }
+        setSuggestions(combinedSuggestions);
+        setStatus(combinedSuggestions.length > 0 ? "results" : "empty");
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setStatus(searchErrorStatus(error));
       }
     }, REMOTE_SEARCH_DELAY_MS);
+    activeSearch.current = searchRequest;
 
     return () => {
-      window.clearTimeout(timer);
-      controller.abort();
+      cancelDestinationSearch(searchRequest);
+      if (activeSearch.current === searchRequest) {
+        activeSearch.current = null;
+      }
     };
-  }, [input, localSuggestions, network, selection?.label]);
+  }, [input, localSuggestions, network, selection?.label, sessionToken]);
 
   return {
     suggestions,
-    clearSuggestions: () => setSuggestions([]),
+    status,
+    clearSuggestions: () => {
+      cancelDestinationSearch(activeSearch.current);
+      activeSearch.current = null;
+      setSuggestions([]);
+      setStatus("idle");
+    },
   };
+}
+
+export function cancelDestinationSearch(
+  searchRequest: DestinationSearchRequest | null,
+) {
+  if (!searchRequest) {
+    return;
+  }
+  if (searchRequest.timer !== null) {
+    clearTimeout(searchRequest.timer);
+    searchRequest.timer = null;
+  }
+  searchRequest.controller.abort();
+}
+
+export function mergeSuggestions(
+  localSuggestions: DestinationSuggestion[],
+  remoteSuggestions: DestinationSuggestion[],
+): DestinationSuggestion[] {
+  const localNames = new Set(
+    localSuggestions.map((suggestion) => normalizeText(suggestion.name)),
+  );
+  const uniqueRemoteSuggestions = remoteSuggestions.filter(
+    (suggestion) => !localNames.has(normalizeText(suggestion.name)),
+  );
+
+  return [...localSuggestions, ...uniqueRemoteSuggestions].slice(0, 6);
 }
 
 function findLocalSuggestions(
@@ -87,4 +165,17 @@ function findLocalSuggestions(
       return suggestion ? [suggestion] : [];
     })
     .slice(0, 5);
+}
+
+function searchErrorStatus(error: unknown): DestinationSearchStatus {
+  if (!(error instanceof PlaceSearchError)) {
+    return "unavailable";
+  }
+  if (error.code === "places_not_configured") {
+    return "not-configured";
+  }
+  if (error.code === "places_rate_limited") {
+    return "rate-limited";
+  }
+  return "unavailable";
 }

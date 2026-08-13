@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  createJourney,
   createStationSuggestion,
   findStation,
   resolveDestination,
@@ -61,5 +62,37 @@ describe("resolução local do planeador de viagens", () => {
 
     expect(destination).toBe(selection);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("exige a seleção de um local remoto antes de calcular a viagem", async () => {
+    const network = getNetworkById("lisbon");
+
+    await expect(resolveDestination("ISCTE", null, network)).rejects.toMatchObject({
+      code: "destination_not_selected",
+    });
+  });
+
+  it("usa a localidade Google para escolher a interface de transporte", async () => {
+    const network = getNetworkById("lisbon");
+    const origin = network.stations.find(({ code }) => code === "SA")!;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("[]")));
+
+    const journey = await createJourney(
+      origin,
+      {
+        type: "place",
+        label: "Palácio Nacional da Pena",
+        name: "Palácio Nacional da Pena",
+        secondaryLabel: "Sintra, Portugal",
+        placeType: "tourist_attraction",
+        source: "google",
+        placeId: "ChIJ-valid-place-id",
+        coordinates: [38.7876, -9.3906],
+      },
+      network,
+    );
+
+    expect(journey.destination.code).toBe("RB");
+    expect(journey.fullTransitOnly).not.toBe(true);
   });
 });

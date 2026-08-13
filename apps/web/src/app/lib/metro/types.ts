@@ -14,6 +14,10 @@ export interface NetworkConfig {
   shortLabel: string;
   dataMode: "live" | "estimated";
   sunlightCoordinates: [number, number];
+  destinationSearchBounds: {
+    low: { latitude: number; longitude: number };
+    high: { latitude: number; longitude: number };
+  };
   stations: Station[];
   lineClass: Record<string, string>;
   coordinates: Record<string, [number, number]>;

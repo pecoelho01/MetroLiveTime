@@ -17,6 +17,10 @@ const networks: Record<NetworkId, NetworkConfig> = {
     shortLabel: "Lisboa",
     dataMode: "live",
     sunlightCoordinates: [38.7223, -9.1393],
+    destinationSearchBounds: {
+      low: { latitude: 38.35, longitude: -9.60 },
+      high: { latitude: 39.05, longitude: -8.65 },
+    },
     stations: lisbonStations,
     lineClass: lisbonLineClass,
     coordinates: lisbonStationCoordinates as unknown as Record<string, [number, number]>,
@@ -32,6 +36,10 @@ const networks: Record<NetworkId, NetworkConfig> = {
     shortLabel: "Porto",
     dataMode: "estimated",
     sunlightCoordinates: [41.1579, -8.6291],
+    destinationSearchBounds: {
+      low: { latitude: 40.75, longitude: -8.85 },
+      high: { latitude: 41.55, longitude: -8.00 },
+    },
     stations: portoMetroData.stations,
     lineClass: portoMetroData.lineClass,
     coordinates: portoMetroData.coordinates as unknown as Record<string, [number, number]>,
