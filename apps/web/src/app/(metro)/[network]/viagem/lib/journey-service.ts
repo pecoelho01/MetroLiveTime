@@ -68,7 +68,6 @@ export async function resolveDestination(
 export async function createJourney(
   origin: Station,
   destination: ResolvedDestinationSuggestion,
-  destinationQuery: string,
   network: NetworkConfig,
 ): Promise<JourneyResult> {
   const recommendation = bestDestinationStation(
@@ -88,7 +87,7 @@ export async function createJourney(
   return createLongDistanceJourney(
     origin,
     destination,
-    destinationQuery,
+    `${destination.label} ${destination.secondaryLabel}`,
     recommendation.walkingDistance,
     network,
   );

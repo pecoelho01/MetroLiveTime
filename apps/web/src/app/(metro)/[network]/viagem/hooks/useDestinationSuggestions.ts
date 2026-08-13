@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createStationSuggestion,
   PlaceSearchError,
@@ -24,6 +24,11 @@ export type DestinationSearchStatus =
   | "rate-limited"
   | "unavailable";
 
+export interface DestinationSearchRequest {
+  controller: AbortController;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
 export function useDestinationSuggestions(
   input: string,
   selection: DestinationSuggestion | null,
@@ -32,6 +37,7 @@ export function useDestinationSuggestions(
 ) {
   const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
   const [status, setStatus] = useState<DestinationSearchStatus>("idle");
+  const activeSearch = useRef<DestinationSearchRequest | null>(null);
 
   const localSuggestions = useMemo(
     () => findLocalSuggestions(input, network),
@@ -62,7 +68,12 @@ export function useDestinationSuggestions(
 
     const controller = new AbortController();
     setStatus("loading");
-    const timer = window.setTimeout(async () => {
+    const searchRequest: DestinationSearchRequest = {
+      controller,
+      timer: null,
+    };
+    searchRequest.timer = setTimeout(async () => {
+      searchRequest.timer = null;
       try {
         const remoteSuggestions = await searchPlacePredictions(
           query,
@@ -75,6 +86,9 @@ export function useDestinationSuggestions(
           remoteSuggestions,
         );
 
+        if (controller.signal.aborted) {
+          return;
+        }
         setSuggestions(combinedSuggestions);
         setStatus(combinedSuggestions.length > 0 ? "results" : "empty");
       } catch (error) {
@@ -84,10 +98,13 @@ export function useDestinationSuggestions(
         setStatus(searchErrorStatus(error));
       }
     }, REMOTE_SEARCH_DELAY_MS);
+    activeSearch.current = searchRequest;
 
     return () => {
-      window.clearTimeout(timer);
-      controller.abort();
+      cancelDestinationSearch(searchRequest);
+      if (activeSearch.current === searchRequest) {
+        activeSearch.current = null;
+      }
     };
   }, [input, localSuggestions, network, selection?.label, sessionToken]);
 
@@ -95,10 +112,25 @@ export function useDestinationSuggestions(
     suggestions,
     status,
     clearSuggestions: () => {
+      cancelDestinationSearch(activeSearch.current);
+      activeSearch.current = null;
       setSuggestions([]);
       setStatus("idle");
     },
   };
+}
+
+export function cancelDestinationSearch(
+  searchRequest: DestinationSearchRequest | null,
+) {
+  if (!searchRequest) {
+    return;
+  }
+  if (searchRequest.timer !== null) {
+    clearTimeout(searchRequest.timer);
+    searchRequest.timer = null;
+  }
+  searchRequest.controller.abort();
 }
 
 export function mergeSuggestions(

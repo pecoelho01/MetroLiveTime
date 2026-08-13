@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePlacePrediction } from "@/app/(metro)/[network]/viagem/lib/journey-search";
-import type { DestinationSuggestion } from "@/app/(metro)/[network]/viagem/lib/types";
+import type {
+  DestinationSuggestion,
+  ResolvedDestinationSuggestion,
+} from "@/app/(metro)/[network]/viagem/lib/types";
 import { confirmRemoteDestination } from "@/app/(metro)/[network]/viagem/ui/JourneyPlanner";
 import { getNetworkById } from "@/app/lib/metro/config";
 
@@ -38,11 +41,13 @@ describe("confirmação de um destino Google", () => {
     };
     resolvePlacePredictionMock.mockResolvedValue(resolvedDestination);
     const onConfirmed = vi.fn();
+    const confirmation = { inProgress: false };
 
     await confirmRemoteDestination(
       suggestion,
       sessionToken,
       getNetworkById("lisbon"),
+      confirmation,
       onConfirmed,
     );
 
@@ -52,13 +57,49 @@ describe("confirmação de um destino Google", () => {
   it("preserva a seleção disponível quando os detalhes falham", async () => {
     resolvePlacePredictionMock.mockRejectedValue(new Error("timeout"));
     const onConfirmed = vi.fn();
+    const confirmation = { inProgress: false };
 
     await expect(confirmRemoteDestination(
       suggestion,
       sessionToken,
       getNetworkById("lisbon"),
+      confirmation,
       onConfirmed,
     )).rejects.toThrow("timeout");
     expect(onConfirmed).not.toHaveBeenCalled();
+    expect(confirmation.inProgress).toBe(false);
+  });
+
+  it("ignora uma segunda confirmação enquanto a primeira está pendente", async () => {
+    let finishResolution:
+      ((destination: ResolvedDestinationSuggestion) => void) | undefined;
+    resolvePlacePredictionMock.mockImplementation(() => new Promise((resolve) => {
+      finishResolution = resolve;
+    }));
+    const confirmation = { inProgress: false };
+    const onConfirmed = vi.fn();
+
+    const firstConfirmation = confirmRemoteDestination(
+      suggestion,
+      sessionToken,
+      getNetworkById("lisbon"),
+      confirmation,
+      onConfirmed,
+    );
+    await confirmRemoteDestination(
+      suggestion,
+      sessionToken,
+      getNetworkById("lisbon"),
+      confirmation,
+      onConfirmed,
+    );
+
+    expect(resolvePlacePredictionMock).toHaveBeenCalledTimes(1);
+    finishResolution?.({
+      ...suggestion,
+      coordinates: [38.7486, -9.154],
+    });
+    await firstConfirmation;
+    expect(onConfirmed).toHaveBeenCalledTimes(1);
   });
 });

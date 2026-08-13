@@ -37,7 +37,7 @@ export async function autocompleteGooglePlaces(
   const normalizedQuery = validateQuery(query);
   validateSessionToken(sessionToken);
 
-  const response = await fetchJson<unknown>(
+  const response = await requestGooglePlacesJson(
     GOOGLE_PLACES_AUTOCOMPLETE_URL,
     {
       method: "POST",
@@ -87,7 +87,7 @@ export async function getGooglePlaceDetails(
   url.searchParams.set("regionCode", "PT");
   url.searchParams.set("sessionToken", sessionToken);
 
-  const response = await fetchJson<unknown>(url, {
+  const response = await requestGooglePlacesJson(url, {
     timeout: DETAILS_TIMEOUT_MS,
     headers: {
       accept: "application/json",
@@ -127,6 +127,38 @@ export async function getGooglePlaceDetails(
     longitude,
     placeType: firstPlaceType(types as string[] | undefined),
   };
+}
+
+async function requestGooglePlacesJson(
+  url: string | URL,
+  options: Parameters<typeof fetchJson>[1],
+): Promise<unknown> {
+  try {
+    return await fetchJson<unknown>(url, options);
+  } catch (error) {
+    const status = Number((error as { status?: unknown }).status);
+
+    if (status === 429) {
+      throw createHttpError(
+        "A pesquisa Google Places atingiu temporariamente o limite de pedidos.",
+        429,
+        { error: "places_rate_limited" },
+      );
+    }
+    if (status === 401 || status === 403) {
+      throw createHttpError(
+        "A pesquisa Google Places não está configurada corretamente.",
+        503,
+        { error: "places_not_configured" },
+      );
+    }
+
+    throw createHttpError(
+      "A pesquisa Google Places está temporariamente indisponível.",
+      503,
+      { error: "places_unavailable" },
+    );
+  }
 }
 
 export function validatePlacesNetwork(network: unknown): NetworkId {

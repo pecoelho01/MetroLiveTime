@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   findStation,
   resolvePlacePrediction,
@@ -38,6 +38,7 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   const [loading, setLoading] = useState(false);
   const [resolvingDestination, setResolvingDestination] = useState(false);
   const [sessionToken, setSessionToken] = useState("");
+  const destinationConfirmation = useRef({ inProgress: false });
   const { suggestions, status, clearSuggestions } = useDestinationSuggestions(
     destinationInput,
     selectedDestination,
@@ -76,7 +77,6 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
       const journey = await createJourney(
         origin,
         destination,
-        destinationInput,
         network,
       );
 
@@ -99,6 +99,10 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   }
 
   async function selectDestination(suggestion: DestinationSuggestion) {
+    if (destinationConfirmation.current.inProgress) {
+      return;
+    }
+
     setError("");
 
     if (suggestion.coordinates) {
@@ -120,6 +124,7 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
         suggestion,
         sessionToken,
         network,
+        destinationConfirmation.current,
         (resolvedDestination) => {
           clearSuggestions();
           setSelectedDestination(resolvedDestination);
@@ -191,14 +196,28 @@ export async function confirmRemoteDestination(
   suggestion: DestinationSuggestion,
   sessionToken: string,
   network: NetworkConfig,
+  confirmation: DestinationConfirmation,
   onConfirmed: (destination: ResolvedDestinationSuggestion) => void,
 ) {
-  const resolvedDestination = await resolvePlacePrediction(
-    suggestion,
-    sessionToken,
-    network,
-  );
-  onConfirmed(resolvedDestination);
+  if (confirmation.inProgress) {
+    return;
+  }
+
+  confirmation.inProgress = true;
+  try {
+    const resolvedDestination = await resolvePlacePrediction(
+      suggestion,
+      sessionToken,
+      network,
+    );
+    onConfirmed(resolvedDestination);
+  } finally {
+    confirmation.inProgress = false;
+  }
+}
+
+export interface DestinationConfirmation {
+  inProgress: boolean;
 }
 
 function OriginField({
@@ -336,6 +355,7 @@ function DestinationField({
                 type="button"
                 role="option"
                 aria-selected={index === activeSuggestionIndex}
+                disabled={resolving}
                 key={`${suggestion.source}-${suggestion.placeId || suggestion.stationCode}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setActiveIndex(index)}

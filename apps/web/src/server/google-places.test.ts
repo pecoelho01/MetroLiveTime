@@ -162,6 +162,63 @@ describe("Google Places", () => {
     expect(fetchJsonMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [401, "places_not_configured", 503],
+    [403, "places_not_configured", 503],
+    [429, "places_rate_limited", 429],
+    [500, "places_unavailable", 503],
+  ] as const)(
+    "normaliza o erro %s da Google sem expor o payload",
+    async (upstreamStatus, publicError, publicStatus) => {
+      fetchJsonMock.mockRejectedValue(Object.assign(
+        new Error("API key test-api-key is invalid"),
+        {
+          status: upstreamStatus,
+          payload: {
+            error: {
+              code: upstreamStatus,
+              message: "API key test-api-key is invalid",
+              status: "PERMISSION_DENIED",
+            },
+          },
+        },
+      ));
+
+      const publicFailure = await autocompleteGooglePlaces(
+        "ISCTE",
+        sessionToken,
+        "lisbon",
+        environment,
+      ).catch((error: unknown) => error) as {
+        status: number;
+        payload: unknown;
+      };
+
+      expect(publicFailure).toMatchObject({
+        status: publicStatus,
+        payload: { error: publicError },
+      });
+      expect(publicFailure.payload).toEqual({ error: publicError });
+    },
+  );
+
+  it("normaliza também erros da Google na confirmação de detalhes", async () => {
+    fetchJsonMock.mockRejectedValue(Object.assign(new Error("timeout"), {
+      status: 504,
+      payload: { error: { message: "internal upstream detail" } },
+    }));
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 503,
+      payload: { error: "places_unavailable" },
+    });
+  });
+
   it("rejeita respostas de detalhes sem coordenadas", async () => {
     fetchJsonMock.mockResolvedValue({
       id: "ChIJ-valid-place-id",
