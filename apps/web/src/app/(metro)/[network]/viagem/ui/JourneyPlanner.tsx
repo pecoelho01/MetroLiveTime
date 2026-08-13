@@ -29,7 +29,7 @@ const JourneyResults = dynamic(
 );
 
 export function JourneyPlanner({ network }: { network: NetworkConfig }) {
-  const [originInput, setOriginInput] = useState("");
+  const [originCode, setOriginCode] = useState("");
   const [destinationInput, setDestinationInput] = useState("");
   const [selectedDestination, setSelectedDestination] =
     useState<DestinationSuggestion | null>(null);
@@ -56,7 +56,7 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
       return;
     }
 
-    const origin = findStation(originInput, network);
+    const origin = findStation(originCode, network);
     if (!origin) {
       setError("Seleciona uma estação de início válida.");
       return;
@@ -80,7 +80,6 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
         network,
       );
 
-      setOriginInput(origin.name);
       setResult(journey);
     } catch (caughtError) {
       setError(journeyErrorMessage(caughtError));
@@ -151,8 +150,8 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
         <form className="journey-form" onSubmit={handleSubmit}>
           <div className="journey-fields">
             <OriginField
-              value={originInput}
-              onChange={setOriginInput}
+              value={originCode}
+              onChange={setOriginCode}
               network={network}
             />
             <DestinationField
@@ -244,22 +243,18 @@ function OriginField({
   return (
     <label className="journey-field">
       <span>Estação de início</span>
-      <input
-        list="journeyStationOptions"
-        type="search"
+      <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        autoComplete="off"
         required
-        placeholder="Estação de partida"
-      />
-      <datalist id="journeyStationOptions">
+      >
+        <option value="">Escolher estação</option>
         {network.stations.map((station) => (
-          <option value={station.name} key={station.code}>
-            {station.code}
+          <option value={station.code} key={station.code}>
+            {station.name}
           </option>
         ))}
-      </datalist>
+      </select>
     </label>
   );
 }

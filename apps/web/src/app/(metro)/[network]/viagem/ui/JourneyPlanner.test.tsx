@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePlacePrediction } from "@/app/(metro)/[network]/viagem/lib/journey-search";
@@ -52,7 +53,10 @@ describe("seleção do destino", () => {
     const destinationInput = screen.getByLabelText("Para onde vais?");
 
     fireEvent.change(destinationInput, { target: { value: "Odi" } });
-    const odivelasSuggestion = await screen.findByRole("option", {
+    const suggestionList = await screen.findByRole("listbox", {
+      name: "Sugestões de destino",
+    });
+    const odivelasSuggestion = within(suggestionList).getByRole("option", {
       name: /Odivelas/,
     });
     fireEvent.click(odivelasSuggestion);
@@ -64,6 +68,23 @@ describe("seleção do destino", () => {
     expect(destinationInput.getAttribute("aria-expanded")).toBe("false");
     expect(destinationInput.getAttribute("aria-activedescendant")).toBeNull();
     expect(screen.queryByText("Estação de metro")).toBeNull();
+  });
+});
+
+describe("seleção da estação de início", () => {
+  it("usa um dropdown com as estações da rede", () => {
+    render(<JourneyPlanner network={getNetworkById("lisbon")} />);
+    const originSelect = screen.getByLabelText("Estação de início");
+
+    expect(originSelect.tagName).toBe("SELECT");
+    expect(screen.getByRole("option", { name: "Escolher estação" }))
+      .toHaveProperty("value", "");
+    expect(screen.getByRole("option", { name: "Aeroporto" }))
+      .toHaveProperty("value", "AP");
+
+    fireEvent.change(originSelect, { target: { value: "AP" } });
+
+    expect(originSelect).toHaveProperty("value", "AP");
   });
 });
 
