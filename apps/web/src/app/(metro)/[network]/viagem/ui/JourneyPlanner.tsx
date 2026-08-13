@@ -345,7 +345,7 @@ function DestinationField({
           aria-autocomplete="list"
           aria-controls="journeyDestinationOptions"
           aria-expanded={showSearchPanel}
-          aria-activedescendant={activeSuggestionIndex >= 0
+          aria-activedescendant={showSearchPanel && activeSuggestionIndex >= 0
             ? `journeyDestinationOption-${activeSuggestionIndex}`
             : undefined}
           aria-busy={status === "loading" || resolving}
@@ -388,16 +388,6 @@ function DestinationField({
                 Resultados fornecidos por <strong>Google Maps</strong>
               </div>
             ) : null}
-          </div>
-        ) : null}
-
-        {selection ? (
-          <div className="journey-selected-destination" role="status">
-            <DestinationIcon type={selection.type} />
-            <span>
-              <strong>{placeTypeLabel(selection.placeType)}</strong>
-              <small>{selection.secondaryLabel}</small>
-            </span>
           </div>
         ) : null}
       </div>
