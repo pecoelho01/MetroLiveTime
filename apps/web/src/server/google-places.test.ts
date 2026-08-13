@@ -68,10 +68,10 @@ describe("Google Places", () => {
     });
     expect(
       requestBody.locationRestriction.rectangle.low.latitude,
-    ).toBeCloseTo(38.6056);
+    ).toBe(38.35);
     expect(
       requestBody.locationRestriction.rectangle.high.latitude,
-    ).toBeCloseTo(38.8935);
+    ).toBe(39.05);
   });
 
   it.each<NetworkId>(["lisbon", "porto"])(
@@ -177,6 +177,40 @@ describe("Google Places", () => {
       status: 502,
       payload: { error: "invalid_places_response" },
     });
+  });
+
+  it("rejeita uma resposta nula de detalhes", async () => {
+    fetchJsonMock.mockResolvedValue(null);
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 502,
+      payload: { error: "invalid_places_response" },
+    });
+  });
+
+  it.each([
+    ["Cascais", 38.6979, -9.4215],
+    ["Setúbal", 38.5244, -8.8882],
+    ["Montijo", 38.7067, -8.9739],
+  ])("aceita o destino periférico %s", async (_name, latitude, longitude) => {
+    fetchJsonMock.mockResolvedValue({
+      id: "ChIJ-valid-place-id",
+      formattedAddress: _name,
+      location: { latitude, longitude },
+      types: ["locality"],
+    });
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).resolves.toMatchObject({ latitude, longitude });
   });
 
   it("rejeita detalhes de um local fora da rede escolhida", async () => {

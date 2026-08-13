@@ -7,26 +7,10 @@ const GOOGLE_PLACES_AUTOCOMPLETE_URL =
 const GOOGLE_PLACES_DETAILS_URL = "https://places.googleapis.com/v1/places";
 const AUTOCOMPLETE_TIMEOUT_MS = 5_000;
 const DETAILS_TIMEOUT_MS = 5_000;
-const NETWORK_BOUNDS_PADDING_DEGREES = 0.1;
-
-const NETWORK_BOUNDS = {
-  lisbon: createNetworkBounds("lisbon"),
-  porto: createNetworkBounds("porto"),
-} as const;
 
 const SESSION_TOKEN_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{10,255}$/;
-
-interface GooglePlaceDetailsResponse {
-  id?: string;
-  formattedAddress?: string;
-  location?: {
-    latitude?: number;
-    longitude?: number;
-  };
-  types?: string[];
-}
 
 export interface GooglePlacePredictionResult {
   placeId: string;
@@ -76,7 +60,7 @@ export async function autocompleteGooglePlaces(
         regionCode: "PT",
         sessionToken,
         locationRestriction: {
-          rectangle: NETWORK_BOUNDS[network],
+          rectangle: getNetworkById(network).destinationSearchBounds,
         },
       }),
     },
@@ -103,7 +87,7 @@ export async function getGooglePlaceDetails(
   url.searchParams.set("regionCode", "PT");
   url.searchParams.set("sessionToken", sessionToken);
 
-  const response = await fetchJson<GooglePlaceDetailsResponse>(url, {
+  const response = await fetchJson<unknown>(url, {
     timeout: DETAILS_TIMEOUT_MS,
     headers: {
       accept: "application/json",
@@ -112,19 +96,21 @@ export async function getGooglePlaceDetails(
     },
   });
   const record = asRecord(response);
-  const latitude = Number(response.location?.latitude);
-  const longitude = Number(response.location?.longitude);
+  const location = asRecord(record?.location);
+  const latitude = Number(location?.latitude);
+  const longitude = Number(location?.longitude);
+  const types = record?.types;
 
   if (
     !record
     || !Number.isFinite(latitude)
     || !Number.isFinite(longitude)
+    || (types !== undefined && (
+      !Array.isArray(types)
+      || !types.every((placeType) => typeof placeType === "string")
+    ))
   ) {
-    throw createHttpError(
-      "A Google Places devolveu um destino incompleto.",
-      502,
-      { error: "invalid_places_response" },
-    );
+    throw invalidPlacesResponse();
   }
   if (!coordinatesWithinNetwork(latitude, longitude, network)) {
     throw createHttpError(
@@ -135,11 +121,11 @@ export async function getGooglePlaceDetails(
   }
 
   return {
-    placeId: String(response.id || normalizedPlaceId),
-    address: String(response.formattedAddress || "").trim(),
+    placeId: String(record.id || normalizedPlaceId),
+    address: String(record.formattedAddress || "").trim(),
     latitude,
     longitude,
-    placeType: firstPlaceType(response.types),
+    placeType: firstPlaceType(types as string[] | undefined),
   };
 }
 
@@ -275,26 +261,9 @@ function coordinatesWithinNetwork(
   longitude: number,
   network: NetworkId,
 ): boolean {
-  const bounds = NETWORK_BOUNDS[network];
+  const bounds = getNetworkById(network).destinationSearchBounds;
   return latitude >= bounds.low.latitude
     && latitude <= bounds.high.latitude
     && longitude >= bounds.low.longitude
     && longitude <= bounds.high.longitude;
-}
-
-function createNetworkBounds(network: NetworkId) {
-  const coordinates = Object.values(getNetworkById(network).coordinates);
-  const latitudes = coordinates.map(([latitude]) => latitude);
-  const longitudes = coordinates.map(([, longitude]) => longitude);
-
-  return {
-    low: {
-      latitude: Math.min(...latitudes) - NETWORK_BOUNDS_PADDING_DEGREES,
-      longitude: Math.min(...longitudes) - NETWORK_BOUNDS_PADDING_DEGREES,
-    },
-    high: {
-      latitude: Math.max(...latitudes) + NETWORK_BOUNDS_PADDING_DEGREES,
-      longitude: Math.max(...longitudes) + NETWORK_BOUNDS_PADDING_DEGREES,
-    },
-  };
 }
