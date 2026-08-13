@@ -3,8 +3,16 @@
 import {
   healthStatusLabels,
   type HealthCheck,
+  type HealthLineCheck,
   type HealthPayload,
+  type HealthStatus,
 } from "@/app/admin/status/lib/types";
+import {
+  countStatuses,
+  createAttentionItems,
+  statusPriority,
+  type AttentionItem,
+} from "@/app/admin/status/lib/dashboard";
 import { useAdminStatus } from "@/app/admin/status/hooks/useAdminStatus";
 
 export function AdminStatus() {
@@ -23,7 +31,7 @@ export function AdminStatus() {
       <header className="admin-header">
         <div>
           <p className="eyebrow">Área reservada</p>
-          <h1>Estado da API</h1>
+          <h1>Centro de operações</h1>
         </div>
         {admin.authenticated ? (
           <button
@@ -70,10 +78,7 @@ function LoginPanel({
   onSubmit: React.FormEventHandler<HTMLFormElement>;
 }) {
   return (
-    <section
-      className="admin-panel admin-login"
-      aria-labelledby="loginTitle"
-    >
+    <section className="admin-panel admin-login" aria-labelledby="loginTitle">
       <div>
         <p className="eyebrow">Autenticação</p>
         <h2 id="loginTitle">Introduz o PIN</h2>
@@ -116,81 +121,195 @@ function HealthDashboard({
   loading: boolean;
   onRefresh: () => Promise<void>;
 }) {
+  const checks = health?.checks ?? [];
+  const statusCounts = countStatuses(checks);
+  const attentionItems = createAttentionItems(checks);
+
   return (
     <section className="admin-dashboard" aria-labelledby="dashboardTitle">
-      <div className="admin-panel admin-summary">
-        <div>
-          <p className="eyebrow">Diagnóstico atual</p>
-          <h2 id="dashboardTitle">Serviços monitorizados</h2>
-        </div>
-        <div className="admin-summary-actions">
-          <span
-            className="admin-status-badge"
-            data-status={health?.status}
-          >
+      <section className="admin-panel admin-overview">
+        <div className="admin-overview__heading">
+          <div>
+            <p className="eyebrow">Diagnóstico atual</p>
+            <h2 id="dashboardTitle">Visão geral</h2>
+          </div>
+          <span className="admin-status-badge" data-status={health?.status}>
             {health ? healthStatusLabels[health.status] : "A verificar"}
           </span>
+        </div>
+
+        <div className="admin-metrics" aria-label="Resumo dos serviços">
+          <StatusMetric status="available" count={statusCounts.available} />
+          <StatusMetric status="degraded" count={statusCounts.degraded} />
+          <StatusMetric status="unavailable" count={statusCounts.unavailable} />
+        </div>
+
+        <div className="admin-refresh-bar">
+          <div>
+            <span>Última verificação</span>
+            <strong>{health ? formatCheckedAt(health.checkedAt) : "Em curso"}</strong>
+            <small>Atualização automática a cada minuto</small>
+          </div>
           <button
             className="admin-secondary"
             type="button"
             disabled={loading}
             onClick={() => void onRefresh()}
           >
-            Atualizar
+            {loading ? "A verificar…" : "Atualizar agora"}
           </button>
         </div>
-      </div>
+      </section>
 
-      <AdminMessage message={message} />
-      <HealthCheckGrid checks={health?.checks ?? []} />
+      <AdminMessage message={message} stale={Boolean(message && health)} />
+
+      <AttentionPanel items={attentionItems} />
+      <NetworkOperation checks={checks} />
+      <HealthCheckList checks={checks} />
       <ConfigurationPanel configuration={health?.configuration} />
     </section>
   );
 }
 
-function HealthCheckGrid({ checks }: { checks: HealthCheck[] }) {
+function StatusMetric({
+  status,
+  count,
+}: {
+  status: HealthStatus;
+  count: number;
+}) {
   return (
-    <div className="admin-health-grid" aria-live="polite">
-      {checks.map((check) => (
-        <article
-          className="admin-health-card"
-          data-check-id={check.id}
-          data-status={check.status}
-          key={check.id}
-        >
-          <div className="admin-health-card__heading">
-            <div>
-              <span className="admin-health-card__indicator" aria-hidden="true" />
-              <h3>{check.name}</h3>
-            </div>
-            <span className="admin-health-card__status">
-              {healthStatusLabels[check.status]}
-            </span>
-          </div>
-          <div className="admin-health-card__summary">
-            <p>{check.detail}</p>
-            <small>{check.latencyMs} ms</small>
-          </div>
-          {check.lineChecks ? (
-            <div className="admin-line-checks">
-              {check.lineChecks.map((line) => (
-                <div
-                  className="admin-line-check"
-                  data-status={line.status}
-                  key={line.name}
-                >
-                  <strong>
-                    <span aria-hidden="true" />
-                    {line.name}
-                  </strong>
-                  <span>{line.detail}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </article>
-      ))}
+    <div className="admin-metric" data-status={status}>
+      <span>{healthStatusLabels[status]}</span>
+      <strong>{count}</strong>
     </div>
+  );
+}
+
+function AttentionPanel({ items }: { items: AttentionItem[] }) {
+  return (
+    <section className="admin-panel admin-attention" aria-labelledby="attentionTitle">
+      <div className="admin-section-heading">
+        <div>
+          <p className="eyebrow">Triagem</p>
+          <h2 id="attentionTitle">Requer atenção</h2>
+        </div>
+        <span className="admin-section-count">{items.length}</span>
+      </div>
+      {items.length > 0 ? (
+        <div className="admin-attention-list">
+          {items.map((item) => (
+            <div className="admin-attention-item" data-status={item.status} key={item.id}>
+              <span className="admin-health-card__indicator" aria-hidden="true" />
+              <div>
+                <strong>{item.name}</strong>
+                <p>{item.detail}</p>
+              </div>
+              <span>{healthStatusLabels[item.status]}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="admin-empty-state">Não existem situações que exijam atenção.</p>
+      )}
+    </section>
+  );
+}
+
+function NetworkOperation({ checks }: { checks: HealthCheck[] }) {
+  const lineStatusCheck = checks.find((check) => check.id === "line-status");
+  const elevatorCheck = checks.find((check) => check.id === "elevators");
+
+  if (!lineStatusCheck?.lineChecks && !elevatorCheck) {
+    return null;
+  }
+
+  return (
+    <section className="admin-panel admin-operation" aria-labelledby="operationTitle">
+      <div className="admin-section-heading">
+        <div>
+          <p className="eyebrow">Rede de Lisboa</p>
+          <h2 id="operationTitle">Situação operacional</h2>
+        </div>
+      </div>
+      {lineStatusCheck?.lineChecks ? (
+        <div className="admin-line-checks">
+          {lineStatusCheck.lineChecks.map((line) => (
+            <LineCheck line={line} key={line.name} />
+          ))}
+        </div>
+      ) : null}
+      {elevatorCheck ? (
+        <div className="admin-operation-summary" data-status={elevatorCheck.status}>
+          <strong>Elevadores</strong>
+          <span>{elevatorCheck.detail}</span>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function LineCheck({ line }: { line: HealthLineCheck }) {
+  return (
+    <div className="admin-line-check" data-status={line.status}>
+      <strong>
+        <span aria-hidden="true" />
+        Linha {line.name}
+      </strong>
+      <span>{line.detail}</span>
+    </div>
+  );
+}
+
+function HealthCheckList({ checks }: { checks: HealthCheck[] }) {
+  const sortedChecks = [...checks].sort((left, right) => (
+    statusPriority[left.status] - statusPriority[right.status]
+  ));
+
+  return (
+    <section className="admin-services" aria-labelledby="servicesTitle">
+      <div className="admin-section-heading admin-services__heading">
+        <div>
+          <p className="eyebrow">Diagnóstico técnico</p>
+          <h2 id="servicesTitle">Serviços e fontes</h2>
+        </div>
+      </div>
+      <div className="admin-service-list" aria-live="polite">
+        {sortedChecks.map((check) => (
+          <HealthCheckRow check={check} key={check.id} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HealthCheckRow({ check }: { check: HealthCheck }) {
+  return (
+    <article className="admin-service-row" data-status={check.status}>
+      <div className="admin-service-row__identity">
+        <span className="admin-health-card__indicator" aria-hidden="true" />
+        <div>
+          <h3>{check.name}</h3>
+          <p>{check.detail}</p>
+        </div>
+      </div>
+      <div className="admin-service-row__diagnostic">
+        <span>Diagnóstico</span>
+        <strong>{diagnosticLabel(check)}</strong>
+      </div>
+      <div className="admin-service-row__latency">
+        <span>Latência</span>
+        <strong>{check.latencyMs} ms</strong>
+      </div>
+      <span className="admin-health-card__status">
+        {healthStatusLabels[check.status]}
+      </span>
+      {check.status !== "available" ? (
+        <p className="admin-service-row__action">
+          <strong>Próximo passo:</strong> {recommendedAction(check)}
+        </p>
+      ) : null}
+    </article>
   );
 }
 
@@ -200,10 +319,12 @@ function ConfigurationPanel({
   configuration: HealthPayload["configuration"] | undefined;
 }) {
   return (
-    <section className="admin-panel admin-configuration">
-      <div>
-        <p className="eyebrow">Ambiente</p>
-        <h2>Configuração</h2>
+    <section className="admin-panel admin-configuration" aria-labelledby="configurationTitle">
+      <div className="admin-section-heading">
+        <div>
+          <p className="eyebrow">Ambiente</p>
+          <h2 id="configurationTitle">Configuração das fontes</h2>
+        </div>
       </div>
       <div className="admin-config-list">
         <ConfigurationItem
@@ -240,13 +361,62 @@ function ConfigurationItem({
   );
 }
 
-function AdminMessage({ message }: { message: string }) {
+function AdminMessage({
+  message,
+  stale = false,
+}: {
+  message: string;
+  stale?: boolean;
+}) {
+  if (!message) {
+    return null;
+  }
+
   return (
-    <p
-      className={`admin-message${message ? " error" : ""}`}
-      role="status"
-    >
+    <p className="admin-message error" role="status">
+      {stale ? "Falha na atualização. A apresentar os últimos dados disponíveis. " : ""}
       {message}
     </p>
   );
+}
+
+function diagnosticLabel(check: HealthCheck): string {
+  if (check.statusCode) {
+    return `HTTP ${check.statusCode}`;
+  }
+  return check.status === "available" ? "Resposta válida" : "Resposta parcial";
+}
+
+function recommendedAction(check: HealthCheck): string {
+  if (check.statusCode === 401 || check.statusCode === 403) {
+    return "validar as credenciais da fonte e repetir o diagnóstico.";
+  }
+  if (check.statusCode === 504) {
+    return "verificar a disponibilidade da fonte e os respetivos timeouts.";
+  }
+  if (check.id === "waiting-times") {
+    return "configurar ou validar as credenciais do Metro.";
+  }
+  if (check.id === "interruptions") {
+    return "validar a configuração do histórico de interrupções.";
+  }
+  if (check.id === "elevators") {
+    return "consultar as estações com equipamentos fora de serviço.";
+  }
+  return "confirmar a resposta da fonte e repetir o diagnóstico.";
+}
+
+function formatCheckedAt(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "Hora desconhecida";
+  }
+
+  return new Intl.DateTimeFormat("pt-PT", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
 }
