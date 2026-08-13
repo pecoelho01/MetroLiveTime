@@ -106,6 +106,17 @@ describe("Google Places", () => {
     null,
     { suggestions: {} },
     { suggestions: [null] },
+    {
+      suggestions: [{
+        placePrediction: {
+          placeId: "ChIJ-valid-place-id",
+          structuredFormat: {
+            mainText: { text: "ISCTE" },
+            secondaryText: { text: {} },
+          },
+        },
+      }],
+    },
   ])("rejeita uma resposta de autocomplete malformada", async (response) => {
     fetchJsonMock.mockResolvedValue(response);
 
@@ -223,6 +234,29 @@ describe("Google Places", () => {
     fetchJsonMock.mockResolvedValue({
       id: "ChIJ-valid-place-id",
       formattedAddress: "Lisboa",
+    });
+
+    await expect(getGooglePlaceDetails(
+      "ChIJ-valid-place-id",
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 502,
+      payload: { error: "invalid_places_response" },
+    });
+  });
+
+  it.each([
+    { latitude: "38.7486", longitude: -9.154 },
+    { latitude: ["38.7486"], longitude: -9.154 },
+    { latitude: null, longitude: -9.154 },
+  ])("rejeita coordenadas de tipos inválidos", async (location) => {
+    fetchJsonMock.mockResolvedValue({
+      id: "ChIJ-valid-place-id",
+      formattedAddress: "Lisboa",
+      location,
+      types: ["university"],
     });
 
     await expect(getGooglePlaceDetails(

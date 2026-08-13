@@ -97,14 +97,16 @@ export async function getGooglePlaceDetails(
   });
   const record = asRecord(response);
   const location = asRecord(record?.location);
-  const latitude = Number(location?.latitude);
-  const longitude = Number(location?.longitude);
+  const latitude = location?.latitude;
+  const longitude = location?.longitude;
   const types = record?.types;
   const responsePlaceId = record?.id;
   const formattedAddress = record?.formattedAddress;
 
   if (
     !record
+    || typeof latitude !== "number"
+    || typeof longitude !== "number"
     || !Number.isFinite(latitude)
     || !Number.isFinite(longitude)
     || (responsePlaceId !== undefined && typeof responsePlaceId !== "string")
@@ -266,6 +268,7 @@ function parseAutocompleteResponse(
     if (
       !PLACE_ID_PATTERN.test(placeId)
       || !name
+      || (secondaryText !== null && typeof secondaryText.text !== "string")
       || (types !== undefined && (
         !Array.isArray(types)
         || !types.every((placeType) => typeof placeType === "string")
