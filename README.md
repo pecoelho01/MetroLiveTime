@@ -1,6 +1,8 @@
 # MetroLiveTime
 
-MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
+MetroLiveTime inclui uma aplicação web Next.js e uma aplicação mobile Expo para
+consultar os próximos metros e acompanhar o estado das linhas nas redes de
+Lisboa e do Porto.
 
 ## Funcionalidades
 
@@ -18,6 +20,7 @@ MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, aco
 
 - Next.js com App Router.
 - React e TypeScript.
+- React Native, Expo e Expo Router para Android e iOS.
 - Route Handlers para todas as APIs.
 - Vitest para testes unitários.
 - Supabase para o histórico global de interrupções.
@@ -25,17 +28,20 @@ MetroLiveTime é uma aplicação Next.js para consultar os próximos metros, aco
 
 ## Requisitos
 
-- Node.js 20.9 ou superior.
+- Node.js 22.13 ou superior.
 - Credenciais da API do Metropolitano de Lisboa para os tempos reais.
 
 ## Instalação
 
 ```bash
-npm install
-cp .env.example .env.local
+npm run setup
 ```
 
-Preenche apenas as variáveis necessárias em `.env.local`.
+Este comando instala as dependências e cria os ficheiros `apps/web/.env.local` e
+`apps/mobile/.env` a partir dos respetivos exemplos, caso ainda não existam. As
+configurações existentes não são substituídas.
+
+Preenche apenas as variáveis necessárias nos ficheiros criados.
 
 ## Desenvolvimento
 
@@ -44,6 +50,36 @@ npm run dev
 ```
 
 A aplicação fica disponível em `http://localhost:3000`.
+
+### Aplicação mobile
+
+Inicia primeiro o backend web:
+
+```bash
+npm run dev:web
+```
+
+Noutro terminal, inicia o Expo:
+
+```bash
+npm run dev:mobile
+```
+
+Para abrir diretamente num emulador Android:
+
+```bash
+npm run android
+```
+
+A app usa `https://metro-live-time.vercel.app` por defeito. Em desenvolvimento, define
+`EXPO_PUBLIC_API_URL` em `apps/mobile/.env` com um endereço do backend acessível
+pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
+dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
+computador na rede local, por exemplo `http://192.168.1.10:3000`.
+
+O Metro do Porto está temporariamente indisponível na aplicação web e mobile.
+Mantém-se visível na escolha de rede com a indicação de manutenção, sem permitir
+o acesso às respetivas páginas.
 
 ## Produção
 
@@ -105,31 +141,28 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ```text
 .
-├── public/                         # PWA, imagens e assets estáticos
-├── src/
-│   ├── app/                        # App Router e código colocado junto das rotas
-│   │   ├── (home)/                 # Escolha da rede
-│   │   ├── (metro)/[network]/      # Rotas comuns a Lisboa e Porto
-│   │   │   ├── home/               # Página de estações e partidas
-│   │   │   │   ├── ui/             # Componentes e estilos
-│   │   │   │   ├── hooks/          # Estado e efeitos React
-│   │   │   │   └── lib/            # Pesquisa, localização, tipos e testes
-│   │   │   ├── lib/                # Regras partilhadas pelas páginas da rede
-│   │   │   ├── ui/                 # UI e providers partilhados pelo layout
-│   │   │   ├── estacoes/[stationName]/ # Detalhe de uma estação
-│   │   │   ├── viagem/             # Planeador e respetiva UI, hooks e regras
-│   │   │   ├── linhas/             # Estado da rede
-│   │   │   └── mapa/               # Mapa e comboios em circulação
-│   │   ├── admin/status/           # Diagnóstico administrativo
-│   │   ├── lib/                    # Utilitários e configuração global das redes
-│   │   ├── styles/                 # Fundação visual global
-│   │   ├── ui/                     # Componentes globais reutilizáveis
-│   │   └── api/                    # Route Handlers
-│   └── server/                     # Integrações externas, autenticação e serviços
+├── apps/
+│   ├── mobile/                     # Aplicação Expo para Android e iOS
+│   │   ├── app/                    # Ecrãs e navegação com Expo Router
+│   │   └── src/                    # API, componentes, contexto e tema
+│   └── web/                        # Aplicação Next.js e backend
+│       ├── public/                 # PWA, imagens e assets estáticos
+│       ├── src/
+│       │   ├── app/                # App Router e código junto das rotas
+│       │   │   ├── (homepage)/     # Escolha da rede
+│       │   │   ├── (metro)/[network]/ # Rotas comuns a Lisboa e Porto
+│       │   │   ├── admin/status/   # Diagnóstico administrativo
+│       │   │   ├── lib/            # Configuração global das redes
+│       │   │   ├── styles/         # Fundação visual global
+│       │   │   ├── ui/             # Componentes globais
+│       │   │   └── api/            # Route Handlers, incluindo a API mobile
+│       │   └── server/             # Integrações, autenticação e serviços
+│       ├── next.config.ts
+│       ├── tsconfig.json
+│       └── vitest.config.ts
 ├── supabase/                       # Migrações e monitor de interrupções
-├── next.config.ts
-├── tsconfig.json
-└── vitest.config.ts
+├── package.json                    # Coordenação dos workspaces
+└── package-lock.json               # Dependências de todo o monorepo
 ```
 
 ### Convenções de organização
@@ -141,20 +174,24 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - Pastas de apoio como `ui`, `hooks` e `lib` colocam a implementação junto da
   página. Sem um `page.tsx` ou `route.ts`, não expõem uma rota pública.
 - Código usado por várias páginas sobe apenas até ao ancestral comum mais
-  próximo; apenas código transversal a toda a aplicação fica em `app/ui` ou
-  `app/lib`.
+  próximo; apenas código transversal a toda a aplicação web fica em
+  `apps/web/src/app/ui` ou `apps/web/src/app/lib`.
 - Os componentes de ecrã coordenam o estado; componentes menores tratam apenas
   de apresentar uma secção da interface.
 - Os hooks com prefixo `use` concentram efeitos, atualizações periódicas e
   persistência no browser.
-- `server/` contém código que nunca deve ser importado diretamente por um
+- `apps/web/src/server/` contém código que nunca deve ser importado diretamente por um
   componente cliente.
-- `app/lib/metro` é a fonte única para diferenças entre Lisboa e Porto.
+- `apps/mobile` consome apenas os endpoints públicos em
+  `apps/web/src/app/api/mobile`; não
+  comunica diretamente com integrações externas nem contém segredos.
+- `apps/web/src/app/lib/metro` é a fonte única para diferenças entre Lisboa e
+  Porto.
 - Funções globais reutilizáveis e sem dependências de React ficam em
-  `app/lib`.
-- `globals.css` contém apenas a fundação e o layout partilhado. Os estilos de
-  cada funcionalidade são importados pela respetiva rota ou componente para
-  que o build envie apenas o CSS necessário.
+  `apps/web/src/app/lib`.
+- `apps/web/src/app/globals.css` contém apenas a fundação e o layout
+  partilhado. Os estilos de cada funcionalidade são importados pela respetiva
+  rota ou componente para que o build envie apenas o CSS necessário.
 - Funcionalidades pesadas que não são necessárias no primeiro ecrã, como o
   diagrama do mapa, os resultados do planeador e a acessibilidade das estações,
   são carregadas dinamicamente.
@@ -172,6 +209,15 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/{rede}/sobre` — informação do projeto.
 - `/admin/status` — diagnóstico protegido.
 
+### API mobile
+
+- `/api/mobile/networks` — catálogo público de redes, linhas e estações.
+- `/api/mobile/departures/{rede}/{estação}` — partidas normalizadas, com a
+  origem `live` ou `estimated` identificada explicitamente.
+- `/api/mobile/status/{rede}` — estado normalizado das linhas. No Porto indica
+  que não existem dados de estado em tempo real, sem assumir que as linhas
+  estão operacionais.
+
 ## Supabase
 
 Os ficheiros em `supabase/` criam o histórico global e a Edge Function que monitoriza interrupções.
@@ -185,7 +231,11 @@ npx supabase functions deploy monitor-interruptions
 
 ## Deploy
 
-A Vercel reconhece automaticamente o projeto Next.js. Configura as variáveis de ambiente no projeto e publica através do repositório GitHub ou da Vercel CLI.
+O ficheiro `vercel.json` permite que a Vercel faça o build a partir da raiz do
+repositório e recolha o resultado em `apps/web/.next`. Em alternativa, podes
+configurar `apps/web` como Root Directory do projeto e manter `.next` como Output
+Directory. Configura as variáveis de ambiente no projeto e publica através do
+repositório GitHub ou da Vercel CLI.
 
 ## Nota
 
