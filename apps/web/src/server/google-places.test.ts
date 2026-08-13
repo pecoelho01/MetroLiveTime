@@ -174,6 +174,39 @@ describe("Google Places", () => {
   });
 
   it.each([
+    [{}, sessionToken, "invalid_places_query"],
+    ["ISCTE", [sessionToken], "invalid_places_session"],
+  ])("rejeita tipos de entrada não textuais", async (
+    query,
+    token,
+    errorCode,
+  ) => {
+    await expect(autocompleteGooglePlaces(
+      query,
+      token,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 400,
+      payload: { error: errorCode },
+    });
+    expect(fetchJsonMock).not.toHaveBeenCalled();
+  });
+
+  it("rejeita um placeId não textual antes do pedido externo", async () => {
+    await expect(getGooglePlaceDetails(
+      ["ChIJ-valid-place-id"],
+      sessionToken,
+      "lisbon",
+      environment,
+    )).rejects.toMatchObject({
+      status: 400,
+      payload: { error: "invalid_place_id" },
+    });
+    expect(fetchJsonMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
     [401, "places_not_configured", 503],
     [403, "places_not_configured", 503],
     [429, "places_rate_limited", 429],

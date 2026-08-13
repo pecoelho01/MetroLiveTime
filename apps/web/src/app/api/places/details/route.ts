@@ -1,4 +1,9 @@
-import { errorResponse, jsonResponse, requestJsonRecord } from "@/server/http";
+import {
+  errorResponse,
+  jsonResponse,
+  requestJsonRecord,
+  requestStringField,
+} from "@/server/http";
 import {
   getGooglePlaceDetails,
   validatePlacesNetwork,
@@ -39,8 +44,8 @@ export async function POST(request: Request) {
     const body = await requestJsonRecord(request);
     const network = validatePlacesNetwork(body.network);
     const place = await getGooglePlaceDetails(
-      String(body.placeId || ""),
-      String(body.sessionToken || ""),
+      requestStringField(body, "placeId"),
+      requestStringField(body, "sessionToken"),
       network,
     );
 

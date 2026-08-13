@@ -113,6 +113,19 @@ export async function requestJsonRecord(
   return record;
 }
 
+export function requestStringField(
+  record: Record<string, unknown>,
+  field: string,
+): string {
+  const fieldValue = record[field];
+  if (typeof fieldValue !== "string") {
+    throw createHttpError("O corpo do pedido é inválido.", 400, {
+      error: "invalid_request",
+    });
+  }
+  return fieldValue;
+}
+
 export function errorResponse(error: unknown): Response {
   const httpError = error as Partial<HttpError>;
   const status = Number(httpError.status) || 500;

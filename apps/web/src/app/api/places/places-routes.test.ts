@@ -118,6 +118,30 @@ describe("Route Handlers de Google Places", () => {
   });
 
   it.each([
+    [{}, sessionToken],
+    ["ISCTE", [sessionToken]],
+  ])("rejeita tipos inválidos no autocomplete", async (query, token) => {
+    const response = await autocompletePlaces(placesRequest(
+      "/api/places/autocomplete",
+      { query, network: "lisbon", sessionToken: token },
+    ));
+
+    expect(response.status).toBe(400);
+    expect(autocompleteGooglePlacesMock).not.toHaveBeenCalled();
+  });
+
+  it("rejeita um placeId não textual", async () => {
+    const placeId = ["ChIJ-valid-place-id"];
+    const response = await getPlaceDetails(placesRequest(
+      "/api/places/details",
+      { placeId, network: "lisbon", sessionToken },
+    ));
+
+    expect(response.status).toBe(400);
+    expect(getGooglePlaceDetailsMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ["/api/places/autocomplete", autocompletePlaces],
     ["/api/places/details", getPlaceDetails],
   ] as const)("aplica 429 e Retry-After em %s", async (path, handler) => {

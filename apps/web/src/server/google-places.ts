@@ -28,14 +28,14 @@ export interface GooglePlaceDetailsResult {
 }
 
 export async function autocompleteGooglePlaces(
-  query: string,
-  sessionToken: string,
+  query: unknown,
+  sessionToken: unknown,
   network: NetworkId,
   environment: NodeJS.ProcessEnv = process.env,
 ): Promise<GooglePlacePredictionResult[]> {
   const apiKey = googlePlacesApiKey(environment);
   const normalizedQuery = validateQuery(query);
-  validateSessionToken(sessionToken);
+  const normalizedSessionToken = validateSessionToken(sessionToken);
 
   const response = await requestGooglePlacesJson(
     GOOGLE_PLACES_AUTOCOMPLETE_URL,
@@ -58,7 +58,7 @@ export async function autocompleteGooglePlaces(
         includedRegionCodes: ["pt"],
         languageCode: "pt-PT",
         regionCode: "PT",
-        sessionToken,
+        sessionToken: normalizedSessionToken,
         locationRestriction: {
           rectangle: getNetworkById(network).destinationSearchBounds,
         },
@@ -70,22 +70,21 @@ export async function autocompleteGooglePlaces(
 }
 
 export async function getGooglePlaceDetails(
-  placeId: string,
-  sessionToken: string,
+  placeId: unknown,
+  sessionToken: unknown,
   network: NetworkId,
   environment: NodeJS.ProcessEnv = process.env,
 ): Promise<GooglePlaceDetailsResult> {
   const apiKey = googlePlacesApiKey(environment);
-  const normalizedPlaceId = String(placeId || "").trim();
-  validatePlaceId(normalizedPlaceId);
-  validateSessionToken(sessionToken);
+  const normalizedPlaceId = validatePlaceId(placeId);
+  const normalizedSessionToken = validateSessionToken(sessionToken);
 
   const url = new URL(
     `${GOOGLE_PLACES_DETAILS_URL}/${encodeURIComponent(normalizedPlaceId)}`,
   );
   url.searchParams.set("languageCode", "pt-PT");
   url.searchParams.set("regionCode", "PT");
-  url.searchParams.set("sessionToken", sessionToken);
+  url.searchParams.set("sessionToken", normalizedSessionToken);
 
   const response = await requestGooglePlacesJson(url, {
     timeout: DETAILS_TIMEOUT_MS,
@@ -190,8 +189,16 @@ function googlePlacesApiKey(environment: NodeJS.ProcessEnv): string {
   return apiKey;
 }
 
-function validateQuery(query: string): string {
-  const normalizedQuery = String(query || "").trim().slice(0, 120);
+function validateQuery(query: unknown): string {
+  if (typeof query !== "string") {
+    throw createHttpError(
+      "O destino indicado é inválido.",
+      400,
+      { error: "invalid_places_query" },
+    );
+  }
+
+  const normalizedQuery = query.trim().slice(0, 120);
   if (normalizedQuery.length < 3) {
     throw createHttpError(
       "Indica um destino com pelo menos 3 caracteres.",
@@ -202,24 +209,30 @@ function validateQuery(query: string): string {
   return normalizedQuery;
 }
 
-function validateSessionToken(sessionToken: string) {
-  if (!SESSION_TOKEN_PATTERN.test(String(sessionToken || "").trim())) {
+function validateSessionToken(sessionToken: unknown): string {
+  const normalizedSessionToken = typeof sessionToken === "string"
+    ? sessionToken.trim()
+    : "";
+  if (!SESSION_TOKEN_PATTERN.test(normalizedSessionToken)) {
     throw createHttpError(
       "A sessão de pesquisa é inválida.",
       400,
       { error: "invalid_places_session" },
     );
   }
+  return normalizedSessionToken;
 }
 
-function validatePlaceId(placeId: string) {
-  if (!PLACE_ID_PATTERN.test(placeId)) {
+function validatePlaceId(placeId: unknown): string {
+  const normalizedPlaceId = typeof placeId === "string" ? placeId.trim() : "";
+  if (!PLACE_ID_PATTERN.test(normalizedPlaceId)) {
     throw createHttpError(
       "O identificador do destino é inválido.",
       400,
       { error: "invalid_place_id" },
     );
   }
+  return normalizedPlaceId;
 }
 
 function firstPlaceType(types: string[] | undefined): string {
