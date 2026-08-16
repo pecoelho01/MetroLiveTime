@@ -26,7 +26,10 @@
     "test": "npm run test:web && npm run test:mobile",
     "test:web": "npm --workspace @metrolivetime/web run test --",
     "test:mobile": "npm --workspace @metrolivetime/mobile run test --",
-    "test:watch": "npm --workspace @metrolivetime/web run test:watch --"
+    "test:watch": "npm --workspace @metrolivetime/web run test:watch --",
+    "test:worktree-cleanup": "node --test scripts/worktree-cleanup.test.mjs",
+    "worktrees:audit": "node scripts/worktree-cleanup.mjs",
+    "worktrees:audit:install": "node scripts/install-worktree-audit.mjs"
   },
   "engines": {
     "node": ">=22.13.0"
