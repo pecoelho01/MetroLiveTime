@@ -1,6 +1,8 @@
+import type { Station } from "@/app/lib/metro/types";
+
 // Estações, linhas e destinos do Metro de Lisboa.
 
-export const lisbonStations = [
+export const lisbonStations: Station[] = [
   { code: "AP", name: "Aeroporto", lines: ["Vermelha"] },
   { code: "AM", name: "Alameda", lines: ["Verde", "Vermelha"] },
   { code: "AF", name: "Alfornelos", lines: ["Azul"] },
@@ -60,7 +62,7 @@ export const lisbonLineClass = {
   Vermelha: "red",
 };
 
-export const lisbonStationCoordinates = {
+export const lisbonStationCoordinates: Record<string, [number, number]> = {
   AE: [38.7430, -9.1349],
   AF: [38.7648, -9.2058],
   AH: [38.7479, -9.1797],
@@ -113,7 +115,7 @@ export const lisbonStationCoordinates = {
   TP: [38.7073, -9.1339],
 };
 
-export const destinationNames = {
+export const destinationNames: Record<string, string> = {
   33: "Reboleira",
   34: "Amadora Este",
   35: "Pontinha",
@@ -140,7 +142,7 @@ export const destinationNames = {
   60: "Aeroporto",
 };
 
-export const destinationLines = {
+export const destinationLines: Record<string, string> = {
   33: "Azul",
   34: "Azul",
   35: "Azul",
@@ -167,7 +169,7 @@ export const destinationLines = {
   60: "Vermelha",
 };
 
-export const destinationLineOptions = {
+export const destinationLineOptions: Record<string, string[]> = {
   38: ["Azul", "Vermelha"],
   40: ["Azul", "Verde"],
   45: ["Amarela", "Verde"],

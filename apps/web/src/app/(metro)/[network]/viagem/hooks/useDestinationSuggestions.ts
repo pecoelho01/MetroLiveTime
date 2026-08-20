@@ -26,7 +26,7 @@ export type DestinationSearchStatus =
 
 export interface DestinationSearchRequest {
   controller: AbortController;
-  timer: ReturnType<typeof setTimeout> | null;
+  timer: number | null;
 }
 
 export function useDestinationSuggestions(
@@ -47,6 +47,8 @@ export function useDestinationSuggestions(
   useEffect(() => {
     const query = input.trim();
     const selectedCurrentValue = selection?.label === query;
+    // Repõe imediatamente as sugestões locais antes de iniciar a pesquisa remota.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSuggestions(localSuggestions);
 
     if (!query) {
@@ -72,7 +74,7 @@ export function useDestinationSuggestions(
       controller,
       timer: null,
     };
-    searchRequest.timer = setTimeout(async () => {
+    searchRequest.timer = window.setTimeout(async () => {
       searchRequest.timer = null;
       try {
         const remoteSuggestions = await searchPlacePredictions(
@@ -127,7 +129,7 @@ export function cancelDestinationSearch(
     return;
   }
   if (searchRequest.timer !== null) {
-    clearTimeout(searchRequest.timer);
+    window.clearTimeout(searchRequest.timer);
     searchRequest.timer = null;
   }
   searchRequest.controller.abort();

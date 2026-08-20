@@ -5,12 +5,6 @@ import nextTypeScript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextCoreWebVitals,
   ...nextTypeScript,
-  {
-    rules: {
-      "react-hooks/immutability": "off",
-      "react-hooks/set-state-in-effect": "off",
-    },
-  },
   globalIgnores([
     ".next/**",
     ".vercel/**",

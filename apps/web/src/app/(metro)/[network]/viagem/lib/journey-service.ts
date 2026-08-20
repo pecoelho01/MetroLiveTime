@@ -8,7 +8,10 @@ import {
   isResolvedDestination,
   normalizeJourneyInput,
 } from "@/app/(metro)/[network]/viagem/lib/journey-search";
-import { lisbonTransportInterfaces } from "@/app/(metro)/[network]/viagem/lib/data";
+import {
+  lisbonTransportInterfaces,
+  type TransportInterface,
+} from "@/app/(metro)/[network]/viagem/lib/data";
 import type {
   Coordinates,
   DestinationSuggestion,
@@ -20,11 +23,6 @@ import { normalizeText } from "@/app/lib/text";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 const MAX_METRO_WALKING_DISTANCE = 1_200;
-
-interface TransportInterface {
-  stationCode: string;
-  keywords: string[];
-}
 
 export class JourneyPlanningError extends Error {
   constructor(
@@ -179,9 +177,7 @@ function findTransportInterface(
   }
 
   const normalizedQuery = normalizeText(destinationQuery);
-  const interfaces = lisbonTransportInterfaces as unknown as TransportInterface[];
-
-  return interfaces.find((transportInterface) => (
+  return lisbonTransportInterfaces.find((transportInterface) => (
     transportInterface.keywords.some((keyword) => (
       normalizedQuery.includes(normalizeText(keyword))
     ))

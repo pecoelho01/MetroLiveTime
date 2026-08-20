@@ -57,6 +57,8 @@ export function useDepartures(
   }, [network, station]);
 
   useEffect(() => {
+    // Inicia a sincronização e o polling sempre que muda a estação selecionada.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
     if (!station) return;
 

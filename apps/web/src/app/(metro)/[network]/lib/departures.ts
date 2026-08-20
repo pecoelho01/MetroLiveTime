@@ -137,14 +137,12 @@ function lineFromDestination(value: unknown, station: Station, apiLine: unknown,
   if (normalizedApiLine) return normalizedApiLine;
 
   const key = String(value ?? "");
-  const lineOptions = destinationLineOptions as unknown as Record<string, string[]>;
-  const linesByDestination = destinationLines as Record<string, string>;
-  const options = lineOptions[key]
-    || (linesByDestination[key]
-      ? [linesByDestination[key]]
+  const options = destinationLineOptions[key]
+    || (destinationLines[key]
+      ? [destinationLines[key]]
       : []);
 
-  return station.lines.find((line) => options.includes(line as never)) || options[0] || station.lines[0] || "";
+  return station.lines.find((line) => options.includes(line)) || options[0] || station.lines[0] || "";
 }
 
 export function directionSide(

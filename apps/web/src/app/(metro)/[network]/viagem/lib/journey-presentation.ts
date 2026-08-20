@@ -14,15 +14,6 @@ import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 const BETWEEN_STATIONS_SECONDS = 105;
 const TRANSFER_SECONDS = 4 * 60;
 
-interface AccessGuide {
-  entrance?: string;
-  exit?: string;
-  alternatives?: Array<{
-    keywords: string[];
-    label: string;
-  }>;
-}
-
 export interface RenderedSegment {
   segment: JourneySegment;
   departure: Date;
@@ -89,11 +80,7 @@ export function getAccessGuide(
     return recommendedExit.label;
   }
 
-  const guides = journeyAccessGuides as unknown as Record<
-    string,
-    Record<string, AccessGuide>
-  >;
-  const guide = guides[network.id]?.[station.code];
+  const guide = journeyAccessGuides[network.id][station.code];
   if (!guide) {
     return type === "entrance"
       ? `Usa o acesso principal da estação ${station.name}.`

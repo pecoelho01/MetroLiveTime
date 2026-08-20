@@ -24,6 +24,8 @@ export function useSegmentLiveWaits(
       && result.segments.length > 0
     );
     if (!canUseLiveTimes) {
+      // Remove tempos da viagem anterior quando o novo percurso não suporta dados em direto.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLiveWaits({});
       return;
     }

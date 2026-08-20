@@ -1,6 +1,32 @@
+import type { NetworkId } from "@/app/lib/metro/types";
+
 // Acessos recomendados e interfaces de transporte usadas no planeador.
 
-export const journeyAccessGuides = {
+export interface AccessGuide {
+  entrance?: string;
+  exit?: string;
+  alternatives?: Array<{
+    keywords: string[];
+    label: string;
+  }>;
+}
+
+export interface TransportInterface {
+  stationCode: string;
+  label: string;
+  connection: string;
+  keywords: string[];
+  connectionRules?: Array<{
+    keywords: string[];
+    connection: string;
+  }>;
+  coordinates: [number, number];
+}
+
+export const journeyAccessGuides: Record<
+  NetworkId,
+  Record<string, AccessGuide>
+> = {
   lisbon: {
     AP: {
       entrance: "Terminal 1 / zona de chegadas",
@@ -119,7 +145,7 @@ export const journeyAccessGuides = {
   },
 };
 
-export const lisbonTransportInterfaces = [
+export const lisbonTransportInterfaces: TransportInterface[] = [
   {
     stationCode: "CS",
     label: "Cais do Sodré",

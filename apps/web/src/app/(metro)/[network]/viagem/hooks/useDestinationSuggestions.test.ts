@@ -52,9 +52,7 @@ describe("cancelamento da pesquisa de destinos", () => {
     const searchStarted = vi.fn();
     const searchRequest: DestinationSearchRequest = {
       controller: new AbortController(),
-      timer: setTimeout(searchStarted, 450) as unknown as ReturnType<
-        typeof setTimeout
-      >,
+      timer: window.setTimeout(searchStarted, 450),
     };
 
     cancelDestinationSearch(searchRequest);

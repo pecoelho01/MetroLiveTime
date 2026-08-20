@@ -49,6 +49,8 @@ export function StationDetails({
   const [activePanel, setActivePanel] = useState<DetailPanel>("times");
 
   useEffect(() => {
+    // Uma nova estação deve abrir sempre no painel principal de tempos.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActivePanel("times");
   }, [station.code]);
 

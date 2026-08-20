@@ -32,6 +32,8 @@ export function useInterruptionSummary(
 
   useEffect(() => {
     if (network.id !== "lisbon") {
+      // A rede do Porto não disponibiliza este histórico remoto.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }
