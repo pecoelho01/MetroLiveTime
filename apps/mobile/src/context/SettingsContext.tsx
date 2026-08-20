@@ -24,7 +24,8 @@ interface SettingsContextValue extends MobileSettings {
   updateSetting: <Setting extends keyof MobileSettings>(
     setting: Setting,
     enabled: MobileSettings[Setting],
-  ) => Promise<void>;
+  ) => Promise<boolean>;
+  updateSettings: (changes: Partial<MobileSettings>) => Promise<boolean>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -52,12 +53,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     void loadSettings();
   }, []);
 
-  const updateSetting = useCallback(async <Setting extends keyof MobileSettings>(
-    setting: Setting,
-    enabled: MobileSettings[Setting],
-  ) => {
+  const updateSettings = useCallback(async (changes: Partial<MobileSettings>) => {
     const previousSettings = settingsRef.current;
-    const nextSettings = { ...previousSettings, [setting]: enabled };
+    const nextSettings = { ...previousSettings, ...changes };
 
     settingsRef.current = nextSettings;
     setSettings(nextSettings);
@@ -65,19 +63,27 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
     try {
       await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
+      return true;
     } catch {
       settingsRef.current = previousSettings;
       setSettings(previousSettings);
       setError("Não foi possível guardar a alteração às definições.");
+      return false;
     }
   }, []);
+
+  const updateSetting = useCallback(async <Setting extends keyof MobileSettings>(
+    setting: Setting,
+    enabled: MobileSettings[Setting],
+  ) => updateSettings({ [setting]: enabled }), [updateSettings]);
 
   const contextValue = useMemo<SettingsContextValue>(() => ({
     ...settings,
     loading,
     error,
     updateSetting,
-  }), [error, loading, settings, updateSetting]);
+    updateSettings,
+  }), [error, loading, settings, updateSetting, updateSettings]);
 
   return <SettingsContext.Provider value={contextValue}>{children}</SettingsContext.Provider>;
 }
