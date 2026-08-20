@@ -82,6 +82,35 @@ O Metro do Porto está temporariamente indisponível na aplicação web e mobile
 Mantém-se visível na escolha de rede com a indicação de manutenção, sem permitir
 o acesso às respetivas páginas.
 
+### Auditoria de worktrees
+
+Para identificar worktrees T3 antigas que podem estar a ocupar espaço:
+
+```bash
+npm run worktrees:audit
+```
+
+O comando apenas gera um relatório. Uma worktree só é considerada candidata
+quando está limpa, o respetivo commit já pertence a `main` e o último commit tem
+pelo menos 30 dias. A worktree atual, worktrees bloqueadas, branches não
+integradas e diretórios com alterações locais são preservados.
+
+Para instalar no macOS uma auditoria semanal ao domingo às 10:00:
+
+```bash
+npm run worktrees:audit:install
+```
+
+O agendamento nunca ativa a remoção. Os relatórios ficam em
+`~/Library/Logs/MetroLiveTime/worktree-audit.log`. Depois de rever uma simulação,
+a remoção das candidatas pode ser iniciada explicitamente com:
+
+```bash
+npm run worktrees:audit -- --apply
+```
+
+Este comando não usa `--force` nem elimina as branches associadas.
+
 ## Produção
 
 ```bash
