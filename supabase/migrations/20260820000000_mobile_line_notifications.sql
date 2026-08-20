@@ -35,29 +35,52 @@ create table public.mobile_notification_outbox (
   status_text text not null,
   observed_at timestamptz not null,
   processed_at timestamptz,
+  claimed_at timestamptz,
+  claim_token uuid,
+  recipients_initialized boolean not null default false,
   attempts integer not null default 0 check (attempts >= 0),
   last_error text,
   created_at timestamptz not null default now()
+);
+
+create table public.mobile_notification_deliveries (
+  notification_id bigint not null references public.mobile_notification_outbox(id) on delete cascade,
+  expo_push_token text not null,
+  delivered_at timestamptz,
+  invalidated_at timestamptz,
+  attempts integer not null default 0 check (attempts >= 0),
+  last_error text,
+  updated_at timestamptz not null default now(),
+  primary key (notification_id, expo_push_token),
+  check (expo_push_token ~ '^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$'),
+  check (delivered_at is null or invalidated_at is null)
 );
 
 create index mobile_notification_outbox_pending_idx
   on public.mobile_notification_outbox (id)
   where processed_at is null;
 
+create index mobile_notification_deliveries_pending_idx
+  on public.mobile_notification_deliveries (notification_id)
+  where delivered_at is null and invalidated_at is null;
+
 alter table public.mobile_notification_devices enable row level security;
 alter table public.mobile_line_notification_subscriptions enable row level security;
 alter table public.mobile_line_notification_state enable row level security;
 alter table public.mobile_notification_outbox enable row level security;
+alter table public.mobile_notification_deliveries enable row level security;
 
 revoke all on table public.mobile_notification_devices from anon, authenticated;
 revoke all on table public.mobile_line_notification_subscriptions from anon, authenticated;
 revoke all on table public.mobile_line_notification_state from anon, authenticated;
 revoke all on table public.mobile_notification_outbox from anon, authenticated;
+revoke all on table public.mobile_notification_deliveries from anon, authenticated;
 
 grant select, insert, update, delete on table public.mobile_notification_devices to service_role;
 grant select, insert, update, delete on table public.mobile_line_notification_subscriptions to service_role;
 grant select, insert, update, delete on table public.mobile_line_notification_state to service_role;
 grant select, insert, update, delete on table public.mobile_notification_outbox to service_role;
+grant select, insert, update, delete on table public.mobile_notification_deliveries to service_role;
 grant usage, select on sequence public.mobile_notification_outbox_id_seq to service_role;
 
 create function public.set_mobile_notification_preferences(
@@ -187,84 +210,199 @@ begin
 end;
 $$;
 
-create function public.get_pending_mobile_notifications(notification_limit integer default 10)
+create function public.claim_mobile_notification_event(
+  notification_claim_token uuid,
+  notification_lease_seconds integer default 300
+)
 returns table (
   id bigint,
   network text,
   line text,
   event text,
   status_text text,
-  observed_at timestamptz
+  observed_at timestamptz,
+  expo_push_tokens text[]
 )
-language sql
-stable
+language plpgsql
 security definer
 set search_path = public
 as $$
-  select outbox.id, outbox.network, outbox.line, outbox.event,
-    outbox.status_text, outbox.observed_at
-  from public.mobile_notification_outbox outbox
-  where outbox.processed_at is null and outbox.attempts < 8
-  order by outbox.id
-  limit greatest(1, least(notification_limit, 50));
+declare
+  claimed_event public.mobile_notification_outbox%rowtype;
+begin
+  if notification_claim_token is null
+    or notification_lease_seconds is null
+    or notification_lease_seconds < 30
+    or notification_lease_seconds > 900 then
+    raise exception 'Invalid mobile notification claim';
+  end if;
+
+  select * into claimed_event
+    from public.mobile_notification_outbox outbox
+    where outbox.processed_at is null
+      and outbox.attempts < 8
+      and (
+        outbox.claimed_at is null
+        or outbox.claimed_at <= now() - make_interval(secs => notification_lease_seconds)
+      )
+    order by outbox.id
+    for update skip locked
+    limit 1;
+
+  if not found then
+    return;
+  end if;
+
+  if not claimed_event.recipients_initialized then
+    insert into public.mobile_notification_deliveries (notification_id, expo_push_token)
+      select claimed_event.id, devices.expo_push_token
+      from public.mobile_notification_devices devices
+      inner join public.mobile_line_notification_subscriptions subscriptions
+        on subscriptions.device_id = devices.device_id
+      where devices.enabled
+        and subscriptions.network = claimed_event.network
+        and subscriptions.line = claimed_event.line
+    on conflict do nothing;
+  end if;
+
+  update public.mobile_notification_outbox outbox
+    set claimed_at = now(),
+        claim_token = notification_claim_token,
+        recipients_initialized = true,
+        attempts = outbox.attempts + 1
+    where outbox.id = claimed_event.id;
+
+  return query
+    select claimed_event.id,
+      claimed_event.network,
+      claimed_event.line,
+      claimed_event.event,
+      claimed_event.status_text,
+      claimed_event.observed_at,
+      array(
+        select deliveries.expo_push_token
+        from public.mobile_notification_deliveries deliveries
+        where deliveries.notification_id = claimed_event.id
+          and deliveries.delivered_at is null
+          and deliveries.invalidated_at is null
+        order by deliveries.expo_push_token
+      );
+end;
 $$;
 
-create function public.get_mobile_notification_recipients(
-  notification_network text,
-  notification_line text
-)
-returns table (expo_push_token text)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select devices.expo_push_token
-  from public.mobile_notification_devices devices
-  inner join public.mobile_line_notification_subscriptions subscriptions
-    on subscriptions.device_id = devices.device_id
-  where devices.enabled
-    and subscriptions.network = notification_network
-    and subscriptions.line = notification_line;
-$$;
-
-create function public.complete_mobile_notification_outbox_event(
+create function public.record_mobile_notification_delivery_result(
   notification_id bigint,
+  notification_claim_token uuid,
+  notification_sent_tokens text[],
+  notification_invalid_tokens text[],
   notification_error text default null
 )
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = public
 as $$
-  update public.mobile_notification_outbox
-  set processed_at = case when notification_error is null then now() else null end,
-      attempts = attempts + 1,
-      last_error = left(notification_error, 500)
-  where id = notification_id and processed_at is null;
-$$;
+declare
+  pending_deliveries integer;
+begin
+  if notification_claim_token is null
+    or notification_sent_tokens is null
+    or notification_invalid_tokens is null
+    or exists (
+      select 1
+      from unnest(notification_sent_tokens) sent_token
+      where sent_token = any(notification_invalid_tokens)
+    ) then
+    raise exception 'Invalid mobile notification delivery result';
+  end if;
 
-create function public.disable_mobile_notification_tokens(notification_tokens text[])
-returns void
-language sql
-security definer
-set search_path = public
-as $$
-  update public.mobile_notification_devices
+  perform 1
+    from public.mobile_notification_outbox outbox
+    where outbox.id = notification_id
+      and outbox.processed_at is null
+      and outbox.claim_token = notification_claim_token
+    for update;
+
+  if not found then
+    raise exception 'Mobile notification claim is no longer active';
+  end if;
+
+  if exists (
+    select 1
+    from unnest(notification_sent_tokens || notification_invalid_tokens) supplied_token
+    where not exists (
+      select 1
+      from public.mobile_notification_deliveries deliveries
+      where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+        and deliveries.expo_push_token = supplied_token
+    )
+  ) then
+    raise exception 'Mobile notification result contains an unknown recipient';
+  end if;
+
+  update public.mobile_notification_deliveries deliveries
+    set delivered_at = now(),
+        attempts = deliveries.attempts + 1,
+        last_error = null,
+        updated_at = now()
+    where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+      and deliveries.expo_push_token = any(notification_sent_tokens)
+      and deliveries.delivered_at is null
+      and deliveries.invalidated_at is null;
+
+  update public.mobile_notification_deliveries deliveries
+    set invalidated_at = now(),
+        attempts = deliveries.attempts + 1,
+        last_error = 'DeviceNotRegistered',
+        updated_at = now()
+    where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+      and deliveries.expo_push_token = any(notification_invalid_tokens)
+      and deliveries.delivered_at is null
+      and deliveries.invalidated_at is null;
+
+  update public.mobile_notification_devices devices
     set enabled = false, updated_at = now()
-    where expo_push_token = any(notification_tokens);
+    where devices.expo_push_token = any(notification_invalid_tokens);
+
+  if notification_error is not null then
+    update public.mobile_notification_deliveries deliveries
+      set attempts = deliveries.attempts + 1,
+          last_error = left(notification_error, 500),
+          updated_at = now()
+      where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+        and deliveries.delivered_at is null
+        and deliveries.invalidated_at is null;
+  end if;
+
+  select count(*) into pending_deliveries
+    from public.mobile_notification_deliveries deliveries
+    where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+      and deliveries.delivered_at is null
+      and deliveries.invalidated_at is null;
+
+  update public.mobile_notification_outbox
+    set processed_at = case when pending_deliveries = 0 then now() else null end,
+        claimed_at = case
+          when pending_deliveries = 0 then null
+          when notification_error is null then now()
+          else claimed_at
+        end,
+        claim_token = case
+          when pending_deliveries > 0 and notification_error is null
+            then record_mobile_notification_delivery_result.notification_claim_token
+          else null
+        end,
+        last_error = left(notification_error, 500)
+    where id = record_mobile_notification_delivery_result.notification_id;
+end;
 $$;
 
 revoke all on function public.set_mobile_notification_preferences(text, boolean, text, text[]) from public, anon, authenticated;
 revoke all on function public.record_mobile_line_notification_snapshot(jsonb, timestamptz) from public, anon, authenticated;
-revoke all on function public.get_pending_mobile_notifications(integer) from public, anon, authenticated;
-revoke all on function public.get_mobile_notification_recipients(text, text) from public, anon, authenticated;
-revoke all on function public.complete_mobile_notification_outbox_event(bigint, text) from public, anon, authenticated;
-revoke all on function public.disable_mobile_notification_tokens(text[]) from public, anon, authenticated;
+revoke all on function public.claim_mobile_notification_event(uuid, integer) from public, anon, authenticated;
+revoke all on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text) from public, anon, authenticated;
 
 grant execute on function public.set_mobile_notification_preferences(text, boolean, text, text[]) to service_role;
 grant execute on function public.record_mobile_line_notification_snapshot(jsonb, timestamptz) to service_role;
-grant execute on function public.get_pending_mobile_notifications(integer) to service_role;
-grant execute on function public.get_mobile_notification_recipients(text, text) to service_role;
-grant execute on function public.complete_mobile_notification_outbox_event(bigint, text) to service_role;
-grant execute on function public.disable_mobile_notification_tokens(text[]) to service_role;
+grant execute on function public.claim_mobile_notification_event(uuid, integer) to service_role;
+grant execute on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text) to service_role;

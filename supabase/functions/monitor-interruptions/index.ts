@@ -1,32 +1,19 @@
+import {
+  dispatchPendingNotifications,
+  type ClaimedNotificationEvent,
+  type ExpoPushTicket,
+  type NotificationDeliveryResult,
+} from "./notification-dispatch.ts";
+
 const LINE_STATUS_URL = "https://app.metrolisboa.pt/status/getLinhas.php";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
-const EXPO_PUSH_TOKEN_PATTERN = /^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/;
-const EXPO_PUSH_BATCH_SIZE = 100;
+const NOTIFICATION_LEASE_SECONDS = 300;
 const LINES = [
   ["Azul", "azul"],
   ["Amarela", "amarela"],
   ["Verde", "verde"],
   ["Vermelha", "vermelha"],
 ] as const;
-
-interface NotificationEvent {
-  id: number;
-  network: "lisboa";
-  line: string;
-  event: "problem_started" | "problem_resolved";
-  status_text: string;
-  observed_at: string;
-}
-
-interface NotificationRecipient {
-  expo_push_token: string;
-}
-
-interface ExpoPushTicket {
-  status: "ok" | "error";
-  message?: string;
-  details?: { error?: string };
-}
 
 function normalizeText(value: string) {
   return value
@@ -100,7 +87,12 @@ Deno.serve(async (request) => {
       observed_at: observedAt,
     });
 
-    const dispatchedNotifications = await dispatchPendingNotifications();
+    const dispatchedNotifications = await dispatchPendingNotifications({
+      claimEvent: claimNotificationEvent,
+      createClaimToken: () => crypto.randomUUID(),
+      recordResult: recordNotificationDeliveryResult,
+      sendBatch: sendNotificationBatch,
+    });
 
     return Response.json({
       ok: true,
@@ -114,64 +106,10 @@ Deno.serve(async (request) => {
   }
 });
 
-async function dispatchPendingNotifications(): Promise<number> {
-  const pendingEvents = await callDatabaseRpc<NotificationEvent[]>(
-    "get_pending_mobile_notifications",
-    { notification_limit: 20 },
-  );
-  if (!Array.isArray(pendingEvents)) {
-    throw new Error("Pending notification response is invalid");
-  }
-
-  let dispatchedNotifications = 0;
-  let dispatchFailed = false;
-
-  for (const notificationEvent of pendingEvents) {
-    try {
-      validateNotificationEvent(notificationEvent);
-      const recipients = await notificationRecipients(notificationEvent);
-      await sendNotificationEvent(notificationEvent, recipients);
-      await completeNotificationEvent(notificationEvent.id, null);
-      dispatchedNotifications += recipients.length;
-    } catch (error) {
-      dispatchFailed = true;
-      await completeNotificationEvent(notificationEvent.id, safeErrorMessage(error));
-      console.error(
-        `Notification dispatch failed for outbox event ${notificationEvent.id}`,
-        safeErrorMessage(error),
-      );
-    }
-  }
-
-  if (dispatchFailed) throw new Error("One or more notification events failed");
-  return dispatchedNotifications;
-}
-
-async function notificationRecipients(
-  notificationEvent: NotificationEvent,
-): Promise<string[]> {
-  const response = await callDatabaseRpc<NotificationRecipient[]>(
-    "get_mobile_notification_recipients",
-    {
-      notification_network: notificationEvent.network,
-      notification_line: notificationEvent.line,
-    },
-  );
-  if (!Array.isArray(response)) throw new Error("Notification recipients response is invalid");
-
-  const tokens = response.map((recipient) => recipient?.expo_push_token);
-  if (!tokens.every((token) => typeof token === "string" && EXPO_PUSH_TOKEN_PATTERN.test(token))) {
-    throw new Error("A notification recipient has an invalid Expo push token");
-  }
-  return [...new Set(tokens as string[])];
-}
-
-async function sendNotificationEvent(
-  notificationEvent: NotificationEvent,
+async function sendNotificationBatch(
+  notificationEvent: ClaimedNotificationEvent,
   recipients: string[],
-): Promise<void> {
-  if (recipients.length === 0) return;
-
+): Promise<ExpoPushTicket[]> {
   const title = notificationEvent.event === "problem_started"
     ? `Problemas na Linha ${notificationEvent.line}`
     : `Linha ${notificationEvent.line} normalizada`;
@@ -185,61 +123,57 @@ async function sendNotificationEvent(
   const expoAccessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
   if (expoAccessToken) headers.authorization = `Bearer ${expoAccessToken}`;
 
-  const unregisteredTokens: string[] = [];
-  const pushErrors: string[] = [];
-  for (let offset = 0; offset < recipients.length; offset += EXPO_PUSH_BATCH_SIZE) {
-    const batchRecipients = recipients.slice(offset, offset + EXPO_PUSH_BATCH_SIZE);
-    const messages = batchRecipients.map((pushToken) => ({
-      to: pushToken,
-      title,
-      body,
-      channelId: "line-status",
-      data: {
-        network: notificationEvent.network,
-        line: notificationEvent.line,
-        event: notificationEvent.event,
-      },
-      sound: "default",
-    }));
-    const response = await fetch(EXPO_PUSH_URL, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(messages),
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!response.ok) throw new Error(`Expo push HTTP ${response.status}`);
+  const messages = recipients.map((pushToken) => ({
+    to: pushToken,
+    title,
+    body,
+    channelId: "line-status",
+    data: {
+      network: notificationEvent.network,
+      line: notificationEvent.line,
+      event: notificationEvent.event,
+    },
+    sound: "default",
+  }));
+  const response = await fetch(EXPO_PUSH_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(messages),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`Expo push HTTP ${response.status}`);
 
-    const payload = await response.json();
-    const tickets: ExpoPushTicket[] = payload?.data;
-    if (!Array.isArray(tickets) || tickets.length !== batchRecipients.length) {
-      throw new Error("Expo push response is invalid");
-    }
-
-    tickets.forEach((ticket, index) => {
-      if (ticket?.status === "ok") return;
-      if (ticket?.status === "error" && ticket.details?.error === "DeviceNotRegistered") {
-        unregisteredTokens.push(batchRecipients[index]);
-        return;
-      }
-      pushErrors.push(ticket?.message || "Unknown Expo push ticket error");
-    });
-  }
-
-  if (unregisteredTokens.length > 0) {
-    await callDatabaseRpc("disable_mobile_notification_tokens", {
-      notification_tokens: unregisteredTokens,
-    });
-  }
-  if (pushErrors.length > 0) throw new Error(pushErrors.join("; ").slice(0, 500));
+  const payload = await response.json();
+  return payload?.data as ExpoPushTicket[];
 }
 
-async function completeNotificationEvent(
+async function claimNotificationEvent(
+  claimToken: string,
+): Promise<ClaimedNotificationEvent | null> {
+  const claimedEvents = await callDatabaseRpc<ClaimedNotificationEvent[]>(
+    "claim_mobile_notification_event",
+    {
+      notification_claim_token: claimToken,
+      notification_lease_seconds: NOTIFICATION_LEASE_SECONDS,
+    },
+  );
+  if (!Array.isArray(claimedEvents) || claimedEvents.length > 1) {
+    throw new Error("Claimed notification response is invalid");
+  }
+  return claimedEvents[0] ?? null;
+}
+
+async function recordNotificationDeliveryResult(
   notificationId: number,
-  notificationError: string | null,
+  claimToken: string,
+  deliveryResult: NotificationDeliveryResult,
 ): Promise<void> {
-  await callDatabaseRpc("complete_mobile_notification_outbox_event", {
+  await callDatabaseRpc("record_mobile_notification_delivery_result", {
     notification_id: notificationId,
-    notification_error: notificationError,
+    notification_claim_token: claimToken,
+    notification_sent_tokens: deliveryResult.sentTokens,
+    notification_invalid_tokens: deliveryResult.invalidTokens,
+    notification_error: deliveryResult.error,
   });
 }
 
@@ -272,21 +206,6 @@ async function callDatabaseRpc<ResponsePayload = unknown>(
     return JSON.parse(responseText) as ResponsePayload;
   } catch {
     throw new Error(`Database RPC ${rpcName} returned invalid JSON`);
-  }
-}
-
-function validateNotificationEvent(notificationEvent: NotificationEvent) {
-  if (
-    !notificationEvent
-    || !Number.isInteger(notificationEvent.id)
-    || notificationEvent.network !== "lisboa"
-    || !LINES.some(([line]) => line === notificationEvent.line)
-    || !["problem_started", "problem_resolved"].includes(notificationEvent.event)
-    || typeof notificationEvent.status_text !== "string"
-    || !notificationEvent.status_text.trim()
-    || typeof notificationEvent.observed_at !== "string"
-  ) {
-    throw new Error("Pending notification event is invalid");
   }
 }
 
