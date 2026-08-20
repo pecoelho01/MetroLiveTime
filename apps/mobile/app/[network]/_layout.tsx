@@ -1,10 +1,13 @@
 import { Redirect, router, Tabs, useLocalSearchParams } from "expo-router";
 import { Pressable, StyleSheet, Text, type ColorValue } from "react-native";
 import { isNetworkAvailable } from "@/networkAvailability";
-import { colors } from "@/theme";
+import { useTheme } from "@/context/SettingsContext";
+import type { ColorPalette } from "@/theme";
 
 export default function NetworkLayout() {
   const { network } = useLocalSearchParams<{ network?: string }>();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
 
   if (!isNetworkAvailable(network)) {
     return <Redirect href="/" />;
@@ -48,12 +51,12 @@ export default function NetworkLayout() {
         }}
       />
       <Tabs.Screen
-        name="sobre"
+        name="settings"
         options={{
-          href: network ? { pathname: "/[network]/sobre", params: { network } } : null,
-          title: "Sobre",
+          href: network ? { pathname: "/[network]/settings", params: { network } } : null,
+          title: "Definições",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon color={color} focused={focused} symbol="ⓘ" />
+            <TabIcon color={color} focused={focused} symbol="⚙" />
           ),
         }}
       />
@@ -67,6 +70,8 @@ export default function NetworkLayout() {
 }
 
 function SwitchNetworkButton() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <Pressable
       accessibilityRole="button"
@@ -87,6 +92,8 @@ function TabIcon({
   focused: boolean;
   symbol: string;
 }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <Text style={[styles.tabIcon, { color }, focused && styles.tabIconActive]}>
       {symbol}
@@ -94,7 +101,8 @@ function TabIcon({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   headerTitle: {
     fontFamily: "monospace",
     fontSize: 17,
@@ -140,4 +148,5 @@ const styles = StyleSheet.create({
   tabIconActive: {
     fontWeight: "800",
   },
-});
+  });
+}

@@ -12,9 +12,12 @@ import { getLineStatus } from "@/api/client";
 import type { StatusResponse } from "@/api/contracts";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
-import { colors, lineColor, statusColor } from "@/theme";
+import { useTheme } from "@/context/SettingsContext";
+import { lineColor, statusColor, type ColorPalette } from "@/theme";
 
 export default function LinesScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const parameters = useLocalSearchParams<{ network?: string }>();
   const { findNetwork, loading: catalogLoading } = useCatalog();
   const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -78,15 +81,15 @@ export default function LinesScreen() {
           {status?.lines.map((lineStatus) => (
             <View
               key={lineStatus.line}
-              style={[styles.lineCard, { borderLeftColor: lineColor(lineStatus.line) }]}
+              style={[styles.lineCard, { borderLeftColor: lineColor(lineStatus.line, colors) }]}
             >
               <View style={styles.lineTop}>
-                <TrainIcon color={lineColor(lineStatus.line)} />
+                <TrainIcon color={lineColor(lineStatus.line, colors)} />
                 <Text style={styles.lineName}>Linha {lineStatus.line}</Text>
               </View>
               <View style={styles.statusState}>
                 <View
-                  style={[styles.statusLed, { backgroundColor: statusColor(lineStatus.state) }]}
+                  style={[styles.statusLed, { backgroundColor: statusColor(lineStatus.state, colors) }]}
                 />
                 <Text style={styles.lineStatus}>{lineStatus.label}</Text>
               </View>
@@ -108,6 +111,8 @@ export default function LinesScreen() {
 }
 
 function TrainIcon({ color }: { color: string }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={[styles.trainIcon, { backgroundColor: color }]}>
       <View style={styles.trainBody}>
@@ -128,7 +133,8 @@ function formatUpdatedAt(timestamp: string): string {
     : date.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -273,4 +279,5 @@ const styles = StyleSheet.create({
     marginTop: 20,
     textAlign: "center",
   },
-});
+  });
+}

@@ -3,10 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { useCatalog } from "@/context/CatalogContext";
+import { useTheme } from "@/context/SettingsContext";
 import { isNetworkAvailable } from "@/networkAvailability";
-import { colors } from "@/theme";
+import type { ColorPalette } from "@/theme";
 
 export default function NetworkChoiceScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const { networks, loading, error, reload } = useCatalog();
 
   if (loading && networks.length === 0) return <LoadingState label="A carregar redes…" />;
@@ -65,7 +68,8 @@ export default function NetworkChoiceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -157,4 +161,5 @@ const styles = StyleSheet.create({
     marginTop: 40,
     textAlign: "center",
   },
-});
+  });
+}

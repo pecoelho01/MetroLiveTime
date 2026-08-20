@@ -1,19 +1,24 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Station } from "@/api/contracts";
 import { LineMarkers } from "@/components/LineMarkers";
-import { colors } from "@/theme";
+import { useTheme } from "@/context/SettingsContext";
+import type { ColorPalette } from "@/theme";
 
 export function StationRow({
   station,
   favorite,
   onOpen,
   onToggleFavorite,
+  showCode = true,
 }: {
   station: Station;
   favorite: boolean;
   onOpen: () => void;
   onToggleFavorite: () => void;
+  showCode?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.row}>
       <Pressable
@@ -25,7 +30,7 @@ export function StationRow({
         <Text style={styles.stationName}>{station.name}</Text>
         <View style={styles.stationMeta}>
           <LineMarkers lines={station.lines} />
-          <Text style={styles.stationCode}>{station.code}</Text>
+          {showCode ? <Text style={styles.stationCode}>{station.code}</Text> : null}
         </View>
       </Pressable>
       <Pressable
@@ -46,7 +51,8 @@ export function StationRow({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   row: {
     minHeight: 82,
     flexDirection: "row",
@@ -90,9 +96,10 @@ const styles = StyleSheet.create({
     fontSize: 27,
   },
   favoriteActive: {
-    color: "#D39200",
+    color: colors.warning,
   },
   pressed: {
     opacity: 0.55,
   },
-});
+  });
+}
