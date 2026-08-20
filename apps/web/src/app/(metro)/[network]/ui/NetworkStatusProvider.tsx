@@ -53,6 +53,8 @@ export function NetworkStatusProvider({
   }, [network.dataMode]);
 
   useEffect(() => {
+    // Inicia a consulta remota e mantém o estado da rede sincronizado por polling.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
     const timer = window.setInterval(() => {
       if (!document.hidden) void refresh();

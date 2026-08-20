@@ -306,9 +306,7 @@ function lineFromPrediction(
   }
 
   const destinationCode = String(destination || "").trim();
-  const lineOptions = (
-    destinationLineOptions as unknown as Record<string, string[]>
-  )[destinationCode];
+  const lineOptions = destinationLineOptions[destinationCode];
   if (lineOptions) {
     const matchingLines = lineOptions.filter((lineName) => (
       stationLines.includes(lineName)
@@ -316,9 +314,7 @@ function lineFromPrediction(
     return matchingLines.length === 1 ? matchingLines[0] : "";
   }
 
-  const destinationLine = (
-    destinationLines as Record<string, string>
-  )[destinationCode];
+  const destinationLine = destinationLines[destinationCode];
   return stationLines.includes(destinationLine) ? destinationLine : "";
 }
 

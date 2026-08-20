@@ -33,8 +33,6 @@ export function requestText(url: string | URL, options: ExternalRequestOptions =
           ...(options.headers || {}),
           ...(body ? { "content-length": Buffer.byteLength(body) } : {}),
         },
-        // A API legada do Metro de Lisboa nem sempre apresenta a cadeia completa.
-        rejectUnauthorized: target.hostname !== "api.metrolisboa.pt",
       },
       (response) => {
         let text = "";

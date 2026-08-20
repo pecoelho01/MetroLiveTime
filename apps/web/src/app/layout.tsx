@@ -51,7 +51,9 @@ const themeScript = `
       savedTheme === "dark" || savedTheme === "light"
         ? savedTheme
         : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  } catch {}
+  } catch {
+    // Mantém o tema definido pelo CSS quando o armazenamento local não está disponível.
+  }
 `;
 
 const serviceWorkerScript = `

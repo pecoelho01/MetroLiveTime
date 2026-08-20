@@ -278,14 +278,9 @@ function resolveLine(
   }
 
   const destinationKey = String(destinationValue ?? "");
-  const lineOptions = destinationLineOptions as unknown as Record<
-    string,
-    string[]
-  >;
-  const linesByDestination = destinationLines as Record<string, string>;
-  const candidates = lineOptions[destinationKey]
-    ?? (linesByDestination[destinationKey]
-      ? [linesByDestination[destinationKey]]
+  const candidates = destinationLineOptions[destinationKey]
+    ?? (destinationLines[destinationKey]
+      ? [destinationLines[destinationKey]]
       : []);
 
   return station.lines.find((line) => candidates.includes(line))
@@ -338,9 +333,7 @@ function destinationLabel(
   network: NetworkConfig,
 ): string {
   const destinationKey = String(value ?? "");
-  const officialName = (
-    destinationNames as unknown as Record<string, string>
-  )[destinationKey];
+  const officialName = destinationNames[destinationKey];
   const stationName = network.stations.find(
     (station) => station.code === destinationKey,
   )?.name;

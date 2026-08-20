@@ -1,4 +1,16 @@
-export const portoMetroData = {
+import type { NetworkConfig } from "@/app/lib/metro/types";
+
+type PortoMetroData = Pick<
+  NetworkConfig,
+  | "stations"
+  | "coordinates"
+  | "lineRoutes"
+  | "lineTerminals"
+  | "lineHeadwayMinutes"
+  | "lineClass"
+>;
+
+export const portoMetroData: PortoMetroData = {
   "stations": [
     {
       "code": "P5697",

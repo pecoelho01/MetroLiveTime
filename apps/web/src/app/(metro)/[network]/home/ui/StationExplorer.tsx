@@ -45,6 +45,8 @@ export function StationExplorer({
   const lineDisruptions = getLineDisruptions(network, lineStatuses);
 
   useEffect(() => {
+    // A navegação pode fornecer uma estação inicial diferente sem remontar o explorador.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedStation(initialStation);
     setSearch(initialStation?.name || "");
   }, [initialStation]);

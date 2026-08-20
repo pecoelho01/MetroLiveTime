@@ -97,4 +97,29 @@ describe("limite de pedidos externos", () => {
 
     expect(requestClientIdentifier(request)).toBe("203.0.113.20");
   });
+
+  it("não permite contornar o limite do PIN com x-forwarded-for forjado", async () => {
+    const {
+      clientAttemptState,
+      recordFailedAttempt,
+    } = await import("@/server/admin-auth");
+    const firstRequest = new Request(
+      "https://metrolivetime.pt/api/admin-auth",
+      { headers: { "x-forwarded-for": "198.51.100.10" } },
+    );
+    const secondRequest = new Request(
+      "https://metrolivetime.pt/api/admin-auth",
+      { headers: { "x-forwarded-for": "203.0.113.20" } },
+    );
+    const now = 1_000;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      recordFailedAttempt(firstRequest, now);
+    }
+
+    expect(clientAttemptState(secondRequest, now)).toMatchObject({
+      remaining: 0,
+      retryAfter: 900,
+    });
+  });
 });

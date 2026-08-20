@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createHttpError } from "@/server/http";
+import { requestClientIdentifier } from "@/server/request-rate-limit";
 
 export const ADMIN_COOKIE_NAME = "metro_admin_session";
 const SESSION_DURATION_MS = 8 * 60 * 60 * 1_000;
@@ -108,9 +109,7 @@ export function parseCookies(header: string): Record<string, string> {
 }
 
 function clientIdentifier(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0].trim()
-    || request.headers.get("x-real-ip")
-    || "unknown";
+  return requestClientIdentifier(request);
 }
 
 function cleanExpiredAttempts(now: number) {

@@ -8,6 +8,8 @@ export function useFavoriteStations(network: NetworkConfig) {
   const storageKey = `metro-favorite-stations-${network.id}`;
 
   useEffect(() => {
+    // Sincroniza o estado React com o armazenamento externo ao mudar de rede.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFavoriteCodes(readFavoriteCodes(storageKey, network));
   }, [network, storageKey]);
 
