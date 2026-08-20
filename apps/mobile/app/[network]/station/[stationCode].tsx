@@ -94,9 +94,13 @@ export default function StationDeparturesScreen() {
               pathname: "/[network]",
               params: { network: network.slug },
             })}
-            style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.actionButton,
+              styles.changeStationButton,
+              pressed && styles.pressed,
+            ]}
           >
-            <Text style={styles.actionLabel}>Mudar estação</Text>
+            <Text style={[styles.actionLabel, styles.changeStationLabel]}>Mudar estação</Text>
           </Pressable>
         </View>
 
@@ -229,6 +233,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     textTransform: "uppercase",
+  },
+  changeStationButton: {
+    backgroundColor: colors.text,
+    borderColor: colors.text,
+  },
+  changeStationLabel: {
+    color: colors.surface,
   },
   favoriteActive: {
     color: colors.primary,

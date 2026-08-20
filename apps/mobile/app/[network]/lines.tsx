@@ -251,6 +251,7 @@ const styles = StyleSheet.create({
   },
   lineStatus: {
     color: colors.text,
+    fontFamily: "monospace",
     fontSize: 18,
     fontWeight: "800",
   },
