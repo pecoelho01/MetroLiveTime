@@ -15,9 +15,12 @@ import { LineMarkers } from "@/components/LineMarkers";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
 import { useFavorites } from "@/context/FavoritesContext";
-import { colors, lineColor } from "@/theme";
+import { useTheme } from "@/context/SettingsContext";
+import { lineColor, type ColorPalette } from "@/theme";
 
 export default function StationDeparturesScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const parameters = useLocalSearchParams<{ network?: string; stationCode?: string }>();
   const { findNetwork, loading: catalogLoading } = useCatalog();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -143,9 +146,11 @@ export default function StationDeparturesScreen() {
 }
 
 function DepartureCard({ group }: { group: DepartureGroup }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.departureGroup}>
-      <View style={[styles.lineAccent, { backgroundColor: lineColor(group.line) }]} />
+      <View style={[styles.lineAccent, { backgroundColor: lineColor(group.line, colors) }]} />
       <View style={styles.directionHeader}>
         <View style={styles.directionTitle}>
           <Text style={styles.destinationLabel}>Sentido</Text>
@@ -184,7 +189,8 @@ function formatUpdatedAt(timestamp: string): string {
     : date.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.surface,
@@ -366,4 +372,5 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.55,
   },
-});
+  });
+}

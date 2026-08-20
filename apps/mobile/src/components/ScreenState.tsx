@@ -1,7 +1,10 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "@/theme";
+import { useTheme } from "@/context/SettingsContext";
+import type { ColorPalette } from "@/theme";
 
 export function LoadingState({ label = "A carregar…" }: { label?: string }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container} accessibilityRole="progressbar">
       <ActivityIndicator size="large" color={colors.primary} />
@@ -17,6 +20,8 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
       <Text style={styles.errorTitle}>Não foi possível carregar</Text>
@@ -34,7 +39,8 @@ export function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
@@ -68,4 +74,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-});
+  });
+}

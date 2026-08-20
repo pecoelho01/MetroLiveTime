@@ -1,6 +1,6 @@
 import type { LineState } from "@/api/contracts";
 
-export const colors = {
+export const lightColors = {
   background: "#FFFFFF",
   surface: "#FFFFFF",
   surfaceMuted: "#E8EEF0",
@@ -16,6 +16,27 @@ export const colors = {
   success: "#237A45",
 } as const;
 
+export const darkColors: ColorPalette = {
+  background: "#101719",
+  surface: "#172126",
+  surfaceMuted: "#243238",
+  text: "#F2F6F7",
+  textMuted: "#A8B8BE",
+  primary: "#55C7B8",
+  primaryPressed: "#80D9CE",
+  border: "#314249",
+  borderStrong: "#4A5E66",
+  warning: "#F2BC5B",
+  warningBackground: "#382B16",
+  danger: "#FF8585",
+  success: "#65C98B",
+};
+
+export type ColorPalette = Record<keyof typeof lightColors, string>;
+
+// Mantido para código sem contexto visual, como helpers de estado.
+export const colors = lightColors;
+
 const lineColors: Record<string, string> = {
   Azul: "#1769AA",
   Amarela: "#D39B00",
@@ -30,13 +51,13 @@ const lineColors: Record<string, string> = {
   F: "#E8792E",
 };
 
-export function lineColor(line: string): string {
-  return lineColors[line] ?? colors.textMuted;
+export function lineColor(line: string, palette: ColorPalette = lightColors): string {
+  return lineColors[line] ?? palette.textMuted;
 }
 
-export function statusColor(state: LineState): string {
-  if (state === "operational") return colors.success;
-  if (state === "delayed") return colors.warning;
-  if (state === "interrupted") return colors.danger;
-  return colors.textMuted;
+export function statusColor(state: LineState, palette: ColorPalette = lightColors): string {
+  if (state === "operational") return palette.success;
+  if (state === "delayed") return palette.warning;
+  if (state === "interrupted") return palette.danger;
+  return palette.textMuted;
 }

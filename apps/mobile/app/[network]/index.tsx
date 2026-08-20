@@ -13,23 +13,35 @@ import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { StationRow } from "@/components/StationRow";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
 import { useFavorites } from "@/context/FavoritesContext";
-import { colors } from "@/theme";
+import { useSettings, useTheme } from "@/context/SettingsContext";
+import type { ColorPalette } from "@/theme";
 
 export default function StationListScreen() {
   const parameters = useLocalSearchParams<{ network?: string }>();
   const { findNetwork, loading, error, reload } = useCatalog();
   const { isFavorite, toggleFavorite, error: favoritesError } = useFavorites();
+  const { favoritesFirst, showStationCodes } = useSettings();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const [search, setSearch] = useState("");
   const network = findNetwork(parameters.network);
 
   const stations = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("pt-PT");
-    if (!network || !normalizedSearch) return network?.stations ?? [];
-    return network.stations.filter((station) => (
-      station.name.toLocaleLowerCase("pt-PT").includes(normalizedSearch)
-      || station.lines.some((line) => line.toLocaleLowerCase("pt-PT").includes(normalizedSearch))
+    const matchingStations = !network
+      ? []
+      : network.stations.filter((station) => (
+        !normalizedSearch
+        || station.name.toLocaleLowerCase("pt-PT").includes(normalizedSearch)
+        || station.lines.some((line) => line.toLocaleLowerCase("pt-PT").includes(normalizedSearch))
+      ));
+
+    if (!network || !favoritesFirst) return matchingStations;
+    return [...matchingStations].sort((firstStation, secondStation) => (
+      Number(isFavorite(network.slug, secondStation.code))
+      - Number(isFavorite(network.slug, firstStation.code))
     ));
-  }, [network, search]);
+  }, [favoritesFirst, isFavorite, network, search]);
 
   if (loading && !network) return <LoadingState label="A carregar estações…" />;
   if (error && !network) return <ErrorState message={error} onRetry={() => void reload()} />;
@@ -96,6 +108,7 @@ export default function StationListScreen() {
               params: { network: network.slug, stationCode: station.code },
             })}
             onToggleFavorite={() => void toggleFavorite(network.slug, station.code)}
+            showCode={showStationCodes}
           />
         )}
       />
@@ -104,6 +117,8 @@ export default function StationListScreen() {
 }
 
 function NavigationButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <Pressable
       accessibilityRole="button"
@@ -115,7 +130,8 @@ function NavigationButton({ label, onPress }: { label: string; onPress: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -217,4 +233,5 @@ const styles = StyleSheet.create({
     padding: 28,
     textAlign: "center",
   },
-});
+  });
+}

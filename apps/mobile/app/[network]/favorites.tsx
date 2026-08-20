@@ -5,7 +5,8 @@ import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { StationRow } from "@/components/StationRow";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
 import { useFavorites } from "@/context/FavoritesContext";
-import { colors } from "@/theme";
+import { useSettings, useTheme } from "@/context/SettingsContext";
+import type { ColorPalette } from "@/theme";
 
 export default function FavoritesScreen() {
   const parameters = useLocalSearchParams<{ network?: string }>();
@@ -17,6 +18,9 @@ export default function FavoritesScreen() {
     toggleFavorite,
   } = useFavorites();
   const network = findNetwork(parameters.network);
+  const { showStationCodes } = useSettings();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
 
   if ((catalogLoading || favoritesLoading) && !network) {
     return <LoadingState label="A carregar favoritos…" />;
@@ -52,6 +56,7 @@ export default function FavoritesScreen() {
               params: { network: network.slug, stationCode: station.code },
             })}
             onToggleFavorite={() => void toggleFavorite(network.slug, station.code)}
+            showCode={showStationCodes}
           />
         )}
       />
@@ -59,7 +64,8 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -85,4 +91,5 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: "center",
   },
-});
+  });
+}
