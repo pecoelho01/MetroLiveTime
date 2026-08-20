@@ -6,6 +6,7 @@ export interface ExternalRequestOptions {
   headers?: Record<string, string>;
   body?: string;
   timeout?: number;
+  agent?: http.Agent;
 }
 
 export interface TextResponse {
@@ -29,6 +30,7 @@ export function requestText(url: string | URL, options: ExternalRequestOptions =
       target,
       {
         method: options.method || "GET",
+        agent: options.agent,
         headers: {
           ...(options.headers || {}),
           ...(body ? { "content-length": Buffer.byteLength(body) } : {}),

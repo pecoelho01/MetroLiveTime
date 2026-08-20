@@ -1,9 +1,14 @@
+import https from "node:https";
 import { createHttpError, fetchJson } from "@/server/http";
 
 const METRO_API_BASE_URL =
   "https://api.metrolisboa.pt:8243/estadoServicoML/1.0.1";
 const METRO_TOKEN_URL = "https://api.metrolisboa.pt:8243/token";
 const TOKEN_EXPIRY_MARGIN_MS = 30_000;
+// A API do Metro não envia a cadeia completa; mantém esta exceção limitada a este host.
+const metroHttpsAgent = new https.Agent({
+  rejectUnauthorized: false,
+});
 
 interface MetroAccessToken {
   access_token?: string;
@@ -38,6 +43,7 @@ export class MetroApiClient {
         authorization: `Bearer ${accessToken}`,
       },
       timeout: remainingTimeout(deadline),
+      agent: metroHttpsAgent,
     });
   }
 
@@ -79,6 +85,7 @@ export class MetroApiClient {
       },
       body: "grant_type=client_credentials",
       timeout,
+      agent: metroHttpsAgent,
     });
 
     if (!token.access_token) {
