@@ -2,6 +2,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CatalogProvider } from "@/context/CatalogContext";
 import { FavoritesProvider } from "@/context/FavoritesContext";
 import { SettingsProvider } from "@/context/SettingsContext";
+import { NotificationsProvider } from "@/context/NotificationsContext";
 import { ThemedNavigation } from "@/components/ThemedNavigation";
 
 export default function RootLayout() {
@@ -10,7 +11,9 @@ export default function RootLayout() {
       <CatalogProvider>
         <FavoritesProvider>
           <SettingsProvider>
-            <ThemedNavigation />
+            <NotificationsProvider>
+              <ThemedNavigation />
+            </NotificationsProvider>
           </SettingsProvider>
         </FavoritesProvider>
       </CatalogProvider>

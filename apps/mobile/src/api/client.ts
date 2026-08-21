@@ -38,13 +38,32 @@ export async function getLineStatus(network: NetworkSlug): Promise<StatusRespons
   return parseStatusResponse(payload);
 }
 
-async function requestJson(path: string): Promise<unknown> {
+export async function saveNotificationPreferences({
+  deviceId,
+  enabled,
+  expoPushToken,
+  subscriptions,
+}: {
+  deviceId: string;
+  enabled: boolean;
+  expoPushToken: string;
+  subscriptions: string[];
+}): Promise<void> {
+  await requestJson("/api/mobile/notifications", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ deviceId, enabled, expoPushToken, subscriptions }),
+  });
+}
+
+async function requestJson(path: string, options: RequestInit = {}): Promise<unknown> {
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${apiBaseUrl()}${path}`, {
-      headers: { accept: "application/json" },
+      ...options,
+      headers: { accept: "application/json", ...options.headers },
       signal: abortController.signal,
     });
     const payload: unknown = await response.json();

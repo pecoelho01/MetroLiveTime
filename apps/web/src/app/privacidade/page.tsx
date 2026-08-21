@@ -14,7 +14,23 @@ export default function PrivacyPage() {
         </div>
 
         <div className="legal-copy">
-          <p>Última atualização: 13 de agosto de 2026.</p>
+          <p>Última atualização: 20 de agosto de 2026.</p>
+
+          <section>
+            <h2>Notificações da aplicação móvel</h2>
+            <p>
+              Quando ativas alertas de linhas, o MetroLiveTime guarda um
+              identificador aleatório da instalação, o token de notificações
+              fornecido pela Expo e as linhas selecionadas. Estes dados são
+              usados apenas para enviar avisos quando um problema começa ou é
+              resolvido.
+            </p>
+            <p>
+              Podes desativar os alertas nas definições da aplicação. Tokens
+              que deixem de ser aceites pelo serviço de notificações são
+              automaticamente desativados.
+            </p>
+          </section>
 
           <section>
             <h2>Pesquisa de destinos</h2>
@@ -48,7 +64,9 @@ export default function PrivacyPage() {
               <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
                 Política de Privacidade da Google
               </a>
-              . Em produção, a infraestrutura pode também recolher métricas
+              . O envio de alertas móveis utiliza os serviços de notificações
+              da Expo e das plataformas Apple ou Google. Em produção, a
+              infraestrutura pode também recolher métricas
               técnicas agregadas para diagnosticar desempenho e falhas.
             </p>
           </section>

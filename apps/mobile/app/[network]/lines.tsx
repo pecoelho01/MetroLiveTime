@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import { getLineStatus } from "@/api/client";
 import type { StatusResponse } from "@/api/contracts";
 import { ErrorState, LoadingState } from "@/components/ScreenState";
 import { isNetworkSlug, useCatalog } from "@/context/CatalogContext";
+import { useNotifications } from "@/context/NotificationsContext";
 import { useTheme } from "@/context/SettingsContext";
 import { lineColor, statusColor, type ColorPalette } from "@/theme";
 
@@ -20,6 +22,15 @@ export default function LinesScreen() {
   const styles = createStyles(colors);
   const parameters = useLocalSearchParams<{ network?: string }>();
   const { findNetwork, loading: catalogLoading } = useCatalog();
+  const {
+    available: notificationsAvailable,
+    busy: notificationsBusy,
+    error: notificationsError,
+    isLineSubscribed,
+    notificationsEnabled,
+    supportsLineNotifications,
+    toggleLineSubscription,
+  } = useNotifications();
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,6 +78,16 @@ export default function LinesScreen() {
           <Text style={styles.eyebrow}>Estado da rede · {network.shortLabel}</Text>
           <Text style={styles.title}>Linhas</Text>
         </View>
+        {supportsLineNotifications(network.slug) && !notificationsEnabled ? (
+          <View style={styles.notificationNotice}>
+            <Text style={styles.notificationNoticeTitle}>Alertas desativados</Text>
+            <Text style={styles.notificationNoticeText}>
+              {notificationsAvailable
+                ? "Ativa as notificações nas Definições para poderes seguir linhas com o sino."
+                : "Os alertas push exigem um development build no Android."}
+            </Text>
+          </View>
+        ) : null}
         {status?.availability === "unavailable" ? (
           <View style={styles.notice}>
             <Text style={styles.noticeTitle}>Informação em tempo real indisponível</Text>
@@ -86,6 +107,17 @@ export default function LinesScreen() {
               <View style={styles.lineTop}>
                 <TrainIcon color={lineColor(lineStatus.line, colors)} />
                 <Text style={styles.lineName}>Linha {lineStatus.line}</Text>
+                <LineNotificationButton
+                  disabled={
+                    notificationsBusy
+                    || !notificationsAvailable
+                    || !notificationsEnabled
+                    || !supportsLineNotifications(network.slug)
+                  }
+                  line={lineStatus.line}
+                  onPress={() => void toggleLineSubscription(network.slug, lineStatus.line)}
+                  subscribed={isLineSubscribed(network.slug, lineStatus.line)}
+                />
               </View>
               <View style={styles.statusState}>
                 <View
@@ -100,6 +132,10 @@ export default function LinesScreen() {
           ))}
         </View>
 
+        {notificationsError ? (
+          <Text accessibilityRole="alert" style={styles.inlineError}>{notificationsError}</Text>
+        ) : null}
+
         {status ? (
           <Text style={styles.updatedAt}>
             Atualizado às {formatUpdatedAt(status.generatedAt)} · puxa para atualizar
@@ -107,6 +143,55 @@ export default function LinesScreen() {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function LineNotificationButton({
+  disabled,
+  line,
+  onPress,
+  subscribed,
+}: {
+  disabled: boolean;
+  line: string;
+  onPress: () => void;
+  subscribed: boolean;
+}) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+  const label = subscribed
+    ? `Desativar alertas da Linha ${line}`
+    : `Ativar alertas da Linha ${line}`;
+
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ checked: subscribed, disabled }}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.notificationButton,
+        subscribed && styles.notificationButtonActive,
+        disabled && styles.notificationButtonDisabled,
+        pressed && styles.notificationButtonPressed,
+      ]}
+    >
+      <BellIcon color={subscribed ? colors.surface : colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function BellIcon({ color }: { color: string }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+  return (
+    <View style={styles.bellIcon}>
+      <View style={[styles.bellDome, { borderColor: color }]} />
+      <View style={[styles.bellBase, { backgroundColor: color }]} />
+      <View style={[styles.bellClapper, { backgroundColor: color }]} />
+    </View>
   );
 }
 
@@ -183,6 +268,25 @@ function createStyles(colors: ColorPalette) {
     fontSize: 14,
     lineHeight: 20,
   },
+  notificationNotice: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    borderWidth: 1,
+    gap: 5,
+    marginBottom: 16,
+    padding: 14,
+  },
+  notificationNoticeTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  notificationNoticeText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+  },
   inlineError: {
     color: colors.danger,
     fontSize: 14,
@@ -243,6 +347,50 @@ function createStyles(colors: ColorPalette) {
     fontFamily: "monospace",
     fontSize: 19,
     fontWeight: "800",
+  },
+  notificationButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderColor: colors.borderStrong,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  notificationButtonActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  notificationButtonDisabled: {
+    opacity: 0.4,
+  },
+  notificationButtonPressed: {
+    opacity: 0.7,
+  },
+  bellIcon: {
+    width: 18,
+    height: 22,
+    alignItems: "center",
+  },
+  bellDome: {
+    width: 14,
+    height: 15,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    borderWidth: 2,
+  },
+  bellBase: {
+    width: 18,
+    height: 2,
+    borderRadius: 2,
+  },
+  bellClapper: {
+    width: 5,
+    height: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    marginTop: 1,
   },
   statusState: {
     flexDirection: "row",

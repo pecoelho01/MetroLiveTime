@@ -10,6 +10,7 @@ Lisboa e do Porto.
 - Horários estimados no Metro do Porto.
 - Pesquisa de estações, favoritos e estação mais próxima.
 - Estado das linhas e histórico de interrupções.
+- Alertas móveis por linha quando um problema começa ou é resolvido.
 - Planeador de viagens com Google Places Autocomplete, fallback local de
   estações e acessos recomendados.
 - Mapa da rede com comboios em circulação.
@@ -77,6 +78,13 @@ A app usa `https://metro-live-time.vercel.app` por defeito. Em desenvolvimento, 
 pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
 dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
 computador na rede local, por exemplo `http://192.168.1.10:3000`.
+
+As notificações push devem ser validadas num development build ou build EAS,
+num dispositivo físico ou num emulador Android com Google Play. As notificações
+remotas Android não estão disponíveis no Expo Go. Associa a aplicação a um
+projeto EAS e configura as credenciais APNs e FCM desse projeto. O identificador
+do projeto é normalmente incluído automaticamente no build. Quando isso não
+acontecer, define `EXPO_PUBLIC_EAS_PROJECT_ID` em `apps/mobile/.env`.
 
 O Metro do Porto está temporariamente indisponível na aplicação web e mobile.
 Mantém-se visível na escolha de rede com a indicação de manutenção, sem permitir
@@ -283,10 +291,18 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/api/mobile/status/{rede}` — estado normalizado das linhas. No Porto indica
   que não existem dados de estado em tempo real, sem assumir que as linhas
   estão operacionais.
+- `POST /api/mobile/notifications` — sincroniza o token do dispositivo e as
+  linhas selecionadas, com validação e rate limit no servidor.
 
 ## Supabase
 
-Os ficheiros em `supabase/` criam o histórico global e a Edge Function que monitoriza interrupções.
+Os ficheiros em `supabase/` criam o histórico global, as subscrições anónimas de
+dispositivos, a fila de alertas e a Edge Function que monitoriza interrupções e
+envia notificações através da Expo. Os IDs devolvidos pela Expo ficam pendentes
+até a função confirmar os push receipts junto do FCM/APNs; tokens reportados
+como `DeviceNotRegistered` são desativados. A função reutiliza `SUPABASE_URL`,
+a chave de servidor e `CRON_SECRET`. Se o projeto Expo exigir autenticação no
+serviço Push, configura também `EXPO_ACCESS_TOKEN` como segredo da Edge Function.
 
 ```bash
 npx supabase login
@@ -308,4 +324,5 @@ repositório GitHub ou da Vercel CLI.
 MetroLiveTime é um projeto independente. Não é uma aplicação oficial do Metropolitano de Lisboa, do Metro do Porto ou de qualquer operador de transporte.
 
 A utilização da pesquisa de destinos está também sujeita aos Termos do Google
-Maps Platform e à política de privacidade publicada em `/privacidade`.
+Maps Platform. O tratamento de tokens de notificações e de dados de pesquisa
+está descrito na política de privacidade publicada em `/privacidade`.

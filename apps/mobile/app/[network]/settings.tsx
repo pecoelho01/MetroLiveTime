@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNotifications } from "@/context/NotificationsContext";
 import { useSettings, useTheme } from "@/context/SettingsContext";
 import type { ColorPalette } from "@/theme";
 
@@ -11,11 +12,21 @@ export default function SettingsScreen() {
   const {
     darkMode,
     favoritesFirst,
+    notificationLines,
     showStationCodes,
     loading,
-    error,
+    error: settingsError,
     updateSetting,
   } = useSettings();
+  const {
+    available: notificationsAvailable,
+    busy: notificationsBusy,
+    error: notificationsError,
+    notificationsEnabled,
+    openDeviceSettings,
+    permission,
+    setNotificationsEnabled,
+  } = useNotifications();
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
@@ -39,6 +50,33 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Notificações</Text>
+          <SettingRow
+            description={notificationsEnabled
+              ? `${notificationLines.length} ${notificationLines.length === 1 ? "linha selecionada" : "linhas selecionadas"}. Usa os sinos no separador Linhas.`
+              : notificationsAvailable
+                ? "Recebe um aviso quando começa ou termina um problema numa linha selecionada."
+                : "Disponível num development build Android e nas builds iOS da aplicação."}
+            disabled={loading || notificationsBusy || !notificationsAvailable}
+            enabled={notificationsEnabled}
+            label="Alertas de linhas"
+            onChange={(enabled) => void setNotificationsEnabled(enabled)}
+          />
+          {notificationsError ? (
+            <Text accessibilityRole="alert" style={styles.error}>{notificationsError}</Text>
+          ) : null}
+          {notificationsAvailable && permission === "denied" ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void openDeviceSettings()}
+              style={({ pressed }) => pressed ? styles.settingsLinkPressed : undefined}
+            >
+              <Text style={styles.settingsLink}>Abrir definições do dispositivo ↗</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Estações</Text>
           <SettingRow
             description="Coloca as estações guardadas no topo sem esconder as restantes."
@@ -54,7 +92,9 @@ export default function SettingsScreen() {
             label="Mostrar códigos"
             onChange={(enabled) => void updateSetting("showStationCodes", enabled)}
           />
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {settingsError ? (
+            <Text accessibilityRole="alert" style={styles.error}>{settingsError}</Text>
+          ) : null}
         </View>
 
         <View style={styles.section}>
@@ -224,6 +264,16 @@ function createStyles(colors: ColorPalette) {
   },
   linkPressed: {
     color: colors.primaryPressed,
+  },
+  settingsLink: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: 12,
+    textDecorationLine: "underline",
+  },
+  settingsLinkPressed: {
+    opacity: 0.7,
   },
   });
 }
