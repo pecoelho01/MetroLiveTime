@@ -46,14 +46,21 @@ create table public.mobile_notification_outbox (
 create table public.mobile_notification_deliveries (
   notification_id bigint not null references public.mobile_notification_outbox(id) on delete cascade,
   expo_push_token text not null,
+  expo_receipt_id text unique,
+  ticket_accepted_at timestamptz,
+  receipt_claimed_at timestamptz,
+  receipt_claim_token uuid,
   delivered_at timestamptz,
   invalidated_at timestamptz,
+  failed_at timestamptz,
   attempts integer not null default 0 check (attempts >= 0),
+  receipt_attempts integer not null default 0 check (receipt_attempts >= 0),
   last_error text,
   updated_at timestamptz not null default now(),
   primary key (notification_id, expo_push_token),
   check (expo_push_token ~ '^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$'),
-  check (delivered_at is null or invalidated_at is null)
+  check ((expo_receipt_id is null) = (ticket_accepted_at is null)),
+  check (num_nonnulls(delivered_at, invalidated_at, failed_at) <= 1)
 );
 
 create index mobile_notification_outbox_pending_idx
@@ -62,7 +69,14 @@ create index mobile_notification_outbox_pending_idx
 
 create index mobile_notification_deliveries_pending_idx
   on public.mobile_notification_deliveries (notification_id)
-  where delivered_at is null and invalidated_at is null;
+  where delivered_at is null and invalidated_at is null and failed_at is null;
+
+create index mobile_notification_deliveries_receipts_idx
+  on public.mobile_notification_deliveries (ticket_accepted_at)
+  where expo_receipt_id is not null
+    and delivered_at is null
+    and invalidated_at is null
+    and failed_at is null;
 
 alter table public.mobile_notification_devices enable row level security;
 alter table public.mobile_line_notification_subscriptions enable row level security;
@@ -242,6 +256,18 @@ begin
     where outbox.processed_at is null
       and outbox.attempts < 8
       and (
+        not outbox.recipients_initialized
+        or exists (
+          select 1
+          from public.mobile_notification_deliveries deliveries
+          where deliveries.notification_id = outbox.id
+            and deliveries.expo_receipt_id is null
+            and deliveries.delivered_at is null
+            and deliveries.invalidated_at is null
+            and deliveries.failed_at is null
+        )
+      )
+      and (
         outbox.claimed_at is null
         or outbox.claimed_at <= now() - make_interval(secs => notification_lease_seconds)
       )
@@ -285,6 +311,8 @@ begin
         where deliveries.notification_id = claimed_event.id
           and deliveries.delivered_at is null
           and deliveries.invalidated_at is null
+          and deliveries.failed_at is null
+          and deliveries.expo_receipt_id is null
         order by deliveries.expo_push_token
       );
 end;
@@ -293,7 +321,8 @@ $$;
 create function public.record_mobile_notification_delivery_result(
   notification_id bigint,
   notification_claim_token uuid,
-  notification_sent_tokens text[],
+  notification_accepted_tokens text[],
+  notification_receipt_ids text[],
   notification_invalid_tokens text[],
   notification_error text default null
 )
@@ -304,14 +333,22 @@ set search_path = public
 as $$
 declare
   pending_deliveries integer;
+  pending_sends integer;
 begin
   if notification_claim_token is null
-    or notification_sent_tokens is null
+    or notification_accepted_tokens is null
+    or notification_receipt_ids is null
     or notification_invalid_tokens is null
+    or cardinality(notification_accepted_tokens) <> cardinality(notification_receipt_ids)
     or exists (
       select 1
-      from unnest(notification_sent_tokens) sent_token
-      where sent_token = any(notification_invalid_tokens)
+      from unnest(notification_accepted_tokens) accepted_token
+      where accepted_token = any(notification_invalid_tokens)
+    )
+    or exists (
+      select 1
+      from unnest(notification_receipt_ids) receipt_id
+      where trim(receipt_id) = '' or length(receipt_id) > 200
     ) then
     raise exception 'Invalid mobile notification delivery result';
   end if;
@@ -329,7 +366,7 @@ begin
 
   if exists (
     select 1
-    from unnest(notification_sent_tokens || notification_invalid_tokens) supplied_token
+    from unnest(notification_accepted_tokens || notification_invalid_tokens) supplied_token
     where not exists (
       select 1
       from public.mobile_notification_deliveries deliveries
@@ -341,14 +378,19 @@ begin
   end if;
 
   update public.mobile_notification_deliveries deliveries
-    set delivered_at = now(),
+    set expo_receipt_id = accepted.receipt_id,
+        ticket_accepted_at = now(),
         attempts = deliveries.attempts + 1,
         last_error = null,
         updated_at = now()
+    from unnest(notification_accepted_tokens, notification_receipt_ids)
+      as accepted(expo_push_token, receipt_id)
     where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
-      and deliveries.expo_push_token = any(notification_sent_tokens)
+      and deliveries.expo_push_token = accepted.expo_push_token
+      and deliveries.expo_receipt_id is null
       and deliveries.delivered_at is null
-      and deliveries.invalidated_at is null;
+      and deliveries.invalidated_at is null
+      and deliveries.failed_at is null;
 
   update public.mobile_notification_deliveries deliveries
     set invalidated_at = now(),
@@ -358,7 +400,8 @@ begin
     where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
       and deliveries.expo_push_token = any(notification_invalid_tokens)
       and deliveries.delivered_at is null
-      and deliveries.invalidated_at is null;
+      and deliveries.invalidated_at is null
+      and deliveries.failed_at is null;
 
   update public.mobile_notification_devices devices
     set enabled = false, updated_at = now()
@@ -371,24 +414,36 @@ begin
           updated_at = now()
       where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
         and deliveries.delivered_at is null
-        and deliveries.invalidated_at is null;
+        and deliveries.invalidated_at is null
+        and deliveries.failed_at is null
+        and deliveries.expo_receipt_id is null;
   end if;
 
   select count(*) into pending_deliveries
     from public.mobile_notification_deliveries deliveries
     where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
       and deliveries.delivered_at is null
-      and deliveries.invalidated_at is null;
+      and deliveries.invalidated_at is null
+      and deliveries.failed_at is null;
+
+  select count(*) into pending_sends
+    from public.mobile_notification_deliveries deliveries
+    where deliveries.notification_id = record_mobile_notification_delivery_result.notification_id
+      and deliveries.delivered_at is null
+      and deliveries.invalidated_at is null
+      and deliveries.failed_at is null
+      and deliveries.expo_receipt_id is null;
 
   update public.mobile_notification_outbox
     set processed_at = case when pending_deliveries = 0 then now() else null end,
         claimed_at = case
           when pending_deliveries = 0 then null
-          when notification_error is null then now()
+          when pending_sends > 0 and notification_error is null then now()
+          when pending_sends = 0 then null
           else claimed_at
         end,
         claim_token = case
-          when pending_deliveries > 0 and notification_error is null
+          when pending_sends > 0 and notification_error is null
             then record_mobile_notification_delivery_result.notification_claim_token
           else null
         end,
@@ -397,12 +452,235 @@ begin
 end;
 $$;
 
+create function public.claim_mobile_notification_receipts(
+  notification_claim_token uuid,
+  notification_receipt_delay_seconds integer default 900,
+  notification_lease_seconds integer default 300,
+  notification_batch_size integer default 1000
+)
+returns table (
+  notification_id bigint,
+  expo_push_token text,
+  expo_receipt_id text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if notification_claim_token is null
+    or notification_receipt_delay_seconds is null
+    or notification_receipt_delay_seconds < 60
+    or notification_receipt_delay_seconds > 3600
+    or notification_lease_seconds is null
+    or notification_lease_seconds < 30
+    or notification_lease_seconds > 900
+    or notification_batch_size is null
+    or notification_batch_size < 1
+    or notification_batch_size > 1000 then
+    raise exception 'Invalid mobile notification receipt claim';
+  end if;
+
+  return query
+    with claimed_receipts as (
+      select deliveries.notification_id, deliveries.expo_push_token
+      from public.mobile_notification_deliveries deliveries
+      where deliveries.expo_receipt_id is not null
+        and deliveries.ticket_accepted_at <= now() - make_interval(secs => notification_receipt_delay_seconds)
+        and deliveries.delivered_at is null
+        and deliveries.invalidated_at is null
+        and deliveries.failed_at is null
+        and (
+          deliveries.receipt_claimed_at is null
+          or deliveries.receipt_claimed_at <= now() - make_interval(secs => notification_lease_seconds)
+        )
+      order by deliveries.ticket_accepted_at, deliveries.notification_id
+      for update skip locked
+      limit notification_batch_size
+    ), updated_receipts as (
+      update public.mobile_notification_deliveries deliveries
+        set receipt_claimed_at = now(),
+            receipt_claim_token = notification_claim_token,
+            receipt_attempts = deliveries.receipt_attempts + 1,
+            updated_at = now()
+        from claimed_receipts
+        where deliveries.notification_id = claimed_receipts.notification_id
+          and deliveries.expo_push_token = claimed_receipts.expo_push_token
+        returning deliveries.notification_id,
+          deliveries.expo_push_token,
+          deliveries.expo_receipt_id
+    )
+    select updated_receipts.notification_id,
+      updated_receipts.expo_push_token,
+      updated_receipts.expo_receipt_id
+    from updated_receipts;
+end;
+$$;
+
+create function public.record_mobile_notification_receipt_results(
+  notification_claim_token uuid,
+  notification_successful_receipt_ids text[],
+  notification_invalid_receipt_ids text[],
+  notification_failed_receipt_ids text[],
+  notification_missing_receipt_ids text[],
+  notification_error text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  affected_notification_ids bigint[];
+  supplied_receipt_ids text[];
+begin
+  supplied_receipt_ids := notification_successful_receipt_ids
+    || notification_invalid_receipt_ids
+    || notification_failed_receipt_ids
+    || notification_missing_receipt_ids;
+
+  if notification_claim_token is null
+    or notification_successful_receipt_ids is null
+    or notification_invalid_receipt_ids is null
+    or notification_failed_receipt_ids is null
+    or notification_missing_receipt_ids is null
+    or cardinality(supplied_receipt_ids) <> (
+      select count(distinct receipt_id) from unnest(supplied_receipt_ids) receipt_id
+    ) then
+    raise exception 'Invalid mobile notification receipt result';
+  end if;
+
+  select array_agg(distinct deliveries.notification_id)
+    into affected_notification_ids
+    from public.mobile_notification_deliveries deliveries
+    where deliveries.receipt_claim_token = notification_claim_token;
+
+  if affected_notification_ids is null then
+    raise exception 'Mobile notification receipt claim is no longer active';
+  end if;
+
+  perform 1
+    from public.mobile_notification_outbox outbox
+    where outbox.id = any(affected_notification_ids)
+    order by outbox.id
+    for update;
+
+  if notification_error is null and (
+    cardinality(supplied_receipt_ids) <> (
+      select count(*)
+      from public.mobile_notification_deliveries deliveries
+      where deliveries.receipt_claim_token = notification_claim_token
+    )
+    or exists (
+      select 1 from unnest(supplied_receipt_ids) supplied_receipt_id
+      where not exists (
+        select 1
+        from public.mobile_notification_deliveries deliveries
+        where deliveries.receipt_claim_token = notification_claim_token
+          and deliveries.expo_receipt_id = supplied_receipt_id
+      )
+    )
+  ) then
+    raise exception 'Mobile notification receipt result does not match its claim';
+  end if;
+
+  if notification_error is not null then
+    update public.mobile_notification_deliveries deliveries
+      set receipt_claimed_at = null,
+          receipt_claim_token = null,
+          last_error = left(notification_error, 500),
+          updated_at = now()
+      where deliveries.receipt_claim_token = notification_claim_token;
+    return;
+  end if;
+
+  update public.mobile_notification_deliveries deliveries
+    set delivered_at = now(),
+        receipt_claimed_at = null,
+        receipt_claim_token = null,
+        last_error = null,
+        updated_at = now()
+    where deliveries.receipt_claim_token = notification_claim_token
+      and deliveries.expo_receipt_id = any(notification_successful_receipt_ids);
+
+  update public.mobile_notification_deliveries deliveries
+    set invalidated_at = now(),
+        receipt_claimed_at = null,
+        receipt_claim_token = null,
+        last_error = 'DeviceNotRegistered',
+        updated_at = now()
+    where deliveries.receipt_claim_token = notification_claim_token
+      and deliveries.expo_receipt_id = any(notification_invalid_receipt_ids);
+
+  update public.mobile_notification_devices devices
+    set enabled = false, updated_at = now()
+    where exists (
+      select 1
+      from public.mobile_notification_deliveries deliveries
+      where deliveries.expo_receipt_id = any(notification_invalid_receipt_ids)
+        and deliveries.expo_push_token = devices.expo_push_token
+    );
+
+  update public.mobile_notification_deliveries deliveries
+    set failed_at = now(),
+        receipt_claimed_at = null,
+        receipt_claim_token = null,
+        last_error = 'Expo push receipt returned an error',
+        updated_at = now()
+    where deliveries.receipt_claim_token = notification_claim_token
+      and deliveries.expo_receipt_id = any(notification_failed_receipt_ids);
+
+  update public.mobile_notification_deliveries deliveries
+    set failed_at = case
+          when deliveries.ticket_accepted_at <= now() - interval '24 hours' then now()
+          else null
+        end,
+        receipt_claimed_at = null,
+        receipt_claim_token = null,
+        last_error = case
+          when deliveries.ticket_accepted_at <= now() - interval '24 hours'
+            then 'Expo push receipt unavailable after 24 hours'
+          else null
+        end,
+        updated_at = now()
+    where deliveries.receipt_claim_token = notification_claim_token
+      and deliveries.expo_receipt_id = any(notification_missing_receipt_ids);
+
+  update public.mobile_notification_outbox outbox
+    set processed_at = case
+          when not exists (
+            select 1
+            from public.mobile_notification_deliveries deliveries
+            where deliveries.notification_id = outbox.id
+              and deliveries.delivered_at is null
+              and deliveries.invalidated_at is null
+              and deliveries.failed_at is null
+          ) then now()
+          else null
+        end,
+        last_error = case
+          when exists (
+            select 1
+            from public.mobile_notification_deliveries deliveries
+            where deliveries.notification_id = outbox.id
+              and deliveries.failed_at is not null
+          ) then 'One or more push receipts failed'
+          else null
+        end
+    where outbox.id = any(affected_notification_ids);
+end;
+$$;
+
 revoke all on function public.set_mobile_notification_preferences(text, boolean, text, text[]) from public, anon, authenticated;
 revoke all on function public.record_mobile_line_notification_snapshot(jsonb, timestamptz) from public, anon, authenticated;
 revoke all on function public.claim_mobile_notification_event(uuid, integer) from public, anon, authenticated;
-revoke all on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text) from public, anon, authenticated;
+revoke all on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text[], text) from public, anon, authenticated;
+revoke all on function public.claim_mobile_notification_receipts(uuid, integer, integer, integer) from public, anon, authenticated;
+revoke all on function public.record_mobile_notification_receipt_results(uuid, text[], text[], text[], text[], text) from public, anon, authenticated;
 
 grant execute on function public.set_mobile_notification_preferences(text, boolean, text, text[]) to service_role;
 grant execute on function public.record_mobile_line_notification_snapshot(jsonb, timestamptz) to service_role;
 grant execute on function public.claim_mobile_notification_event(uuid, integer) to service_role;
-grant execute on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text) to service_role;
+grant execute on function public.record_mobile_notification_delivery_result(bigint, uuid, text[], text[], text[], text) to service_role;
+grant execute on function public.claim_mobile_notification_receipts(uuid, integer, integer, integer) to service_role;
+grant execute on function public.record_mobile_notification_receipt_results(uuid, text[], text[], text[], text[], text) to service_role;

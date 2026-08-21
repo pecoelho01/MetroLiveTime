@@ -298,9 +298,11 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 Os ficheiros em `supabase/` criam o histórico global, as subscrições anónimas de
 dispositivos, a fila de alertas e a Edge Function que monitoriza interrupções e
-envia notificações através da Expo. A função reutiliza `SUPABASE_URL`, a chave
-de servidor e `CRON_SECRET`. Se o projeto Expo exigir autenticação no serviço
-Push, configura também `EXPO_ACCESS_TOKEN` como segredo da Edge Function.
+envia notificações através da Expo. Os IDs devolvidos pela Expo ficam pendentes
+até a função confirmar os push receipts junto do FCM/APNs; tokens reportados
+como `DeviceNotRegistered` são desativados. A função reutiliza `SUPABASE_URL`,
+a chave de servidor e `CRON_SECRET`. Se o projeto Expo exigir autenticação no
+serviço Push, configura também `EXPO_ACCESS_TOKEN` como segredo da Edge Function.
 
 ```bash
 npx supabase login

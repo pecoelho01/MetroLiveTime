@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  ANDROID_NOTIFICATION_CHANNEL,
   isExpoPushToken,
   notificationLineKey,
   notificationRoute,
+  requestNotificationPermission,
   resolveExpoProjectId,
   supportsNativeNotifications,
   supportsLineNotifications,
   supportsPushRegistration,
+  synchronizeRevokedNotificationPermission,
 } from "./notifications";
 
 describe("notificações de linhas", () => {
@@ -30,6 +33,74 @@ describe("notificações de linhas", () => {
     expect(supportsPushRegistration("android", false)).toBe(true);
     expect(supportsPushRegistration("ios", false)).toBe(false);
     expect(supportsPushRegistration("ios", true)).toBe(true);
+  });
+
+  it("cria o canal Android antes de pedir permissão", async () => {
+    const calls: string[] = [];
+    const notifications = {
+      AndroidImportance: { DEFAULT: 3 },
+      getPermissionsAsync: vi.fn(async () => {
+        calls.push("get-permission");
+        return { status: "undetermined" as const };
+      }),
+      requestPermissionsAsync: vi.fn(async () => {
+        calls.push("request-permission");
+        return { status: "granted" as const };
+      }),
+      setNotificationChannelAsync: vi.fn(async (channelId: string) => {
+        calls.push(`channel:${channelId}`);
+      }),
+    };
+
+    await expect(requestNotificationPermission("android", notifications))
+      .resolves.toEqual({ status: "granted" });
+    expect(calls).toEqual([
+      `channel:${ANDROID_NOTIFICATION_CHANNEL}`,
+      "get-permission",
+      "request-permission",
+    ]);
+  });
+
+  it("não cria um canal no iOS", async () => {
+    const setNotificationChannelAsync = vi.fn().mockResolvedValue(undefined);
+    const notifications = {
+      AndroidImportance: { DEFAULT: 3 },
+      getPermissionsAsync: vi.fn().mockResolvedValue({ status: "granted" as const }),
+      requestPermissionsAsync: vi.fn(),
+      setNotificationChannelAsync,
+    };
+
+    await requestNotificationPermission("ios", notifications);
+
+    expect(setNotificationChannelAsync).not.toHaveBeenCalled();
+    expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it("desativa o registo remoto mesmo quando guardar a preferência falha", async () => {
+    const identity = {
+      deviceId: "device-identifier-1234",
+      expoPushToken: "ExponentPushToken[valid-token]",
+    };
+    const disableRegistration = vi.fn().mockResolvedValue(undefined);
+
+    await expect(synchronizeRevokedNotificationPermission({
+      disableRegistration,
+      loadIdentity: vi.fn().mockResolvedValue(identity),
+      persistDisabledPreference: vi.fn().mockRejectedValue(new Error("AsyncStorage failed")),
+    })).resolves.toEqual({ preferenceSaved: false, serverConfirmed: true });
+
+    expect(disableRegistration).toHaveBeenCalledWith(identity);
+  });
+
+  it("indica quando o servidor não confirma a revogação", async () => {
+    await expect(synchronizeRevokedNotificationPermission({
+      disableRegistration: vi.fn().mockRejectedValue(new Error("HTTP 503")),
+      loadIdentity: vi.fn().mockResolvedValue({
+        deviceId: "device-identifier-1234",
+        expoPushToken: "ExponentPushToken[valid-token]",
+      }),
+      persistDisabledPreference: vi.fn().mockResolvedValue(true),
+    })).resolves.toEqual({ preferenceSaved: true, serverConfirmed: false });
   });
 
   it("resolve o identificador EAS pela configuração disponível", () => {

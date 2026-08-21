@@ -1,6 +1,24 @@
 import type { NetworkSlug } from "@/api/contracts";
 
 export const NOTIFICATION_NETWORK: NetworkSlug = "lisboa";
+export const ANDROID_NOTIFICATION_CHANNEL = "line-status";
+
+export interface NotificationIdentity {
+  deviceId: string;
+  expoPushToken: string;
+}
+
+type NotificationPermissionStatus = "denied" | "granted" | "undetermined";
+
+interface NotificationPermissionModule {
+  AndroidImportance: { DEFAULT: number };
+  getPermissionsAsync: () => Promise<{ status: NotificationPermissionStatus }>;
+  requestPermissionsAsync: () => Promise<{ status: NotificationPermissionStatus }>;
+  setNotificationChannelAsync: (
+    channelId: string,
+    channel: { importance: number; name: string; sound: string },
+  ) => Promise<unknown>;
+}
 
 export function notificationLineKey(network: NetworkSlug, line: string): string {
   return `${network}:${line}`;
@@ -23,6 +41,61 @@ export function supportsPushRegistration(
   physicalDevice: boolean,
 ): boolean {
   return platform === "android" || physicalDevice;
+}
+
+export async function configureAndroidNotificationChannel(
+  platform: string,
+  notifications: NotificationPermissionModule,
+): Promise<void> {
+  if (platform !== "android") return;
+
+  await notifications.setNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL, {
+    importance: notifications.AndroidImportance.DEFAULT,
+    name: "Estado das linhas",
+    sound: "default",
+  });
+}
+
+export async function requestNotificationPermission(
+  platform: string,
+  notifications: NotificationPermissionModule,
+): Promise<{ status: NotificationPermissionStatus }> {
+  await configureAndroidNotificationChannel(platform, notifications);
+  const existingPermission = await notifications.getPermissionsAsync();
+  if (existingPermission.status === "granted") return existingPermission;
+  return notifications.requestPermissionsAsync();
+}
+
+export async function synchronizeRevokedNotificationPermission({
+  disableRegistration,
+  loadIdentity,
+  persistDisabledPreference,
+}: {
+  disableRegistration: (identity: NotificationIdentity) => Promise<void>;
+  loadIdentity: () => Promise<NotificationIdentity | null>;
+  persistDisabledPreference: () => Promise<boolean>;
+}): Promise<{ preferenceSaved: boolean; serverConfirmed: boolean }> {
+  let preferenceSaved = false;
+  try {
+    preferenceSaved = await persistDisabledPreference();
+  } catch {
+    preferenceSaved = false;
+  }
+
+  let identity: NotificationIdentity | null;
+  try {
+    identity = await loadIdentity();
+  } catch {
+    return { preferenceSaved, serverConfirmed: false };
+  }
+  if (!identity) return { preferenceSaved, serverConfirmed: true };
+
+  try {
+    await disableRegistration(identity);
+    return { preferenceSaved, serverConfirmed: true };
+  } catch {
+    return { preferenceSaved, serverConfirmed: false };
+  }
 }
 
 export function resolveExpoProjectId(

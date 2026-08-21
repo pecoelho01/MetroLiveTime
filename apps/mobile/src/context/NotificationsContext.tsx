@@ -18,26 +18,24 @@ import { saveNotificationPreferences } from "@/api/client";
 import type { NetworkSlug } from "@/api/contracts";
 import { useSettings } from "@/context/SettingsContext";
 import {
+  configureAndroidNotificationChannel,
   isExpoPushToken,
   notificationLineKey,
   notificationRoute,
+  requestNotificationPermission,
   resolveExpoProjectId,
   supportsNativeNotifications,
   supportsLineNotifications,
   supportsPushRegistration,
+  synchronizeRevokedNotificationPermission,
+  type NotificationIdentity,
 } from "@/notifications";
 
 const NOTIFICATION_IDENTITY_STORAGE_KEY = "metrolivetime.mobile.notification-identity.v1";
-const ANDROID_NOTIFICATION_CHANNEL = "line-status";
 
 type NotificationPermission = "denied" | "granted" | "undetermined";
 type NotificationsModule = typeof import("expo-notifications");
 type NotificationResponse = import("expo-notifications").NotificationResponse;
-
-interface NotificationIdentity {
-  deviceId: string;
-  expoPushToken: string;
-}
 
 interface NotificationsContextValue {
   available: boolean;
@@ -82,6 +80,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       subscriptions,
     });
   }, []);
+
+  const handleRevokedPermission = useCallback(async () => {
+    const synchronization = await synchronizeRevokedNotificationPermission({
+      disableRegistration: (identity) => (
+        synchronizePreferences(identity, false, notificationLines)
+      ),
+      loadIdentity: loadNotificationIdentity,
+      persistDisabledPreference: () => updateSettings({ notificationsEnabled: false }),
+    });
+
+    if (!synchronization.serverConfirmed) {
+      setError("A permissão foi removida, mas o servidor ainda não confirmou a alteração.");
+    } else if (!synchronization.preferenceSaved) {
+      setError("As notificações foram desativadas no servidor, mas não no dispositivo.");
+    }
+  }, [notificationLines, synchronizePreferences, updateSettings]);
 
   const enableNotifications = useCallback(async () => {
     if (!nativeNotificationsAvailable) {
@@ -205,7 +219,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (currentPermission !== "granted") {
-        await updateSettings({ notificationsEnabled: false });
+        await handleRevokedPermission();
         return;
       }
 
@@ -220,12 +234,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     void initializeNotifications();
   }, [
     enableNotifications,
+    handleRevokedPermission,
     notificationLines,
     notificationPermissionPrompted,
     notificationsEnabled,
     settingsLoading,
     synchronizePreferences,
-    updateSettings,
   ]);
 
   useEffect(() => {
@@ -239,15 +253,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setPermission(currentPermission);
         if (!notificationsEnabled || currentPermission === "granted") return;
 
-        await updateSettings({ notificationsEnabled: false });
-        const identity = await loadNotificationIdentity();
-        if (!identity) return;
-
-        try {
-          await synchronizePreferences(identity, false, notificationLines);
-        } catch {
-          setError("A permissão foi removida, mas o servidor ainda não confirmou a alteração.");
-        }
+        await handleRevokedPermission();
       }
 
       void refreshPermission();
@@ -255,11 +261,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     return () => subscription.remove();
   }, [
-    notificationLines,
+    handleRevokedPermission,
     notificationsEnabled,
     settingsLoading,
-    synchronizePreferences,
-    updateSettings,
   ]);
 
   useEffect(() => {
@@ -352,10 +356,7 @@ async function requestNotificationAccess(): Promise<{
   }
 
   const notifications = await loadNotificationsModule();
-  const existingPermission = await notifications.getPermissionsAsync();
-  const finalPermission = existingPermission.status === "granted"
-    ? existingPermission
-    : await notifications.requestPermissionsAsync();
+  const finalPermission = await requestNotificationPermission(Platform.OS, notifications);
 
   if (finalPermission.status !== "granted") {
     return {
@@ -384,13 +385,7 @@ async function registerNotificationIdentity(
   loadedNotifications?: NotificationsModule,
 ): Promise<NotificationIdentity> {
   const notifications = loadedNotifications ?? await loadNotificationsModule();
-  if (Platform.OS === "android") {
-    await notifications.setNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL, {
-      importance: notifications.AndroidImportance.DEFAULT,
-      name: "Estado das linhas",
-      sound: "default",
-    });
-  }
+  await configureAndroidNotificationChannel(Platform.OS, notifications);
 
   const projectId = resolveExpoProjectId(
     process.env.EXPO_PUBLIC_EAS_PROJECT_ID,

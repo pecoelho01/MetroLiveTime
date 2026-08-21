@@ -1,13 +1,19 @@
 import {
   dispatchPendingNotifications,
+  processPendingNotificationReceipts,
   type ClaimedNotificationEvent,
+  type ClaimedNotificationReceipt,
+  type ExpoPushReceipt,
   type ExpoPushTicket,
   type NotificationDeliveryResult,
+  type NotificationReceiptResult,
 } from "./notification-dispatch.ts";
 
 const LINE_STATUS_URL = "https://app.metrolisboa.pt/status/getLinhas.php";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
+const EXPO_RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
 const NOTIFICATION_LEASE_SECONDS = 300;
+const NOTIFICATION_RECEIPT_DELAY_SECONDS = 900;
 const LINES = [
   ["Azul", "azul"],
   ["Amarela", "amarela"],
@@ -56,6 +62,19 @@ Deno.serve(async (request) => {
   }
 
   try {
+    let confirmedNotifications = 0;
+    let receiptProcessingError: unknown;
+    try {
+      confirmedNotifications = await processPendingNotificationReceipts({
+        claimReceipts: claimNotificationReceipts,
+        createClaimToken: () => crypto.randomUUID(),
+        fetchReceipts: fetchNotificationReceipts,
+        recordResult: recordNotificationReceiptResults,
+      });
+    } catch (error) {
+      receiptProcessingError = error;
+    }
+
     const statusResponse = await fetch(LINE_STATUS_URL, {
       headers: { accept: "application/json", "user-agent": "MetroLiveTime/1.0" },
       signal: AbortSignal.timeout(12_000),
@@ -87,18 +106,20 @@ Deno.serve(async (request) => {
       observed_at: observedAt,
     });
 
-    const dispatchedNotifications = await dispatchPendingNotifications({
+    const acceptedNotifications = await dispatchPendingNotifications({
       claimEvent: claimNotificationEvent,
       createClaimToken: () => crypto.randomUUID(),
       recordResult: recordNotificationDeliveryResult,
       sendBatch: sendNotificationBatch,
     });
+    if (receiptProcessingError) throw receiptProcessingError;
 
     return Response.json({
       ok: true,
       observedAt,
       lines: snapshot,
-      dispatchedNotifications,
+      acceptedNotifications,
+      confirmedNotifications,
     });
   } catch (error) {
     console.error("Interruption monitor failed", safeErrorMessage(error));
@@ -168,12 +189,72 @@ async function recordNotificationDeliveryResult(
   claimToken: string,
   deliveryResult: NotificationDeliveryResult,
 ): Promise<void> {
+  const acceptedTokens = deliveryResult.acceptedDeliveries.map(({ pushToken }) => pushToken);
+  const receiptIds = deliveryResult.acceptedDeliveries.map(({ receiptId }) => receiptId);
   await callDatabaseRpc("record_mobile_notification_delivery_result", {
     notification_id: notificationId,
     notification_claim_token: claimToken,
-    notification_sent_tokens: deliveryResult.sentTokens,
+    notification_accepted_tokens: acceptedTokens,
+    notification_receipt_ids: receiptIds,
     notification_invalid_tokens: deliveryResult.invalidTokens,
     notification_error: deliveryResult.error,
+  });
+}
+
+async function claimNotificationReceipts(
+  claimToken: string,
+): Promise<ClaimedNotificationReceipt[]> {
+  const claimedReceipts = await callDatabaseRpc<ClaimedNotificationReceipt[]>(
+    "claim_mobile_notification_receipts",
+    {
+      notification_claim_token: claimToken,
+      notification_receipt_delay_seconds: NOTIFICATION_RECEIPT_DELAY_SECONDS,
+      notification_lease_seconds: NOTIFICATION_LEASE_SECONDS,
+      notification_batch_size: 1000,
+    },
+  );
+  if (!Array.isArray(claimedReceipts)) {
+    throw new Error("Claimed notification receipts response is invalid");
+  }
+  return claimedReceipts;
+}
+
+async function fetchNotificationReceipts(
+  receiptIds: string[],
+): Promise<Record<string, ExpoPushReceipt>> {
+  const headers: Record<string, string> = {
+    accept: "application/json",
+    "content-type": "application/json",
+  };
+  const expoAccessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
+  if (expoAccessToken) headers.authorization = `Bearer ${expoAccessToken}`;
+
+  const response = await fetch(EXPO_RECEIPTS_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ids: receiptIds }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`Expo receipts HTTP ${response.status}`);
+
+  const payload = await response.json();
+  if (!payload?.data || typeof payload.data !== "object" || Array.isArray(payload.data)) {
+    throw new Error("Expo push receipt response is invalid");
+  }
+  return payload.data as Record<string, ExpoPushReceipt>;
+}
+
+async function recordNotificationReceiptResults(
+  claimToken: string,
+  receiptResult: NotificationReceiptResult,
+): Promise<void> {
+  await callDatabaseRpc("record_mobile_notification_receipt_results", {
+    notification_claim_token: claimToken,
+    notification_successful_receipt_ids: receiptResult.successfulReceiptIds,
+    notification_invalid_receipt_ids: receiptResult.invalidReceiptIds,
+    notification_failed_receipt_ids: receiptResult.failedReceiptIds,
+    notification_missing_receipt_ids: receiptResult.missingReceiptIds,
+    notification_error: receiptResult.error,
   });
 }
 

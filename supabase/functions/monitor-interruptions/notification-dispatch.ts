@@ -8,15 +8,41 @@ export interface ClaimedNotificationEvent {
   expo_push_tokens: string[];
 }
 
+export interface ClaimedNotificationReceipt {
+  notification_id: number;
+  expo_push_token: string;
+  expo_receipt_id: string;
+}
+
 export interface ExpoPushTicket {
+  status: "ok" | "error";
+  id?: string;
+  message?: string;
+  details?: { error?: string };
+}
+
+export interface ExpoPushReceipt {
   status: "ok" | "error";
   message?: string;
   details?: { error?: string };
 }
 
+export interface AcceptedNotificationDelivery {
+  pushToken: string;
+  receiptId: string;
+}
+
 export interface NotificationDeliveryResult {
-  sentTokens: string[];
+  acceptedDeliveries: AcceptedNotificationDelivery[];
   invalidTokens: string[];
+  error: string | null;
+}
+
+export interface NotificationReceiptResult {
+  successfulReceiptIds: string[];
+  invalidReceiptIds: string[];
+  failedReceiptIds: string[];
+  missingReceiptIds: string[];
   error: string | null;
 }
 
@@ -34,6 +60,16 @@ interface NotificationDispatcherDependencies {
   ) => Promise<ExpoPushTicket[]>;
 }
 
+interface NotificationReceiptDependencies {
+  claimReceipts: (claimToken: string) => Promise<ClaimedNotificationReceipt[]>;
+  createClaimToken: () => string;
+  fetchReceipts: (receiptIds: string[]) => Promise<Record<string, ExpoPushReceipt>>;
+  recordResult: (
+    claimToken: string,
+    receiptResult: NotificationReceiptResult,
+  ) => Promise<void>;
+}
+
 interface NotificationDispatcherOptions {
   batchSize?: number;
   maxEvents?: number;
@@ -46,7 +82,7 @@ export async function dispatchPendingNotifications(
     maxEvents = 20,
   }: NotificationDispatcherOptions = {},
 ): Promise<number> {
-  let dispatchedNotifications = 0;
+  let acceptedNotifications = 0;
   let dispatchFailed = false;
 
   for (let eventIndex = 0; eventIndex < maxEvents; eventIndex += 1) {
@@ -78,7 +114,7 @@ export async function dispatchPendingNotifications(
 
       const deliveryResult = parseExpoPushTickets(batchRecipients, tickets);
       await dependencies.recordResult(notificationEvent.id, claimToken, deliveryResult);
-      dispatchedNotifications += deliveryResult.sentTokens.length;
+      acceptedNotifications += deliveryResult.acceptedDeliveries.length;
 
       if (deliveryResult.error) {
         dispatchFailed = true;
@@ -88,7 +124,33 @@ export async function dispatchPendingNotifications(
   }
 
   if (dispatchFailed) throw new Error("One or more notification events failed");
-  return dispatchedNotifications;
+  return acceptedNotifications;
+}
+
+export async function processPendingNotificationReceipts(
+  dependencies: NotificationReceiptDependencies,
+): Promise<number> {
+  const claimToken = dependencies.createClaimToken();
+  const claimedReceipts = await dependencies.claimReceipts(claimToken);
+  validateClaimedNotificationReceipts(claimedReceipts);
+  if (claimedReceipts.length === 0) return 0;
+
+  const receiptIds = claimedReceipts.map(({ expo_receipt_id: receiptId }) => receiptId);
+  let receipts: Record<string, ExpoPushReceipt>;
+
+  try {
+    receipts = await dependencies.fetchReceipts(receiptIds);
+  } catch (error) {
+    await dependencies.recordResult(claimToken, {
+      ...emptyReceiptResult(),
+      error: safeErrorMessage(error),
+    });
+    throw error;
+  }
+
+  const receiptResult = parseExpoPushReceipts(receiptIds, receipts);
+  await dependencies.recordResult(claimToken, receiptResult);
+  return receiptResult.successfulReceiptIds.length;
 }
 
 export function parseExpoPushTickets(
@@ -102,13 +164,13 @@ export function parseExpoPushTickets(
     };
   }
 
-  const sentTokens: string[] = [];
+  const acceptedDeliveries: AcceptedNotificationDelivery[] = [];
   const invalidTokens: string[] = [];
   const pushErrors: string[] = [];
 
   tickets.forEach((ticket, index) => {
-    if (ticket?.status === "ok") {
-      sentTokens.push(pushTokens[index]);
+    if (ticket?.status === "ok" && isReceiptId(ticket.id)) {
+      acceptedDeliveries.push({ pushToken: pushTokens[index], receiptId: ticket.id });
       return;
     }
     if (ticket?.status === "error" && ticket.details?.error === "DeviceNotRegistered") {
@@ -119,9 +181,47 @@ export function parseExpoPushTickets(
   });
 
   return {
-    sentTokens,
+    acceptedDeliveries,
     invalidTokens,
     error: pushErrors.length > 0 ? pushErrors.join("; ").slice(0, 500) : null,
+  };
+}
+
+export function parseExpoPushReceipts(
+  receiptIds: string[],
+  receipts: Record<string, ExpoPushReceipt>,
+): NotificationReceiptResult {
+  if (!isRecord(receipts)) {
+    return {
+      ...emptyReceiptResult(),
+      error: "Expo push receipt response is invalid",
+    };
+  }
+
+  const successfulReceiptIds: string[] = [];
+  const invalidReceiptIds: string[] = [];
+  const failedReceiptIds: string[] = [];
+  const missingReceiptIds: string[] = [];
+
+  for (const receiptId of receiptIds) {
+    const receipt = receipts[receiptId];
+    if (!receipt) {
+      missingReceiptIds.push(receiptId);
+    } else if (receipt.status === "ok") {
+      successfulReceiptIds.push(receiptId);
+    } else if (receipt.status === "error" && receipt.details?.error === "DeviceNotRegistered") {
+      invalidReceiptIds.push(receiptId);
+    } else {
+      failedReceiptIds.push(receiptId);
+    }
+  }
+
+  return {
+    successfulReceiptIds,
+    invalidReceiptIds,
+    failedReceiptIds,
+    missingReceiptIds,
+    error: null,
   };
 }
 
@@ -142,13 +242,44 @@ function validateClaimedNotificationEvent(notificationEvent: ClaimedNotification
   }
 }
 
+function validateClaimedNotificationReceipts(receipts: ClaimedNotificationReceipt[]) {
+  if (
+    !Array.isArray(receipts)
+    || !receipts.every((receipt) => (
+      Number.isInteger(receipt?.notification_id)
+      && isExpoPushToken(receipt?.expo_push_token)
+      && isReceiptId(receipt?.expo_receipt_id)
+    ))
+  ) {
+    throw new Error("Pending notification receipts are invalid");
+  }
+}
+
 function isExpoPushToken(pushToken: unknown): pushToken is string {
   return typeof pushToken === "string"
     && /^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/.test(pushToken);
 }
 
+function isReceiptId(receiptId: unknown): receiptId is string {
+  return typeof receiptId === "string" && receiptId.length > 0 && receiptId.length <= 200;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function emptyDeliveryResult(): NotificationDeliveryResult {
-  return { sentTokens: [], invalidTokens: [], error: null };
+  return { acceptedDeliveries: [], invalidTokens: [], error: null };
+}
+
+function emptyReceiptResult(): NotificationReceiptResult {
+  return {
+    successfulReceiptIds: [],
+    invalidReceiptIds: [],
+    failedReceiptIds: [],
+    missingReceiptIds: [],
+    error: null,
+  };
 }
 
 function safeErrorMessage(error: unknown): string {
