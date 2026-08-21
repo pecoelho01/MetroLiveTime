@@ -16,7 +16,7 @@ interface NotificationPermissionModule {
   requestPermissionsAsync: () => Promise<{ status: NotificationPermissionStatus }>;
   setNotificationChannelAsync: (
     channelId: string,
-    channel: { importance: number; name: string; sound: string },
+    channel: { importance: number; name: string },
   ) => Promise<unknown>;
 }
 
@@ -52,7 +52,6 @@ export async function configureAndroidNotificationChannel(
   await notifications.setNotificationChannelAsync(ANDROID_NOTIFICATION_CHANNEL, {
     importance: notifications.AndroidImportance.DEFAULT,
     name: "Estado das linhas",
-    sound: "default",
   });
 }
 

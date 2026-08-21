@@ -59,6 +59,10 @@ describe("notificações de linhas", () => {
       "get-permission",
       "request-permission",
     ]);
+    expect(notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+      ANDROID_NOTIFICATION_CHANNEL,
+      { importance: 3, name: "Estado das linhas" },
+    );
   });
 
   it("não cria um canal no iOS", async () => {
