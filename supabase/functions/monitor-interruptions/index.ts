@@ -8,6 +8,7 @@ import {
   type NotificationDeliveryResult,
   type NotificationReceiptResult,
 } from "./notification-dispatch.ts";
+import { isInterrupted } from "./interruption-status.ts";
 
 const LINE_STATUS_URL = "https://app.metrolisboa.pt/status/getLinhas.php";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -31,10 +32,6 @@ function normalizeText(value: string) {
 
 function isOperational(value: string) {
   return normalizeText(value) === "ok";
-}
-
-function isInterrupted(value: string) {
-  return /interromp|interrup|suspend|parad|sem circul|encerr|fora de servico/.test(normalizeText(value));
 }
 
 function secretKey() {
@@ -85,18 +82,19 @@ Deno.serve(async (request) => {
     const status = payload?.resposta;
     if (!status || typeof status !== "object") throw new Error("Metro status payload is invalid");
 
+    const observedAtDate = new Date();
     const snapshot = LINES.map(([line, key]) => {
       const value = String(status[key] || "").trim();
       if (!value) throw new Error(`Missing status for ${line}`);
       return {
         line,
         status: value,
-        interrupted: isInterrupted(value),
+        interrupted: isInterrupted(value, observedAtDate),
         problem: !isOperational(value),
       };
     });
 
-    const observedAt = new Date().toISOString();
+    const observedAt = observedAtDate.toISOString();
     await callDatabaseRpc("record_metro_line_snapshot", {
       snapshot: snapshot.map(({ line, status, interrupted }) => ({ line, status, interrupted })),
       observed_at: observedAt,
