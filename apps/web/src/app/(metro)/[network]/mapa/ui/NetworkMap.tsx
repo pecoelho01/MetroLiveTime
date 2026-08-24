@@ -17,6 +17,7 @@ import {
   MINIMUM_MAP_ZOOM,
 } from "@/app/(metro)/[network]/mapa/lib/map-interactions";
 import { useLiveNetworkMap } from "@/app/(metro)/[network]/mapa/hooks/useLiveNetworkMap";
+import { ElevatorStatisticsCard } from "@/app/(metro)/[network]/mapa/ui/ElevatorStatisticsCard";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const NetworkMapDiagram = dynamic(
@@ -165,6 +166,8 @@ function MapDashboard({
           {mapUpdateLabel(error, updatedAt)}
         </span>
       </article>
+
+      <ElevatorStatisticsCard />
 
       <article className="map-dashboard-card map-dashboard-card--wide map-dashboard-card--frequency">
         <div className="map-dashboard-card__top">

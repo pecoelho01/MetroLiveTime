@@ -827,7 +827,10 @@
   box-shadow: var(--shadow-tight);
   gap: 0;
   display: grid;
-  grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.8fr);
+  grid-template-columns:
+    minmax(210px, 0.7fr)
+    minmax(210px, 0.7fr)
+    minmax(0, 1.8fr);
   margin-bottom: 14px;
   overflow: hidden;
 }
@@ -870,6 +873,10 @@
   min-height: 0;
   padding-bottom: 16px;
   padding-top: 16px;
+}
+
+#mapView .map-dashboard-card--elevators {
+  border-left: 1px solid var(--line);
 }
 
 #mapView .map-dashboard-card__top {
@@ -936,6 +943,39 @@
   font-weight: 700;
 }
 
+.map-elevator-metric {
+  align-items: baseline;
+  display: flex;
+  gap: 10px;
+}
+
+#mapView .map-elevator-metric strong {
+  font-size: 38px;
+  line-height: 0.95;
+}
+
+.map-elevator-metric span {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 7px;
+}
+
+.map-elevator-metric.operational span {
+  background: color-mix(in srgb, var(--green) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 32%, var(--line));
+  color: var(--green);
+}
+
+.map-elevator-metric.disrupted span {
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--warn) 32%, var(--line));
+  color: var(--warn);
+}
+
 #mapView .map-frequency-grid {
   display: grid;
   gap: 0;
@@ -997,6 +1037,11 @@
     grid-column: 1 / -1;
     padding-bottom: 14px;
     padding-top: 14px;
+  }
+
+  #mapView .map-dashboard-card--elevators {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 
   #mapView .map-frequency-grid {
