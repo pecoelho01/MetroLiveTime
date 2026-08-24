@@ -28,6 +28,28 @@ describe("perturbações apresentadas no seletor de estação", () => {
     expect(disruptions).toEqual([]);
   });
 
+  it("oculta mensagens de resolução e encerramentos normais do serviço", () => {
+    const disruptions = getLineDisruptions(getNetworkById("lisbon"), [
+      { line: "Azul", value: "Linha Azul: reabriu" },
+      { line: "Amarela", value: "Circulação normalizada" },
+      { line: "Verde", value: "Linha Verde: serviço encerrado" },
+      { line: "Vermelha", value: "Informação temporária" },
+    ]);
+
+    expect(disruptions).toEqual([]);
+  });
+
+  it("mantém visíveis atrasos, interrupções e encerramentos de estações", () => {
+    const disruptions = getLineDisruptions(getNetworkById("lisbon"), [
+      { line: "Azul", value: "Circulação com atrasos" },
+      { line: "Amarela", value: "Circulação interrompida" },
+      { line: "Verde", value: "A estação Cais do Sodré está encerrada" },
+      { line: "Vermelha", value: "Ok" },
+    ]);
+
+    expect(disruptions).toHaveLength(3);
+  });
+
   it("apresenta o motivo concreto em vez do estado genérico", () => {
     expect(getLineDisruptionDescription(
       "Circulação interrompida devido a avaria de material circulante",

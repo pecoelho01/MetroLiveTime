@@ -8,6 +8,10 @@ import {
   type NotificationDeliveryResult,
   type NotificationReceiptResult,
 } from "./notification-dispatch.ts";
+import {
+  hasLineProblem,
+  isInterruptedLineStatus,
+} from "./line-status.ts";
 
 const LINE_STATUS_URL = "https://app.metrolisboa.pt/status/getLinhas.php";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -20,22 +24,6 @@ const LINES = [
   ["Verde", "verde"],
   ["Vermelha", "vermelha"],
 ] as const;
-
-function normalizeText(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase();
-}
-
-function isOperational(value: string) {
-  return normalizeText(value) === "ok";
-}
-
-function isInterrupted(value: string) {
-  return /interromp|interrup|suspend|parad|sem circul|encerr|fora de servico/.test(normalizeText(value));
-}
 
 function secretKey() {
   const legacyKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -91,8 +79,8 @@ Deno.serve(async (request) => {
       return {
         line,
         status: value,
-        interrupted: isInterrupted(value),
-        problem: !isOperational(value),
+        interrupted: isInterruptedLineStatus(value),
+        problem: hasLineProblem(value),
       };
     });
 

@@ -4,10 +4,9 @@ import {
   type DepartureGroup,
 } from "@/app/(metro)/[network]/lib/departures";
 import {
+  classifyLineStatus,
   formatLineReason,
   formatLineStatus,
-  isLineInterrupted,
-  isLineOperational,
   parseLisbonStatus,
 } from "@/app/(metro)/[network]/lib/status-utils";
 import { getNetworkById } from "@/app/lib/metro/config";
@@ -93,8 +92,9 @@ export function createMobileLisbonStatus(payload: unknown) {
 }
 
 function lineState(value: unknown): "operational" | "delayed" | "interrupted" | "unknown" {
-  if (isLineOperational(value)) return "operational";
-  if (isLineInterrupted(value)) return "interrupted";
-  if (/condicion|atras|perturb|problema/i.test(String(value ?? ""))) return "delayed";
+  const status = classifyLineStatus(value);
+  if (status === "operational") return "operational";
+  if (status === "interrupted") return "interrupted";
+  if (status === "delayed" || status === "station_closed") return "delayed";
   return "unknown";
 }

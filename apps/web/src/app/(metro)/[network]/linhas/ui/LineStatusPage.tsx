@@ -6,7 +6,7 @@ import { useNetworkStatus } from "@/app/(metro)/[network]/ui/NetworkStatusProvid
 import {
   formatLineReason,
   formatLineStatus,
-  isLineOperational,
+  hasLineProblem,
   type LineStatus,
 } from "@/app/(metro)/[network]/lib/status-utils";
 import {
@@ -139,7 +139,7 @@ function LiveLineCard({
 }) {
   const { line, value } = lineStatus;
   const lineClass = network.lineClass[line] || "";
-  const disrupted = !isLineOperational(value);
+  const disrupted = hasLineProblem(value);
   const reason = formatLineReason(value);
   const cardClasses = [
     "status-card",

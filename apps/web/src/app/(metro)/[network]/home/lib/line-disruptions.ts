@@ -1,7 +1,7 @@
 import {
   formatLineReason,
   formatLineStatus,
-  isLineOperational,
+  hasLineProblem,
   type LineStatus,
 } from "@/app/(metro)/[network]/lib/status-utils";
 import type { NetworkConfig } from "@/app/lib/metro/types";
@@ -14,7 +14,7 @@ export function getLineDisruptions(
     return [];
   }
 
-  return lineStatuses.filter(({ value }) => !isLineOperational(value));
+  return lineStatuses.filter(({ value }) => hasLineProblem(value));
 }
 
 export function getLineDisruptionDescription(value: unknown): string {

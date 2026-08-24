@@ -76,4 +76,25 @@ describe("mobile API mappers", () => {
     expect(lines[1]).toMatchObject({ line: "Amarela", state: "delayed" });
     expect(lines[2]).toMatchObject({ line: "Verde", state: "interrupted" });
   });
+
+  it("considera mensagens de resolução operacionais", () => {
+    const lines = createMobileLisbonStatus({
+      resposta: {
+        azul: "Linha Azul: reabriu",
+        amarela: "Circulação restabelecida",
+        verde: "Linha Verde: serviço encerrado",
+        vermelha: "Informação temporária",
+      },
+    });
+
+    expect(lines[0]).toMatchObject({
+      line: "Azul",
+      state: "operational",
+      label: "Operacional",
+      reason: "",
+    });
+    expect(lines[1]).toMatchObject({ line: "Amarela", state: "operational" });
+    expect(lines[2]).toMatchObject({ line: "Verde", state: "unknown" });
+    expect(lines[3]).toMatchObject({ line: "Vermelha", state: "unknown" });
+  });
 });
