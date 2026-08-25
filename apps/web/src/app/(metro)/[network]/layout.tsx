@@ -6,7 +6,13 @@ import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { MainNavigation } from "@/app/(metro)/[network]/ui/MainNavigation";
 import { NetworkSwitchLink } from "@/app/(metro)/[network]/ui/NetworkSwitchLink";
 import { NetworkStatusProvider } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
-import { getNetworkBySlug } from "@/app/lib/metro/config";
+import { getNetworkBySlug, getNetworks } from "@/app/lib/metro/config";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getNetworks().map((network) => ({ network: network.slug }));
+}
 
 export default async function MetroLayout({
   children,

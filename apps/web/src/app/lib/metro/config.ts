@@ -59,6 +59,10 @@ export function getNetworkById(networkId: NetworkId): NetworkConfig {
   return networks[networkId];
 }
 
+export function getNetworks(): NetworkConfig[] {
+  return Object.values(networks);
+}
+
 export function getNetworkBySlug(slug: string): NetworkConfig | null {
   const networkId = networkIdsBySlug[slug as NetworkSlug];
   return networkId ? networks[networkId] : null;
