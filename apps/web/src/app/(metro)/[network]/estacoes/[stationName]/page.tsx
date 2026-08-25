@@ -2,7 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StationExplorer } from "@/app/(metro)/[network]/home/ui/StationExplorer";
 import { getNetworkBySlug } from "@/app/lib/metro/config";
-import { stationFromSlug } from "@/app/lib/metro/routing";
+import { stationFromSlug, stationSlug } from "@/app/lib/metro/routing";
+
+export function generateStaticParams({
+  params,
+}: {
+  params: { network: string };
+}) {
+  const network = getNetworkBySlug(params.network);
+  if (!network) return [];
+
+  return network.stations.map((station) => ({
+    stationName: stationSlug(station, network),
+  }));
+}
 
 export async function generateMetadata({
   params,
