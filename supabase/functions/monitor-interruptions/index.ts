@@ -8,6 +8,13 @@ import {
   type NotificationDeliveryResult,
   type NotificationReceiptResult,
 } from "./notification-dispatch.ts";
+import {
+  dispatchPendingWebPushNotifications,
+  type ClaimedWebPushEvent,
+  type WebPushDeliveryResult,
+} from "./web-push-dispatch.ts";
+import { sendWebPushBatch } from "./web-push-sender.ts";
+import { dispatchNotificationChannels } from "./notification-channels.ts";
 
 const LINE_STATUS_URL = "https://app.metrolisboa.pt/status/getLinhas.php";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -106,19 +113,40 @@ Deno.serve(async (request) => {
       observed_at: observedAt,
     });
 
-    const acceptedNotifications = await dispatchPendingNotifications({
-      claimEvent: claimNotificationEvent,
-      createClaimToken: () => crypto.randomUUID(),
-      recordResult: recordNotificationDeliveryResult,
-      sendBatch: sendNotificationBatch,
-    });
-    if (receiptProcessingError) throw receiptProcessingError;
+    const channelResults = await dispatchNotificationChannels(
+      () => dispatchPendingNotifications({
+        claimEvent: claimNotificationEvent,
+        createClaimToken: () => crypto.randomUUID(),
+        recordResult: recordNotificationDeliveryResult,
+        sendBatch: sendNotificationBatch,
+      }),
+      () => webPushConfigured()
+        ? dispatchPendingWebPushNotifications({
+          claimEvent: claimWebPushNotificationEvent,
+          createClaimToken: () => crypto.randomUUID(),
+          recordResult: recordWebPushNotificationDeliveryResult,
+          sendBatch: sendWebPushBatch,
+        })
+        : Promise.resolve(0),
+    );
+
+    const dispatchErrors = [
+      receiptProcessingError,
+      ...channelResults.errors,
+    ].filter(Boolean);
+    if (dispatchErrors.length > 0) {
+      throw new Error(dispatchErrors.map(safeErrorMessage).join("; "));
+    }
+
+    const acceptedNotifications = channelResults.mobile;
+    const acceptedWebPushNotifications = channelResults.webPush;
 
     return Response.json({
       ok: true,
       observedAt,
       lines: snapshot,
       acceptedNotifications,
+      acceptedWebPushNotifications,
       confirmedNotifications,
     });
   } catch (error) {
@@ -256,6 +284,45 @@ async function recordNotificationReceiptResults(
     notification_missing_receipt_ids: receiptResult.missingReceiptIds,
     notification_error: receiptResult.error,
   });
+}
+
+async function claimWebPushNotificationEvent(
+  claimToken: string,
+): Promise<ClaimedWebPushEvent | null> {
+  const claimedEvents = await callDatabaseRpc<ClaimedWebPushEvent[]>(
+    "claim_web_push_notification_event",
+    {
+      notification_claim_token: claimToken,
+      notification_lease_seconds: NOTIFICATION_LEASE_SECONDS,
+    },
+  );
+  if (!Array.isArray(claimedEvents) || claimedEvents.length > 1) {
+    throw new Error("Claimed web push notification response is invalid");
+  }
+  return claimedEvents[0] ?? null;
+}
+
+async function recordWebPushNotificationDeliveryResult(
+  notificationId: number,
+  claimToken: string,
+  deliveryResult: WebPushDeliveryResult,
+): Promise<void> {
+  await callDatabaseRpc("record_web_push_notification_delivery_result", {
+    notification_id: notificationId,
+    notification_claim_token: claimToken,
+    notification_successful_installation_ids: deliveryResult.successfulInstallationIds,
+    notification_invalid_installation_ids: deliveryResult.invalidInstallationIds,
+    notification_temporary_installation_ids: deliveryResult.temporaryInstallationIds,
+    notification_error: deliveryResult.error,
+  });
+}
+
+function webPushConfigured(): boolean {
+  return Boolean(
+    Deno.env.get("WEB_PUSH_VAPID_PUBLIC_KEY")
+    && Deno.env.get("WEB_PUSH_VAPID_PRIVATE_KEY")
+    && Deno.env.get("WEB_PUSH_VAPID_SUBJECT"),
+  );
 }
 
 async function callDatabaseRpc<ResponsePayload = unknown>(

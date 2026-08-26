@@ -4,6 +4,8 @@ const APP_SHELL = [
   "/assets/favicon.svg",
   "/manifest.webmanifest",
 ];
+const NOTIFICATION_ICON = "/assets/favicon.svg";
+const NOTIFICATION_LINES = new Set(["Azul", "Amarela", "Verde", "Vermelha"]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(cacheAppShell());
@@ -37,6 +39,35 @@ self.addEventListener("fetch", (event) => {
   }
 
   respondToAsset(event);
+});
+
+self.addEventListener("push", (event) => {
+  const payload = parsePushPayload(event.data);
+  if (!payload) {
+    return;
+  }
+
+  event.waitUntil(self.registration.showNotification(payload.title, {
+    body: payload.body,
+    icon: NOTIFICATION_ICON,
+    tag: notificationTag(payload.network, payload.line),
+    data: {
+      url: payload.url,
+      network: payload.network,
+      line: payload.line,
+      event: payload.event,
+    },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = safeNotificationUrl(event.notification.data?.url);
+  if (!targetUrl) {
+    return;
+  }
+
+  event.waitUntil(openNotificationTarget(targetUrl));
 });
 
 async function cacheAppShell() {
@@ -109,4 +140,91 @@ async function storePreparedResponse(request, responsePromise) {
     // A cache é uma otimização; a resposta de rede deve continuar disponível.
     return false;
   }
+}
+
+function parsePushPayload(pushData) {
+  if (!pushData) return null;
+
+  let payload;
+  try {
+    payload = pushData.json();
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+
+  const expectedKeys = ["title", "body", "icon", "network", "line", "event", "tag", "url"];
+  if (Object.keys(payload).some((key) => !expectedKeys.includes(key))) {
+    return null;
+  }
+
+  const expectedTag = notificationTag(payload.network, payload.line);
+  const expectedUrl = payload.network === "lisboa" ? "/lisboa/linhas" : "";
+  if (
+    typeof payload.title !== "string"
+    || !payload.title.trim()
+    || payload.title.length > 120
+    || typeof payload.body !== "string"
+    || !payload.body.trim()
+    || payload.body.length > 400
+    || payload.icon !== NOTIFICATION_ICON
+    || payload.network !== "lisboa"
+    || !NOTIFICATION_LINES.has(payload.line)
+    || !["problem_started", "problem_resolved"].includes(payload.event)
+    || payload.tag !== expectedTag
+    || payload.url !== expectedUrl
+  ) {
+    return null;
+  }
+
+  return payload;
+}
+
+function notificationTag(network, line) {
+  return `metrolivetime:${network}:${line}`;
+}
+
+function safeNotificationUrl(candidateUrl) {
+  if (typeof candidateUrl !== "string") return null;
+
+  let targetUrl;
+  try {
+    targetUrl = new URL(candidateUrl, self.location.origin);
+  } catch {
+    return null;
+  }
+  if (
+    targetUrl.origin !== self.location.origin
+    || targetUrl.pathname !== "/lisboa/linhas"
+    || targetUrl.search
+    || targetUrl.hash
+  ) {
+    return null;
+  }
+  return targetUrl.href;
+}
+
+async function openNotificationTarget(targetUrl) {
+  const windowClients = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  const existingClient = windowClients.find((client) => {
+    try {
+      return new URL(client.url).origin === self.location.origin;
+    } catch {
+      return false;
+    }
+  });
+
+  if (existingClient) {
+    if (typeof existingClient.navigate === "function") {
+      await existingClient.navigate(targetUrl);
+    }
+    return existingClient.focus();
+  }
+
+  return self.clients.openWindow(targetUrl);
 }

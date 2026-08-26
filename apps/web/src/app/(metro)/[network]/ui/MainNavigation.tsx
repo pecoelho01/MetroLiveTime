@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { NetworkSwitchLink } from "@/app/(metro)/[network]/ui/NetworkSwitchLink";
+import { SettingsLink } from "@/app/(metro)/[network]/ui/SettingsLink";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const navigation = [
@@ -124,6 +125,7 @@ export function MainNavigation({ network }: { network: NetworkConfig }) {
           <span aria-hidden="true" />
           Ao vivo
         </span>
+        <SettingsLink network={network} />
         <ThemeToggle />
       </div>
     </nav>

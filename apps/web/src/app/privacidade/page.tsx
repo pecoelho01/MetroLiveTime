@@ -14,7 +14,22 @@ export default function PrivacyPage() {
         </div>
 
         <div className="legal-copy">
-          <p>Última atualização: 20 de agosto de 2026.</p>
+          <p>Última atualização: 26 de agosto de 2026.</p>
+
+          <section>
+            <h2>Notificações do site e PWA</h2>
+            <p>
+              Quando ativas alertas no site, o MetroLiveTime guarda um
+              identificador aleatório desta instalação, a subscrição Web Push
+              fornecida pelo browser e as linhas selecionadas. Não é guardado
+              o endereço IP nem o user agent na base de dados de subscrições.
+            </p>
+            <p>
+              Podes desativar os alertas ou remover completamente a subscrição
+              deste browser em Definições. Subscrições expiradas ou recusadas
+              pelo serviço Push são automaticamente desativadas.
+            </p>
+          </section>
 
           <section>
             <h2>Notificações da aplicação móvel</h2>
@@ -65,7 +80,8 @@ export default function PrivacyPage() {
                 Política de Privacidade da Google
               </a>
               . O envio de alertas móveis utiliza os serviços de notificações
-              da Expo e das plataformas Apple ou Google. Em produção, a
+              da Expo e das plataformas Apple ou Google. O Web Push utiliza o
+              serviço Push escolhido pelo browser. Em produção, a
               infraestrutura pode também recolher métricas
               técnicas agregadas para diagnosticar desempenho e falhas.
             </p>

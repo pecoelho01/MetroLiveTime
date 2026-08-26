@@ -98,10 +98,30 @@ export function asRecord(value: unknown): Record<string, unknown> | null {
 
 export async function requestJsonRecord(
   request: Request,
+  { maximumBytes }: { maximumBytes?: number } = {},
 ): Promise<Record<string, unknown>> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (maximumBytes && Number.isFinite(contentLength) && contentLength > maximumBytes) {
+    throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
+      error: "request_too_large",
+    });
+  }
+
+  let requestBody: string;
+  try {
+    requestBody = await request.text();
+  } catch {
+    throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
+  }
+  if (maximumBytes && new TextEncoder().encode(requestBody).byteLength > maximumBytes) {
+    throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
+      error: "request_too_large",
+    });
+  }
+
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = JSON.parse(requestBody);
   } catch {
     throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
   }

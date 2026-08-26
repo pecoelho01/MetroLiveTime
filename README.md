@@ -11,6 +11,7 @@ Lisboa e do Porto.
 - Pesquisa de estações, favoritos e estação mais próxima.
 - Estado das linhas e histórico de interrupções.
 - Alertas móveis por linha quando um problema começa ou é resolvido.
+- Alertas Web Push por linha no site/PWA, mesmo quando o site está fechado.
 - Planeador de viagens com Google Places Autocomplete, fallback local de
   estações e acessos recomendados.
 - Mapa da rede com comboios em circulação.
@@ -160,6 +161,51 @@ SUPABASE_URL=
 SUPABASE_SECRET_KEY=
 ```
 
+### Notificações Web Push
+
+Gera uma única vez um par VAPID e mantém-no estável enquanto existirem
+subscrições ativas:
+
+```bash
+npx web-push generate-vapid-keys --json
+```
+
+Configura a chave pública no build do site e os três valores nos segredos da
+Edge Function `monitor-interruptions`:
+
+```bash
+NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY=
+WEB_PUSH_VAPID_PUBLIC_KEY=
+WEB_PUSH_VAPID_PRIVATE_KEY=
+WEB_PUSH_VAPID_SUBJECT=mailto:contacto@example.com
+```
+
+`NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` e `WEB_PUSH_VAPID_PUBLIC_KEY` devem ter
+o mesmo valor. A chave privada e o contacto VAPID nunca podem usar o prefixo
+`NEXT_PUBLIC_`. Depois de alterar a chave pública, as subscrições existentes
+têm de ser criadas novamente.
+
+Web Push requer HTTPS, exceto em `localhost`, e um browser moderno com Push API,
+Notifications API e service workers. No iPhone e iPad, o site tem de ser
+adicionado ao ecrã principal e as notificações ativadas a partir da PWA
+instalada; uma aba normal do browser não é suficiente. Os alertas de circulação
+estão disponíveis apenas para Lisboa enquanto o Porto não fornecer estado em
+tempo real.
+
+Para validar manualmente:
+
+1. Abre `/lisboa/definicoes` através de HTTPS sem uma permissão anterior.
+2. Confirma que a página não pede permissão ao carregar e ativa o controlo de
+   notificações por ação explícita.
+3. Seleciona uma linha e confirma que o sino correspondente em
+   `/lisboa/linhas` fica ativo.
+4. Num ambiente de teste, regista transições `problem_started` e
+   `problem_resolved` e confirma a receção com o site fechado.
+5. Clica na notificação e confirma que uma janela existente é focada ou que é
+   aberta `/lisboa/linhas`.
+6. Remove a subscrição nas Definições e confirma que o browser deixa de receber
+   eventos.
+
 ### Pesquisa de destinos
 
 ```bash
@@ -281,6 +327,7 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/{rede}/linhas` — estado das linhas.
 - `/{rede}/mapa` — mapa da rede.
 - `/{rede}/sobre` — informação do projeto.
+- `/{rede}/definicoes` — preferências locais e alertas Web Push por linha.
 - `/admin/status` — diagnóstico protegido.
 
 ### API mobile
@@ -293,16 +340,22 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   estão operacionais.
 - `POST /api/mobile/notifications` — sincroniza o token do dispositivo e as
   linhas selecionadas, com validação e rate limit no servidor.
+- `POST /api/web/notifications` — regista ou sincroniza uma subscrição Web Push.
+- `DELETE /api/web/notifications` — remove a subscrição anónima deste browser.
 
 ## Supabase
 
 Os ficheiros em `supabase/` criam o histórico global, as subscrições anónimas de
 dispositivos, a fila de alertas e a Edge Function que monitoriza interrupções e
-envia notificações através da Expo. Os IDs devolvidos pela Expo ficam pendentes
+envia notificações através da Expo e do protocolo Web Push em canais
+independentes. Os IDs devolvidos pela Expo ficam pendentes
 até a função confirmar os push receipts junto do FCM/APNs; tokens reportados
-como `DeviceNotRegistered` são desativados. A função reutiliza `SUPABASE_URL`,
+como `DeviceNotRegistered` são desativados. Subscrições Web Push que devolvam
+HTTP 404 ou 410 são também desativadas; falhas temporárias são repetidas com
+leases e um limite de tentativas. A função reutiliza `SUPABASE_URL`,
 a chave de servidor e `CRON_SECRET`. Se o projeto Expo exigir autenticação no
 serviço Push, configura também `EXPO_ACCESS_TOKEN` como segredo da Edge Function.
+O canal Web requer ainda os três segredos VAPID documentados acima.
 
 ```bash
 npx supabase login
