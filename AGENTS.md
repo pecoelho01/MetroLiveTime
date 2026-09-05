@@ -82,3 +82,11 @@ A resposta final deve ser curta e factual. Deve indicar:
 - ficheiros principais alterados;
 - validações executadas e respetivo resultado;
 - limitações ou riscos conhecidos.
+
+## Visibilidade da delegação
+
+- Sempre que forem utilizados subagentes, delegar através dos agentes personalizados definidos em `.codex/agents/`.
+- Utilizar os nomes `sol_planner`, `luna_scout`, `luna_coder`, `luna_tester` e `sol_reviewer`.
+- Não executar o trabalho como uma sequência anónima de chamadas quando a tarefa justificar delegação.
+- Manter a delegação visível na atividade de subagentes do Codex sempre que a interface o suporte.
+- Considerar a atividade apresentada no menu lateral como a referência visual da delegação efetivamente iniciada, sem afirmar que um agente foi usado quando não foi iniciado.
