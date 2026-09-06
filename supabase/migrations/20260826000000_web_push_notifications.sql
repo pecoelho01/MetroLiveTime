@@ -294,6 +294,15 @@ begin
     where outbox.processed_at is null
       and outbox.observed_at < now() - interval '1 hour';
 
+  update public.web_push_subscriptions subscriptions
+    set enabled = false,
+        invalidated_at = now(),
+        updated_at = now()
+    where subscriptions.enabled
+      and subscriptions.invalidated_at is null
+      and subscriptions.expiration_time is not null
+      and subscriptions.expiration_time <= now();
+
   update public.web_push_outbox outbox
     set processed_at = now(),
         claimed_at = null,
