@@ -20,6 +20,19 @@ describe("validação de preferências Web Push", () => {
   });
 
   it.each([
+    "https://fcm.googleapis.com/fcm/send/chrome-token",
+    "https://fcm.googleapis.com/wp/chromium-token",
+    "https://updates.push.services.mozilla.com/wpush/v2/firefox-token",
+    "https://push.services.mozilla.com/wpush/firefox-token",
+    "https://web.push.apple.com/safari-token",
+    "https://wns2-lis1p.notify.windows.com/w/?token=edge-token",
+  ])("aceita o serviço Push suportado %s", (endpoint) => {
+    expect(parseWebPushNotificationPreferences(validPreferences({
+      subscription: subscription({ endpoint }),
+    })).subscription.endpoint).toBe(endpoint);
+  });
+
+  it.each([
     ["rede desconhecida", { network: "madrid" }, "unsupported_notification_network"],
     ["Porto sem estado real", { network: "porto", lines: ["A"] }, "unsupported_notification_network"],
     ["linha inválida", { lines: ["Roxa"] }, "invalid_notification_lines"],
@@ -34,6 +47,10 @@ describe("validação de preferências Web Push", () => {
   it.each([
     ["endpoint HTTP", { subscription: subscription({ endpoint: "http://push.example/id" }) }],
     ["endpoint com credenciais", { subscription: subscription({ endpoint: "https://user:pass@push.example/id" }) }],
+    ["endpoint HTTPS arbitrário", { subscription: subscription({ endpoint: "https://attacker.example/push" }) }],
+    ["subdomínio FCM forjado", { subscription: subscription({ endpoint: "https://fcm.googleapis.com.attacker.example/fcm/send/id" }) }],
+    ["caminho FCM inesperado", { subscription: subscription({ endpoint: "https://fcm.googleapis.com/redirect/id" }) }],
+    ["WNS com parâmetros adicionais", { subscription: subscription({ endpoint: "https://lis1p.notify.windows.com/w/?token=id&redirect=1" }) }],
     ["p256dh curto", { subscription: subscription({ keys: { auth: "a".repeat(22), p256dh: "short" } }) }],
     ["payload inesperado", { unexpected: true }],
     ["identificador inválido", { installationId: "browser" }],
@@ -70,7 +87,7 @@ describe("persistência server-only de Web Push", () => {
     const requestOptions = request.mock.calls[0][1];
     expect(JSON.parse(requestOptions.body)).toMatchObject({
       notification_installation_id: installationId,
-      notification_endpoint: "https://push.example/subscription",
+      notification_endpoint: "https://fcm.googleapis.com/fcm/send/subscription-token",
       notification_lines: ["Azul"],
     });
   });
@@ -123,7 +140,7 @@ function validPreferences(changes: Record<string, unknown> = {}): Record<string,
 
 function subscription(changes: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    endpoint: "https://push.example/subscription",
+    endpoint: "https://fcm.googleapis.com/fcm/send/subscription-token",
     expirationTime: null,
     keys: {
       auth: "a".repeat(22),

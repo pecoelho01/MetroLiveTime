@@ -12,7 +12,15 @@ create table public.web_push_subscriptions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (installation_id ~* '^web-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'),
-  check (endpoint ~ '^https://[^[:space:]]+$' and length(endpoint) <= 2048),
+  check (
+    length(endpoint) <= 2048
+    and (
+      endpoint ~ '^https://fcm\.googleapis\.com/(fcm/send|wp)/[^?#[:space:]]+$'
+      or endpoint ~ '^https://(updates\.)?push\.services\.mozilla\.com/wpush/[^?#[:space:]]+$'
+      or endpoint ~ '^https://web\.push\.apple\.com/[^?#[:space:]]+$'
+      or endpoint ~ '^https://[A-Za-z0-9-]+\.notify\.windows\.com/w/[?]token=[^&?#[:space:]]+$'
+    )
+  ),
   check (p256dh ~ '^[A-Za-z0-9_-]{64,180}$'),
   check (auth ~ '^[A-Za-z0-9_-]{16,180}$'),
   check (cardinality(selected_lines) <= 4),
@@ -102,8 +110,13 @@ begin
     or notification_lines is null
     or cardinality(notification_lines) > 4
     or notification_endpoint is null
-    or notification_endpoint !~ '^https://[^[:space:]]+$'
     or length(notification_endpoint) > 2048
+    or not (
+      notification_endpoint ~ '^https://fcm\.googleapis\.com/(fcm/send|wp)/[^?#[:space:]]+$'
+      or notification_endpoint ~ '^https://(updates\.)?push\.services\.mozilla\.com/wpush/[^?#[:space:]]+$'
+      or notification_endpoint ~ '^https://web\.push\.apple\.com/[^?#[:space:]]+$'
+      or notification_endpoint ~ '^https://[A-Za-z0-9-]+\.notify\.windows\.com/w/[?]token=[^&?#[:space:]]+$'
+    )
     or notification_p256dh is null
     or notification_p256dh !~ '^[A-Za-z0-9_-]{64,180}$'
     or notification_auth is null
@@ -272,6 +285,22 @@ begin
     where outbox.processed_at is null
       and outbox.observed_at < now() - interval '1 hour';
 
+  update public.web_push_outbox outbox
+    set processed_at = now(),
+        claimed_at = null,
+        claim_token = null
+    where outbox.processed_at is null
+      and outbox.recipients_initialized
+      and not exists (
+        select 1
+        from public.web_push_deliveries deliveries
+        where deliveries.notification_id = outbox.id
+          and deliveries.delivered_at is null
+          and deliveries.invalidated_at is null
+          and deliveries.failed_at is null
+          and deliveries.attempts < 8
+      );
+
   select * into claimed_event
     from public.web_push_outbox outbox
     where outbox.processed_at is null
@@ -292,6 +321,14 @@ begin
         outbox.claimed_at is null
         or outbox.claimed_at <= now() - make_interval(secs => notification_lease_seconds)
       )
+      and not exists (
+        select 1
+        from public.web_push_outbox earlier_outbox
+        where earlier_outbox.network = outbox.network
+          and earlier_outbox.line = outbox.line
+          and earlier_outbox.id < outbox.id
+          and earlier_outbox.processed_at is null
+      )
     order by outbox.id
     for update skip locked
     limit 1;
@@ -299,6 +336,25 @@ begin
   if not found then
     return;
   end if;
+
+  update public.web_push_deliveries deliveries
+    set invalidated_at = now(),
+        last_error = 'Push subscription is no longer eligible',
+        updated_at = now()
+    where deliveries.notification_id = claimed_event.id
+      and deliveries.delivered_at is null
+      and deliveries.invalidated_at is null
+      and deliveries.failed_at is null
+      and not exists (
+        select 1
+        from public.web_push_subscriptions subscriptions
+        where subscriptions.installation_id = deliveries.installation_id
+          and subscriptions.enabled
+          and subscriptions.invalidated_at is null
+          and (subscriptions.expiration_time is null or subscriptions.expiration_time > now())
+          and subscriptions.network = claimed_event.network
+          and claimed_event.line = any(subscriptions.selected_lines)
+      );
 
   if not claimed_event.recipients_initialized then
     insert into public.web_push_deliveries (notification_id, installation_id)

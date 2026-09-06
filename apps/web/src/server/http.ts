@@ -109,14 +109,33 @@ export async function requestJsonRecord(
 
   let requestBody: string;
   try {
-    requestBody = await request.text();
-  } catch {
+    if (!maximumBytes || !request.body) {
+      requestBody = await request.text();
+    } else {
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      const chunks: string[] = [];
+      let totalBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        totalBytes += value.byteLength;
+        if (totalBytes > maximumBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
+            error: "request_too_large",
+          });
+        }
+        chunks.push(decoder.decode(value, { stream: true }));
+      }
+
+      requestBody = chunks.join("") + decoder.decode();
+    }
+  } catch (error) {
+    if (asRecord(error)?.status === 413) throw error;
     throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
-  }
-  if (maximumBytes && new TextEncoder().encode(requestBody).byteLength > maximumBytes) {
-    throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
-      error: "request_too_large",
-    });
   }
 
   let payload: unknown;

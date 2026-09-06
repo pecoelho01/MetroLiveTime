@@ -107,6 +107,8 @@ export async function dispatchPendingWebPushNotifications(
         break;
       }
     }
+
+    if (dispatchFailed) break;
   }
 
   if (dispatchFailed) throw new Error("One or more web push notification events failed");
@@ -228,9 +230,8 @@ function isWebPushRecipient(recipient: unknown): recipient is WebPushRecipient {
 
   return typeof candidate.installation_id === "string"
     && INSTALLATION_ID_PATTERN.test(candidate.installation_id)
-    && endpoint.protocol === "https:"
     && endpoint.toString().length <= 2_048
-    && isPublicPushEndpoint(endpoint)
+    && isSupportedPushServiceEndpoint(endpoint)
     && typeof candidate.p256dh === "string"
     && candidate.p256dh.length >= 64
     && candidate.p256dh.length <= 180
@@ -245,16 +246,45 @@ function isWebPushRecipient(recipient: unknown): recipient is WebPushRecipient {
     ));
 }
 
-function isPublicPushEndpoint(endpoint: URL): boolean {
+export function isSupportedPushServiceEndpoint(endpoint: URL): boolean {
   const hostname = endpoint.hostname.toLowerCase();
-  return (!endpoint.port || endpoint.port === "443")
-    && endpoint.pathname.length > 1
-    && hostname.includes(".")
-    && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
-    && !hostname.startsWith("[")
-    && hostname !== "localhost"
-    && !hostname.endsWith(".local")
-    && !hostname.endsWith(".internal");
+  if (
+    endpoint.protocol !== "https:"
+    || endpoint.username
+    || endpoint.password
+    || endpoint.hash
+    || (endpoint.port && endpoint.port !== "443")
+  ) {
+    return false;
+  }
+
+  if (hostname === "fcm.googleapis.com") {
+    return !endpoint.search && (
+      hasPathToken(endpoint.pathname, "/fcm/send/")
+      || hasPathToken(endpoint.pathname, "/wp/")
+    );
+  }
+  if (
+    hostname === "push.services.mozilla.com"
+    || hostname === "updates.push.services.mozilla.com"
+  ) {
+    return !endpoint.search && hasPathToken(endpoint.pathname, "/wpush/");
+  }
+  if (hostname === "web.push.apple.com") {
+    return !endpoint.search && endpoint.pathname.length > 1;
+  }
+  if (/^[a-z0-9-]+\.notify\.windows\.com$/.test(hostname)) {
+    const searchParameters = [...endpoint.searchParams];
+    return endpoint.pathname === "/w/"
+      && searchParameters.length === 1
+      && searchParameters[0][0] === "token"
+      && searchParameters[0][1].length > 0;
+  }
+  return false;
+}
+
+function hasPathToken(pathname: string, prefix: string): boolean {
+  return pathname.startsWith(prefix) && pathname.length > prefix.length;
 }
 
 function uniqueRecipients(recipients: WebPushRecipient[]): WebPushRecipient[] {

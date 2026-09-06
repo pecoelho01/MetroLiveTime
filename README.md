@@ -190,7 +190,9 @@ Notifications API e service workers. No iPhone e iPad, o site tem de ser
 adicionado ao ecrã principal e as notificações ativadas a partir da PWA
 instalada; uma aba normal do browser não é suficiente. Os alertas de circulação
 estão disponíveis apenas para Lisboa enquanto o Porto não fornecer estado em
-tempo real.
+tempo real. Por segurança, o backend aceita apenas endpoints dos serviços Push
+da Google/FCM, Mozilla, Apple e Microsoft/WNS; outros serviços exigem uma
+alteração explícita da allowlist e dos respetivos testes.
 
 Para validar manualmente:
 

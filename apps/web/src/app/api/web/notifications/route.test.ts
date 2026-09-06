@@ -109,7 +109,7 @@ function validRequestBody() {
     network: "lisboa",
     lines: ["Azul"],
     subscription: {
-      endpoint: "https://push.example/subscription",
+      endpoint: "https://fcm.googleapis.com/fcm/send/subscription-token",
       expirationTime: null,
       keys: { auth: "a".repeat(22), p256dh: "A".repeat(87) },
     },

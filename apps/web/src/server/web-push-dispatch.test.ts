@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createWebPushNotificationPayload,
   dispatchPendingWebPushNotifications,
+  isSupportedPushServiceEndpoint as isDispatcherPushServiceEndpoint,
   parseWebPushAttempts,
   webPushOutcomeForStatus,
   type ClaimedWebPushEvent,
@@ -10,6 +11,7 @@ import {
   type WebPushRecipient,
 } from "../../../../supabase/functions/monitor-interruptions/web-push-dispatch";
 import { dispatchNotificationChannels } from "../../../../supabase/functions/monitor-interruptions/notification-channels";
+import { isSupportedPushServiceEndpoint as isApiPushServiceEndpoint } from "@/server/web-push-notifications";
 
 const recipients: WebPushRecipient[] = [
   recipient("123e4567-e89b-42d3-a456-426614174000"),
@@ -26,6 +28,23 @@ const notificationEvent: ClaimedWebPushEvent = {
 };
 
 describe("dispatcher Web Push", () => {
+  it.each([
+    ["https://fcm.googleapis.com/wp/chrome-token", true],
+    ["https://updates.push.services.mozilla.com/wpush/v2/firefox-token", true],
+    ["https://web.push.apple.com/safari-token", true],
+    ["https://db5p.notify.windows.com/w/?token=edge-token", true],
+    ["https://attacker.example/push", false],
+    ["https://fcm.googleapis.com.attacker.example/wp/token", false],
+    ["https://fcm.googleapis.com/redirect/token", false],
+    ["http://fcm.googleapis.com/wp/token", false],
+    ["https://user:password@fcm.googleapis.com/wp/token", false],
+    ["https://db5p.notify.windows.com/w/?token=id&redirect=1", false],
+  ])("mantém a allowlist do API e dispatcher alinhada para %s", (endpoint, supported) => {
+    const endpointUrl = new URL(endpoint);
+    expect(isApiPushServiceEndpoint(endpointUrl)).toBe(supported);
+    expect(isDispatcherPushServiceEndpoint(endpointUrl)).toBe(supported);
+  });
+
   it("reclama um evento apenas uma vez em execuções concorrentes", async () => {
     let claimed = false;
     const claimEvent = vi.fn(async () => {
@@ -77,6 +96,24 @@ describe("dispatcher Web Push", () => {
     expect(recordResult).toHaveBeenCalledWith(81, "claim-1", emptyDeliveryResult());
   });
 
+  it("rejeita endpoints fora dos serviços Push suportados antes do envio", async () => {
+    const sendBatch = vi.fn();
+    const recordResult = vi.fn();
+    const unsafeEvent = {
+      ...notificationEvent,
+      recipients: [{ ...recipients[0], endpoint: "https://attacker.example/push" }],
+    };
+
+    await expect(dispatchPendingWebPushNotifications(dependencies({
+      claimEvent: vi.fn().mockResolvedValueOnce(unsafeEvent),
+      recordResult,
+      sendBatch,
+    }))).rejects.toThrow("notification event is invalid");
+
+    expect(sendBatch).not.toHaveBeenCalled();
+    expect(recordResult).not.toHaveBeenCalled();
+  });
+
   it("mantém falhas temporárias pendentes e permite retry", async () => {
     let pendingRecipients = [...recipients];
     const claimEvent = vi.fn(async () => (
@@ -116,6 +153,20 @@ describe("dispatcher Web Push", () => {
       expect.objectContaining({ id: 81 }),
       [recipients[1]],
     );
+  });
+
+  it("não reclama outro evento depois de uma falha temporária na mesma execução", async () => {
+    const claimEvent = vi.fn()
+      .mockResolvedValueOnce(notificationEvent)
+      .mockResolvedValueOnce({ ...notificationEvent, id: 82 });
+    const recordResult = vi.fn().mockResolvedValue(undefined);
+    const sendBatch = vi.fn().mockRejectedValue(new Error("Push service indisponível"));
+
+    await expect(dispatchPendingWebPushNotifications(
+      dependencies({ claimEvent, recordResult, sendBatch }),
+    )).rejects.toThrow("web push notification events failed");
+
+    expect(claimEvent).toHaveBeenCalledOnce();
   });
 
   it.each([404, 410])("classifica HTTP %s como subscrição inválida", (status) => {
@@ -220,7 +271,7 @@ function dependencies({
 function recipient(uuid: string): WebPushRecipient {
   return {
     installation_id: `web-${uuid}`,
-    endpoint: `https://push.example/${uuid}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/${uuid}`,
     p256dh: "A".repeat(87),
     auth: "a".repeat(22),
     expiration_time: null,

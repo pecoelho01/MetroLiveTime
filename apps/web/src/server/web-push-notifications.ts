@@ -156,13 +156,7 @@ function parseSubscription(subscription: unknown): WebPushNotificationPreference
   } catch {
     throw invalidPreferencesError();
   }
-  if (
-    endpointUrl.protocol !== "https:"
-    || endpointUrl.username
-    || endpointUrl.password
-    || endpointUrl.hash
-    || !isPublicPushEndpoint(endpointUrl)
-  ) {
+  if (!isSupportedPushServiceEndpoint(endpointUrl)) {
     throw invalidPreferencesError();
   }
 
@@ -180,16 +174,45 @@ function parseSubscription(subscription: unknown): WebPushNotificationPreference
   };
 }
 
-function isPublicPushEndpoint(endpoint: URL): boolean {
+export function isSupportedPushServiceEndpoint(endpoint: URL): boolean {
   const hostname = endpoint.hostname.toLowerCase();
-  return (!endpoint.port || endpoint.port === "443")
-    && endpoint.pathname.length > 1
-    && hostname.includes(".")
-    && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
-    && !hostname.startsWith("[")
-    && hostname !== "localhost"
-    && !hostname.endsWith(".local")
-    && !hostname.endsWith(".internal");
+  if (
+    endpoint.protocol !== "https:"
+    || endpoint.username
+    || endpoint.password
+    || endpoint.hash
+    || (endpoint.port && endpoint.port !== "443")
+  ) {
+    return false;
+  }
+
+  if (hostname === "fcm.googleapis.com") {
+    return !endpoint.search && (
+      hasPathToken(endpoint.pathname, "/fcm/send/")
+      || hasPathToken(endpoint.pathname, "/wp/")
+    );
+  }
+  if (
+    hostname === "push.services.mozilla.com"
+    || hostname === "updates.push.services.mozilla.com"
+  ) {
+    return !endpoint.search && hasPathToken(endpoint.pathname, "/wpush/");
+  }
+  if (hostname === "web.push.apple.com") {
+    return !endpoint.search && endpoint.pathname.length > 1;
+  }
+  if (/^[a-z0-9-]+\.notify\.windows\.com$/.test(hostname)) {
+    const searchParameters = [...endpoint.searchParams];
+    return endpoint.pathname === "/w/"
+      && searchParameters.length === 1
+      && searchParameters[0][0] === "token"
+      && searchParameters[0][1].length > 0;
+  }
+  return false;
+}
+
+function hasPathToken(pathname: string, prefix: string): boolean {
+  return pathname.startsWith(prefix) && pathname.length > prefix.length;
 }
 
 function isSubscriptionKey(key: unknown, minimumLength: number): key is string {
