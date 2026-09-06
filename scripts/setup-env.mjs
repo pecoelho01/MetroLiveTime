@@ -2,7 +2,6 @@ import { constants, copyFile } from "node:fs/promises";
 
 const environmentFiles = [
   ["apps/web/.env.example", "apps/web/.env.local"],
-  ["apps/mobile/.env.example", "apps/mobile/.env"],
 ];
 
 for (const [examplePath, environmentPath] of environmentFiles) {
