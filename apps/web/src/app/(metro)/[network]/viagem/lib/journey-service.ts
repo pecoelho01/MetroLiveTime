@@ -1,6 +1,5 @@
 import {
   bestDestinationStation,
-  distanceInMeters,
   findJourneyPath,
 } from "@/app/(metro)/[network]/viagem/lib/journey-planner";
 import {
@@ -12,6 +11,7 @@ import {
   lisbonTransportInterfaces,
   type TransportInterface,
 } from "@/app/(metro)/[network]/viagem/lib/data";
+import { distanceInMeters } from "@/app/lib/geo";
 import type {
   Coordinates,
   DestinationSuggestion,
@@ -231,8 +231,3 @@ function distanceFromExit(
     destination,
   );
 }
-
-export {
-  createStationSuggestion,
-  findStation,
-} from "@/app/(metro)/[network]/viagem/lib/journey-search";

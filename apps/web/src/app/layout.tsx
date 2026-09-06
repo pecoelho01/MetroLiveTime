@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "@/app/globals.css";
 
 const description = "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.";
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {themeScript}
         </Script>
         {children}
+        <SpeedInsights />
         <Script id="pwa-registration" strategy="lazyOnload">
           {serviceWorkerScript}
         </Script>

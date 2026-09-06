@@ -11,10 +11,8 @@ import {
 import { normalizeText } from "@/app/lib/text";
 import { elevatorsService } from "@/server/features/elevators/elevators.service";
 import { lineStatusService } from "@/server/features/line-status/line-status.service";
-import {
-  isWaitingPayload,
-  stationsService,
-} from "@/server/features/stations/stations.service";
+import { isWaitingPayload } from "@/server/features/stations/stations.mapper";
+import { stationsService } from "@/server/features/stations/stations.service";
 import { getInterruptionSummary } from "@/server/interruptions";
 import { asRecord, createHttpError, type HttpError } from "@/server/http";
 

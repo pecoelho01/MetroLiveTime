@@ -1,16 +1,14 @@
 # MetroLiveTime
 
-MetroLiveTime inclui uma aplicação web Next.js e uma aplicação mobile Expo para
-consultar os próximos metros e acompanhar o estado das linhas nas redes de
-Lisboa e do Porto.
+MetroLiveTime é uma aplicação web Next.js para consultar os próximos metros,
+acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
 
 ## Funcionalidades
 
 - Tempos em tempo real no Metro de Lisboa.
 - Horários estimados no Metro do Porto.
 - Pesquisa de estações, favoritos e estação mais próxima.
-- Estado das linhas e histórico de interrupções.
-- Alertas móveis por linha quando um problema começa ou é resolvido.
+- Estado das linhas e histórico global de interrupções.
 - Alertas Web Push por linha no site/PWA, mesmo quando o site está fechado.
 - Planeador de viagens com Google Places Autocomplete, fallback local de
   estações e acessos recomendados.
@@ -23,8 +21,7 @@ Lisboa e do Porto.
 
 - Next.js com App Router.
 - React e TypeScript.
-- React Native, Expo e Expo Router para Android e iOS.
-- Route Handlers para todas as APIs.
+- Route Handlers para as APIs web.
 - Vitest para testes unitários.
 - Supabase para o histórico global de interrupções.
 - Deploy preparado para Vercel.
@@ -40,11 +37,10 @@ Lisboa e do Porto.
 npm run setup
 ```
 
-Este comando instala as dependências e cria os ficheiros `apps/web/.env.local` e
-`apps/mobile/.env` a partir dos respetivos exemplos, caso ainda não existam. As
-configurações existentes não são substituídas.
+Este comando instala as dependências e cria `apps/web/.env.local` a partir do
+exemplo, caso ainda não exista. A configuração existente não é substituída.
 
-Preenche apenas as variáveis necessárias nos ficheiros criados.
+Preenche apenas as variáveis necessárias no ficheiro criado.
 
 ## Desenvolvimento
 
@@ -53,43 +49,6 @@ npm run dev
 ```
 
 A aplicação fica disponível em `http://localhost:3000`.
-
-### Aplicação mobile
-
-Inicia primeiro o backend web:
-
-```bash
-npm run dev:web
-```
-
-Noutro terminal, inicia o Expo:
-
-```bash
-npm run dev:mobile
-```
-
-Para abrir diretamente num emulador Android:
-
-```bash
-npm run android
-```
-
-A app usa `https://metro-live-time.vercel.app` por defeito. Em desenvolvimento, define
-`EXPO_PUBLIC_API_URL` em `apps/mobile/.env` com um endereço do backend acessível
-pelo dispositivo. Podes começar por copiar `apps/mobile/.env.example`. Em
-dispositivos físicos não deve ser usado `localhost`; utiliza o endereço IP do
-computador na rede local, por exemplo `http://192.168.1.10:3000`.
-
-As notificações push devem ser validadas num development build ou build EAS,
-num dispositivo físico ou num emulador Android com Google Play. As notificações
-remotas Android não estão disponíveis no Expo Go. Associa a aplicação a um
-projeto EAS e configura as credenciais APNs e FCM desse projeto. O identificador
-do projeto é normalmente incluído automaticamente no build. Quando isso não
-acontecer, define `EXPO_PUBLIC_EAS_PROJECT_ID` em `apps/mobile/.env`.
-
-O Metro do Porto está temporariamente indisponível na aplicação web e mobile.
-Mantém-se visível na escolha de rede com a indicação de manutenção, sem permitir
-o acesso às respetivas páginas.
 
 ### Auditoria de worktrees
 
@@ -100,8 +59,8 @@ npm run worktrees:audit
 ```
 
 O comando apenas gera um relatório. Uma worktree só é considerada candidata
-quando está limpa, o respetivo commit já pertence a `main` e o último commit tem
-pelo menos 30 dias. A worktree atual, worktrees bloqueadas, branches não
+quando está limpa, o respetivo commit já pertence a `main` e o último commit
+tem pelo menos 30 dias. A worktree atual, worktrees bloqueadas, branches não
 integradas e diretórios com alterações locais são preservados.
 
 Para instalar no macOS uma auditoria semanal ao domingo às 10:00:
@@ -111,8 +70,8 @@ npm run worktrees:audit:install
 ```
 
 O agendamento nunca ativa a remoção. Os relatórios ficam em
-`~/Library/Logs/MetroLiveTime/worktree-audit.log`. Depois de rever uma simulação,
-a remoção das candidatas pode ser iniciada explicitamente com:
+`~/Library/Logs/MetroLiveTime/worktree-audit.log`. Depois de rever uma
+simulação, a remoção das candidatas pode ser iniciada explicitamente com:
 
 ```bash
 npm run worktrees:audit -- --apply
@@ -224,12 +183,12 @@ Na Vercel, os limites por cliente usam automaticamente o header protegido
 `x-vercel-forwarded-for`. Em self-hosting, configura
 `RATE_LIMIT_TRUSTED_IP_HEADER` apenas quando a aplicação estiver atrás de um
 proxy confiável que substitua esse header e impeça acesso direto ao servidor.
-Sem essa garantia, não definas a variável: os pedidos usam o identificador
-conservador `unknown` e partilham o mesmo limite.
+Sem essa garantia, os pedidos usam o identificador conservador `unknown` e
+partilham o mesmo limite.
 
 Antes de publicar:
 
-- restringe a chave à `Places API (New)`;
+- restringe a chave à Places API (New);
 - aplica uma restrição de IP quando a infraestrutura possuir endereços de saída
   estáveis;
 - define quotas e alertas de orçamento no Google Cloud;
@@ -264,9 +223,6 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 ```text
 .
 ├── apps/
-│   ├── mobile/                     # Aplicação Expo para Android e iOS
-│   │   ├── app/                    # Ecrãs e navegação com Expo Router
-│   │   └── src/                    # API, componentes, contexto e tema
 │   └── web/                        # Aplicação Next.js e backend
 │       ├── public/                 # PWA, imagens e assets estáticos
 │       ├── src/
@@ -277,14 +233,14 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 │       │   │   ├── lib/            # Configuração global das redes
 │       │   │   ├── styles/         # Fundação visual global
 │       │   │   ├── ui/             # Componentes globais
-│       │   │   └── api/            # Route Handlers, incluindo a API mobile
+│       │   │   └── api/            # Route Handlers web
 │       │   └── server/             # Integrações, autenticação e serviços
 │       ├── next.config.ts
 │       ├── tsconfig.json
 │       └── vitest.config.ts
 ├── supabase/                       # Migrações e monitor de interrupções
-├── package.json                    # Coordenação dos workspaces
-└── package-lock.json               # Dependências de todo o monorepo
+├── package.json                    # Coordenação do workspace
+└── package-lock.json               # Dependências do projeto
 ```
 
 ### Convenções de organização
@@ -293,8 +249,8 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   testes e estilos.
 - Os ficheiros `page.tsx` tratam apenas da rota, metadados, parâmetros e
   composição dos componentes da página.
-- Pastas de apoio como `ui`, `hooks` e `lib` colocam a implementação junto da
-  página. Sem um `page.tsx` ou `route.ts`, não expõem uma rota pública.
+- Pastas de apoio como `ui`, `hooks` e `lib` colocam a implementação junto
+  da página. Sem um `page.tsx` ou `route.ts`, não expõem uma rota pública.
 - Código usado por várias páginas sobe apenas até ao ancestral comum mais
   próximo; apenas código transversal a toda a aplicação web fica em
   `apps/web/src/app/ui` ou `apps/web/src/app/lib`.
@@ -302,18 +258,14 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
   de apresentar uma secção da interface.
 - Os hooks com prefixo `use` concentram efeitos, atualizações periódicas e
   persistência no browser.
-- `apps/web/src/server/` contém código que nunca deve ser importado diretamente por um
-  componente cliente.
-- `apps/mobile` consome apenas os endpoints públicos em
-  `apps/web/src/app/api/mobile`; não
-  comunica diretamente com integrações externas nem contém segredos.
+- `apps/web/src/server/` contém código que nunca deve ser importado diretamente
+  por um componente cliente.
 - `apps/web/src/app/lib/metro` é a fonte única para diferenças entre Lisboa e
   Porto.
 - Funções globais reutilizáveis e sem dependências de React ficam em
   `apps/web/src/app/lib`.
 - `apps/web/src/app/globals.css` contém apenas a fundação e o layout
-  partilhado. Os estilos de cada funcionalidade são importados pela respetiva
-  rota ou componente para que o build envie apenas o CSS necessário.
+  partilhado.
 - Funcionalidades pesadas que não são necessárias no primeiro ecrã, como o
   diagrama do mapa, os resultados do planeador e a acessibilidade das estações,
   são carregadas dinamicamente.
@@ -332,32 +284,20 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/{rede}/definicoes` — preferências locais e alertas Web Push por linha.
 - `/admin/status` — diagnóstico protegido.
 
-### API mobile
+### API web
 
-- `/api/mobile/networks` — catálogo público de redes, linhas e estações.
-- `/api/mobile/departures/{rede}/{estação}` — partidas normalizadas, com a
-  origem `live` ou `estimated` identificada explicitamente.
-- `/api/mobile/status/{rede}` — estado normalizado das linhas. No Porto indica
-  que não existem dados de estado em tempo real, sem assumir que as linhas
-  estão operacionais.
-- `POST /api/mobile/notifications` — sincroniza o token do dispositivo e as
-  linhas selecionadas, com validação e rate limit no servidor.
 - `POST /api/web/notifications` — regista ou sincroniza uma subscrição Web Push.
 - `DELETE /api/web/notifications` — remove a subscrição anónima deste browser.
 
 ## Supabase
 
-Os ficheiros em `supabase/` criam o histórico global, as subscrições anónimas de
-dispositivos, a fila de alertas e a Edge Function que monitoriza interrupções e
-envia notificações através da Expo e do protocolo Web Push em canais
-independentes. Os IDs devolvidos pela Expo ficam pendentes
-até a função confirmar os push receipts junto do FCM/APNs; tokens reportados
-como `DeviceNotRegistered` são desativados. Subscrições Web Push que devolvam
-HTTP 404 ou 410 são também desativadas; falhas temporárias são repetidas com
-leases e um limite de tentativas. A função reutiliza `SUPABASE_URL`,
-a chave de servidor e `CRON_SECRET`. Se o projeto Expo exigir autenticação no
-serviço Push, configura também `EXPO_ACCESS_TOKEN` como segredo da Edge Function.
-O canal Web requer ainda os três segredos VAPID documentados acima.
+Os ficheiros em `supabase/` mantêm o histórico global de interrupções, as
+subscrições Web Push e a fila de alertas da Edge Function que monitoriza
+interrupções. Subscrições Web Push que devolvam HTTP 404 ou 410 são
+desativadas; falhas temporárias são repetidas com leases e um limite de
+tentativas. A função reutiliza `SUPABASE_URL`, a chave de servidor e
+`CRON_SECRET`. O canal Web requer ainda os três segredos VAPID documentados
+acima.
 
 ```bash
 npx supabase login
@@ -370,14 +310,16 @@ npx supabase functions deploy monitor-interruptions
 
 O ficheiro `vercel.json` permite que a Vercel faça o build a partir da raiz do
 repositório e recolha o resultado em `apps/web/.next`. Em alternativa, podes
-configurar `apps/web` como Root Directory do projeto e manter `.next` como Output
-Directory. Configura as variáveis de ambiente no projeto e publica através do
-repositório GitHub ou da Vercel CLI.
+configurar `apps/web` como Root Directory do projeto e manter `.next` como
+Output Directory. Configura as variáveis de ambiente no projeto e publica
+através do repositório GitHub ou da Vercel CLI.
 
 ## Nota
 
-MetroLiveTime é um projeto independente. Não é uma aplicação oficial do Metropolitano de Lisboa, do Metro do Porto ou de qualquer operador de transporte.
+MetroLiveTime é um projeto independente. Não é uma aplicação oficial do
+Metropolitano de Lisboa, do Metro do Porto ou de qualquer operador de
+transporte.
 
 A utilização da pesquisa de destinos está também sujeita aos Termos do Google
-Maps Platform. O tratamento de tokens de notificações e de dados de pesquisa
-está descrito na política de privacidade publicada em `/privacidade`.
+Maps Platform. O tratamento de dados das subscrições Web Push está descrito na
+política de privacidade publicada em `/privacidade`.

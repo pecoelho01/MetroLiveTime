@@ -10,7 +10,6 @@ import {
   type WebPushDeliveryResult,
   type WebPushRecipient,
 } from "../../../../supabase/functions/monitor-interruptions/web-push-dispatch";
-import { dispatchNotificationChannels } from "../../../../supabase/functions/monitor-interruptions/notification-channels";
 import { isSupportedPushServiceEndpoint as isApiPushServiceEndpoint } from "@/server/web-push-notifications";
 
 const recipients: WebPushRecipient[] = [
@@ -218,32 +217,6 @@ describe("payloads Web Push", () => {
       body: "A circulação na Linha Azul já foi normalizada.",
       event: "problem_resolved",
     });
-  });
-});
-
-describe("independência dos canais", () => {
-  it("executa Web Push quando o Expo falha", async () => {
-    const mobile = vi.fn().mockRejectedValue(new Error("Expo indisponível"));
-    const webPush = vi.fn().mockResolvedValue(3);
-
-    await expect(dispatchNotificationChannels(mobile, webPush)).resolves.toMatchObject({
-      mobile: 0,
-      webPush: 3,
-      errors: [expect.any(Error)],
-    });
-    expect(webPush).toHaveBeenCalledOnce();
-  });
-
-  it("executa Expo quando Web Push falha", async () => {
-    const mobile = vi.fn().mockResolvedValue(2);
-    const webPush = vi.fn().mockRejectedValue(new Error("Push service indisponível"));
-
-    await expect(dispatchNotificationChannels(mobile, webPush)).resolves.toMatchObject({
-      mobile: 2,
-      webPush: 0,
-      errors: [expect.any(Error)],
-    });
-    expect(mobile).toHaveBeenCalledOnce();
   });
 });
 
