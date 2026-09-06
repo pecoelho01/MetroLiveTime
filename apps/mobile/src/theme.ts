@@ -34,6 +34,9 @@ export const darkColors: ColorPalette = {
 
 export type ColorPalette = Record<keyof typeof lightColors, string>;
 
+// Mantido para código sem contexto visual, como helpers de estado.
+export const colors = lightColors;
+
 const lineColors: Record<string, string> = {
   Azul: "#1769AA",
   Amarela: "#D39B00",
