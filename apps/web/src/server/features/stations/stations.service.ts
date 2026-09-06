@@ -1,5 +1,4 @@
 import {
-  isWaitingPayload,
   waitingPayloadForStation,
 } from "@/server/features/stations/stations.mapper";
 import {
@@ -79,7 +78,5 @@ export class StationsService {
     return this.snapshotRequest;
   }
 }
-
-export { isWaitingPayload };
 
 export const stationsService = new StationsService(stationsGateway);

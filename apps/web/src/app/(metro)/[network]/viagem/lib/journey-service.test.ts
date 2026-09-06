@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createJourney,
-  createStationSuggestion,
-  findStation,
   resolveDestination,
 } from "@/app/(metro)/[network]/viagem/lib/journey-service";
+import {
+  createStationSuggestion,
+  findStation,
+} from "@/app/(metro)/[network]/viagem/lib/journey-search";
 import { getNetworkById } from "@/app/lib/metro/config";
 
 describe("resolução local do planeador de viagens", () => {

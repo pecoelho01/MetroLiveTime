@@ -1,8 +1,6 @@
 import { distanceInMeters } from "@/app/lib/geo";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
-export { distanceInMeters } from "@/app/lib/geo";
-
 export interface JourneySegment {
   line: string;
   codes: string[];
