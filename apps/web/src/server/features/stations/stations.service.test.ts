@@ -3,7 +3,7 @@ import type { StationsGateway } from "@/server/features/stations/stations.gatewa
 import { StationsService } from "@/server/features/stations/stations.service";
 
 describe("serviço de partidas", () => {
-  it("limita o snapshot e o fallback para caberem no timeout mobile", async () => {
+  it("limita o snapshot e o fallback para cumprir o contrato web", async () => {
     const requests: Array<{ stationCode: string; timeout?: number }> = [];
     const gateway: Pick<StationsGateway, "fetchWaitingTimes"> = {
       async fetchWaitingTimes(stationCode, timeout) {
