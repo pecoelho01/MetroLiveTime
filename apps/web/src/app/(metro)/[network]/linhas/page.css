@@ -20,6 +20,7 @@
   min-height: 132px;
   overflow: hidden;
   padding: 0;
+  position: relative;
 }
 
 .status-card__toggle {
@@ -29,9 +30,47 @@
   cursor: pointer;
   display: grid;
   gap: 10px;
-  padding: 18px 20px;
+  padding: 18px 64px 18px 20px;
   text-align: left;
   width: 100%;
+}
+
+.line-notification-button {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 36px;
+  z-index: 2;
+}
+
+.line-notification-button svg {
+  fill: none;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 18px;
+}
+
+.line-notification-button.selected {
+  background: var(--active);
+  border-color: var(--active);
+  color: var(--on-active);
+}
+
+.line-notification-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .status-card__toggle:disabled {
@@ -43,6 +82,11 @@
   gap: 14px;
   grid-template-columns: auto 1fr auto;
   justify-content: normal;
+}
+
+.status-card--estimated {
+  gap: 10px;
+  padding: 18px 64px 18px 20px;
 }
 
 .status-train-icon {

@@ -98,10 +98,49 @@ export function asRecord(value: unknown): Record<string, unknown> | null {
 
 export async function requestJsonRecord(
   request: Request,
+  { maximumBytes }: { maximumBytes?: number } = {},
 ): Promise<Record<string, unknown>> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (maximumBytes && Number.isFinite(contentLength) && contentLength > maximumBytes) {
+    throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
+      error: "request_too_large",
+    });
+  }
+
+  let requestBody: string;
+  try {
+    if (!maximumBytes || !request.body) {
+      requestBody = await request.text();
+    } else {
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      const chunks: string[] = [];
+      let totalBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        totalBytes += value.byteLength;
+        if (totalBytes > maximumBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
+            error: "request_too_large",
+          });
+        }
+        chunks.push(decoder.decode(value, { stream: true }));
+      }
+
+      requestBody = chunks.join("") + decoder.decode();
+    }
+  } catch (error) {
+    if (asRecord(error)?.status === 413) throw error;
+    throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
+  }
+
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = JSON.parse(requestBody);
   } catch {
     throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
   }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RefreshButton } from "@/app/ui/RefreshButton";
+import { LineNotificationButton } from "@/app/(metro)/[network]/linhas/ui/LineNotificationButton";
 import { useNetworkStatus } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
 import {
   formatLineReason,
@@ -106,7 +107,8 @@ function EstimatedLineCard({
   const lineClass = network.lineClass[line] || "";
 
   return (
-    <article className={`status-card ${lineClass}`}>
+    <article className={`status-card status-card--estimated ${lineClass}`}>
+      <LineNotificationButton line={line} />
       <div className="status-top">
         <span className={`selected-line ${lineClass}`} />
         <span className="status-code">Linha {line}</span>
@@ -150,6 +152,7 @@ function LiveLineCard({
 
   return (
     <article className={cardClasses} aria-busy={loading}>
+      <LineNotificationButton line={line} />
       <button
         className="status-card__toggle"
         type="button"

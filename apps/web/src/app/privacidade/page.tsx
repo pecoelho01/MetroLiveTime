@@ -17,6 +17,21 @@ export default function PrivacyPage() {
           <p>Última atualização: 6 de setembro de 2026.</p>
 
           <section>
+            <h2>Notificações do site e PWA</h2>
+            <p>
+              Quando ativas alertas no site, o MetroLiveTime guarda um
+              identificador aleatório desta instalação, a subscrição Web Push
+              fornecida pelo browser e as linhas selecionadas. Não é guardado
+              o endereço IP nem o user agent na base de dados de subscrições.
+            </p>
+            <p>
+              Podes desativar os alertas ou remover completamente a subscrição
+              deste browser em Definições. Subscrições expiradas ou recusadas
+              pelo serviço Push são automaticamente desativadas.
+            </p>
+          </section>
+
+          <section>
             <h2>Pesquisa de destinos</h2>
             <p>
               Quando escreves um destino, o MetroLiveTime envia o texto da
@@ -48,7 +63,8 @@ export default function PrivacyPage() {
               <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
                 Política de Privacidade da Google
               </a>
-              . Em produção, a infraestrutura pode também recolher métricas
+              . O Web Push utiliza o serviço Push escolhido pelo browser. Em
+              produção, a infraestrutura pode também recolher métricas
               técnicas agregadas para diagnosticar desempenho e falhas.
             </p>
           </section>

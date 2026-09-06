@@ -9,6 +9,7 @@ acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
 - Horários estimados no Metro do Porto.
 - Pesquisa de estações, favoritos e estação mais próxima.
 - Estado das linhas e histórico global de interrupções.
+- Alertas Web Push por linha no site/PWA, mesmo quando o site está fechado.
 - Planeador de viagens com Google Places Autocomplete, fallback local de
   estações e acessos recomendados.
 - Mapa da rede com comboios em circulação.
@@ -118,6 +119,53 @@ METRO_API_TOKEN=
 SUPABASE_URL=
 SUPABASE_SECRET_KEY=
 ```
+
+### Notificações Web Push
+
+Gera uma única vez um par VAPID e mantém-no estável enquanto existirem
+subscrições ativas:
+
+```bash
+npx web-push generate-vapid-keys --json
+```
+
+Configura a chave pública no build do site e os três valores nos segredos da
+Edge Function `monitor-interruptions`:
+
+```bash
+NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY=
+WEB_PUSH_VAPID_PUBLIC_KEY=
+WEB_PUSH_VAPID_PRIVATE_KEY=
+WEB_PUSH_VAPID_SUBJECT=mailto:contacto@example.com
+```
+
+`NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` e `WEB_PUSH_VAPID_PUBLIC_KEY` devem ter
+o mesmo valor. A chave privada e o contacto VAPID nunca podem usar o prefixo
+`NEXT_PUBLIC_`. Depois de alterar a chave pública, as subscrições existentes
+têm de ser criadas novamente.
+
+Web Push requer HTTPS, exceto em `localhost`, e um browser moderno com Push API,
+Notifications API e service workers. No iPhone e iPad, o site tem de ser
+adicionado ao ecrã principal e as notificações ativadas a partir da PWA
+instalada; uma aba normal do browser não é suficiente. Os alertas de circulação
+estão disponíveis apenas para Lisboa enquanto o Porto não fornecer estado em
+tempo real. Por segurança, o backend aceita apenas endpoints dos serviços Push
+da Google/FCM, Mozilla, Apple e Microsoft/WNS; outros serviços exigem uma
+alteração explícita da allowlist e dos respetivos testes.
+
+Para validar manualmente:
+
+1. Abre `/lisboa/definicoes` através de HTTPS sem uma permissão anterior.
+2. Confirma que a página não pede permissão ao carregar e ativa o controlo de
+   notificações por ação explícita.
+3. Seleciona uma linha e confirma que o sino correspondente em
+   `/lisboa/linhas` fica ativo.
+4. Num ambiente de teste, regista transições `problem_started` e
+   `problem_resolved` e confirma a receção com o site fechado.
+5. Clica na notificação e confirma que uma janela existente é focada ou que é
+   aberta `/lisboa/linhas`.
+6. Remove a subscrição nas Definições e confirma que o browser deixa de receber
+   eventos.
 
 ### Pesquisa de destinos
 
@@ -233,13 +281,23 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 - `/{rede}/linhas` — estado das linhas.
 - `/{rede}/mapa` — mapa da rede.
 - `/{rede}/sobre` — informação do projeto.
+- `/{rede}/definicoes` — preferências locais e alertas Web Push por linha.
 - `/admin/status` — diagnóstico protegido.
+
+### API web
+
+- `POST /api/web/notifications` — regista ou sincroniza uma subscrição Web Push.
+- `DELETE /api/web/notifications` — remove a subscrição anónima deste browser.
 
 ## Supabase
 
-Os ficheiros em `supabase/` mantêm o histórico global de interrupções e a Edge
-Function agendada que consulta o estado das linhas e grava snapshots. A função
-reutiliza `SUPABASE_URL`, a chave de servidor e `CRON_SECRET`.
+Os ficheiros em `supabase/` mantêm o histórico global de interrupções, as
+subscrições Web Push e a fila de alertas da Edge Function que monitoriza
+interrupções. Subscrições Web Push que devolvam HTTP 404 ou 410 são
+desativadas; falhas temporárias são repetidas com leases e um limite de
+tentativas. A função reutiliza `SUPABASE_URL`, a chave de servidor e
+`CRON_SECRET`. O canal Web requer ainda os três segredos VAPID documentados
+acima.
 
 ```bash
 npx supabase login
@@ -263,4 +321,5 @@ Metropolitano de Lisboa, do Metro do Porto ou de qualquer operador de
 transporte.
 
 A utilização da pesquisa de destinos está também sujeita aos Termos do Google
-Maps Platform.
+Maps Platform. O tratamento de dados das subscrições Web Push está descrito na
+política de privacidade publicada em `/privacidade`.

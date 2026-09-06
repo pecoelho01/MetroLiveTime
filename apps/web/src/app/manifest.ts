@@ -5,6 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "MetroLiveTime",
     short_name: "MetroLiveTime",
     description: "Próximos metros, estado das linhas e planeamento de viagens.",
+    id: "/",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafb",

@@ -677,6 +677,27 @@
     padding: 0 12px 0 18px;
   }
 
+  .settings-link {
+    flex: 0 0 auto;
+    text-decoration: none;
+  }
+
+  .settings-link svg {
+    fill: none;
+    height: 18px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    width: 18px;
+  }
+
+  .settings-link.active {
+    background: var(--active);
+    border-color: var(--active);
+    color: var(--on-active);
+  }
+
   .network-switch {
     align-items: center;
     border: 1px solid var(--line);
