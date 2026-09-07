@@ -6,6 +6,8 @@ import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { MainNavigation } from "@/app/(metro)/[network]/ui/MainNavigation";
 import { NetworkSwitchLink } from "@/app/(metro)/[network]/ui/NetworkSwitchLink";
 import { NetworkStatusProvider } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
+import { SettingsLink } from "@/app/(metro)/[network]/ui/SettingsLink";
+import { WebPushProvider } from "@/app/(metro)/[network]/ui/WebPushProvider";
 import { getNetworkBySlug, getNetworks } from "@/app/lib/metro/config";
 
 export const dynamicParams = false;
@@ -27,35 +29,38 @@ export default async function MetroLayout({
 
   return (
     <NetworkStatusProvider network={network}>
-      <main id="appShell" className="shell">
-        <header className="mobile-app-header">
-          <Link
-            className="mobile-app-header__brand"
-            href={`/${network.slug}`}
-            aria-label={`MetroLiveTime — ${network.shortLabel}`}
-            title={`MetroLiveTime — ${network.shortLabel}`}
-          >
-            <Image
-              className="mobile-app-header__logo"
-              src="/assets/favicon.svg"
-              alt=""
-              width={38}
-              height={38}
-              priority
-            />
-          </Link>
-          <div>
-            <NetworkSwitchLink network={network} />
-            <span className="mobile-app-header__live">
-              <span aria-hidden="true" />
-              Ao vivo
-            </span>
-            <ThemeToggle />
-          </div>
-        </header>
-        <MainNavigation network={network} />
-        {children}
-      </main>
+      <WebPushProvider network={network}>
+        <main id="appShell" className="shell">
+          <header className="mobile-app-header">
+            <Link
+              className="mobile-app-header__brand"
+              href={`/${network.slug}`}
+              aria-label={`MetroLiveTime — ${network.shortLabel}`}
+              title={`MetroLiveTime — ${network.shortLabel}`}
+            >
+              <Image
+                className="mobile-app-header__logo"
+                src="/assets/favicon.svg"
+                alt=""
+                width={38}
+                height={38}
+                priority
+              />
+            </Link>
+            <div>
+              <NetworkSwitchLink network={network} />
+              <span className="mobile-app-header__live">
+                <span aria-hidden="true" />
+                Ao vivo
+              </span>
+              <SettingsLink network={network} />
+              <ThemeToggle />
+            </div>
+          </header>
+          <MainNavigation network={network} />
+          {children}
+        </main>
+      </WebPushProvider>
     </NetworkStatusProvider>
   );
 }
