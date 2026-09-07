@@ -22,9 +22,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
     summary,
     loading: summaryLoading,
   } = useInterruptionSummary(network);
-  const [expandedLines, setExpandedLines] = useState(
-    () => new Set(network.statusLines),
-  );
+  const [expandedLine, setExpandedLine] = useState<string | null>(null);
   const displayedLines = lines.length > 0
     ? lines
     : network.statusLines.map((line) => ({
@@ -33,17 +31,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
     }));
 
   function toggleLine(line: string) {
-    setExpandedLines((currentLines) => {
-      const nextLines = new Set(currentLines);
-
-      if (nextLines.has(line)) {
-        nextLines.delete(line);
-      } else {
-        nextLines.add(line);
-      }
-
-      return nextLines;
-    });
+    setExpandedLine((currentLine) => currentLine === line ? null : line);
   }
 
   return (
@@ -86,7 +74,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
                 }
                 loading={loading && lines.length === 0}
                 metricsLoading={summaryLoading}
-                expanded={expandedLines.has(lineStatus.line)}
+                expanded={expandedLine === lineStatus.line}
                 onToggle={toggleLine}
               />
             ))}
