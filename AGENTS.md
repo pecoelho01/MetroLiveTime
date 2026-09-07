@@ -15,31 +15,37 @@ O agente principal funciona como supervisor e é responsável por:
 
 ## Routing obrigatório
 
-Em cada pedido que implique trabalho no repositório, avaliar primeiro a complexidade:
+Em cada pedido que implique trabalho no repositório, classificar sempre a complexidade, o risco e o tipo de trabalho antes de escolher o routing:
 
 ### Tarefa trivial
 
-Resolver diretamente com o agente principal quando a tarefa for pequena, clara e de baixo risco, ou delegar a `luna_coder` quando isso reduzir claramente o custo ou mantiver o agente principal livre.
+Executar diretamente com o agente principal, sem subagentes, quando a tarefa for pequena, clara e de baixo risco, sem alteração de código nem alteração de comportamento.
 
 Exemplos:
 
 - alteração textual pequena;
-- correção localizada e evidente;
+- atualização documental pequena;
 - consulta simples de ficheiros;
 - ajuste de configuração sem impacto comportamental.
 
-### Tarefa não trivial
+Se houver alteração de código, classificar como 'Pequena alteração de código clara' ou 'Tarefa não trivial ou complexa', conforme o risco e o âmbito.
 
-Usar `sol_planner` para analisar o pedido e produzir um plano antes de alterar código.
+### Pequena alteração de código clara
 
-Depois do plano:
+Pode usar-se `luna_coder` diretamente, com validação proporcional ao risco e ao impacto da alteração.
 
-1. usar `luna_scout` para mapear o código e recolher evidência;
-2. usar `luna_coder` para implementar alterações focadas;
-3. usar `luna_tester` para executar ou preparar a validação;
-4. usar `sol_reviewer` para rever o resultado final.
+### Tarefa não trivial ou complexa
 
-Os agentes só devem ser executados em paralelo quando as tarefas forem independentes. Nunca permitir que agentes diferentes alterem simultaneamente os mesmos ficheiros.
+Começar por `sol_planner` para analisar o pedido e produzir um plano. Usar, conforme o tipo de trabalho e o valor acrescentado:
+
+- `luna_scout` para mapear o código e recolher evidência;
+- `luna_coder` para implementar alterações focadas;
+- `luna_tester` para executar ou preparar a validação;
+- `sol_reviewer` para rever o resultado final.
+
+Não é obrigatório usar `luna_coder` em análises ou reviews, nem `luna_tester` ou `sol_reviewer` quando não acrescentarem valor. `integration_guardian`, `regression_reviewer` e `test_auditor` são opcionais e dependem do risco e do domínio.
+
+Os agentes só devem ser executados em paralelo quando as tarefas forem independentes. Definir ownership claro para cada alteração e nunca permitir que agentes diferentes editem simultaneamente os mesmos ficheiros.
 
 ## Regras de delegação
 
@@ -86,7 +92,7 @@ A resposta final deve ser curta e factual. Deve indicar:
 ## Visibilidade da delegação
 
 - Sempre que forem utilizados subagentes, delegar através dos agentes personalizados definidos em `.codex/agents/`.
-- Utilizar os nomes `sol_planner`, `luna_scout`, `luna_coder`, `luna_tester` e `sol_reviewer`.
+- Utilizar os nomes `sol_planner`, `luna_scout`, `luna_coder`, `luna_tester`, `sol_reviewer`, `regression_reviewer`, `integration_guardian` e `test_auditor`.
 - Não executar o trabalho como uma sequência anónima de chamadas quando a tarefa justificar delegação.
 - Manter a delegação visível na atividade de subagentes do Codex sempre que a interface o suporte.
 - Considerar a atividade apresentada no menu lateral como a referência visual da delegação efetivamente iniciada, sem afirmar que um agente foi usado quando não foi iniciado.
