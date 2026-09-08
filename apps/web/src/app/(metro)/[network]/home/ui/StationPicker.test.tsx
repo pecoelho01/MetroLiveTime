@@ -128,4 +128,26 @@ describe("SaveStationMenu", () => {
 
     expect(onToggle).toHaveBeenCalledWith(station);
   });
+
+  it("fecha o pop-up sem guardar quando se carrega no X", () => {
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite={false}
+        groups={[]}
+        onToggle={vi.fn()}
+        onSave={vi.fn()}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Guardar estação" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar pop-up" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
 });

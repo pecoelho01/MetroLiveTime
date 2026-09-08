@@ -418,7 +418,10 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
       <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>{isFavorite ? null : " Guardar"}
     </button>
     {open ? <div className="favorite-save-popup" role="dialog" aria-label={isFavorite ? "Opções do favorito" : "Guardar estação"}>
-      <strong>{isFavorite ? "Estação guardada" : "Guardar estação"}</strong>
+      <div className="favorite-save-popup__header">
+        <strong>{isFavorite ? "Estação guardada" : "Guardar estação"}</strong>
+        <button className="favorite-save-close" type="button" aria-label="Fechar pop-up" onClick={() => setOpen(false)}>×</button>
+      </div>
       {isFavorite ? (
         <button type="button" onClick={() => { onToggle(station); setOpen(false); }}>Remover dos favoritos</button>
       ) : (
