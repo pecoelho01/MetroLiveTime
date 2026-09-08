@@ -56,15 +56,17 @@ describe("SaveStationMenu", () => {
       </>,
     );
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[1]);
     expect(document.querySelectorAll("#favorites-card-direction-choice")).toHaveLength(1);
     expect(document.querySelectorAll("#station-results-direction-choice")).toHaveLength(1);
 
     const firstDialog = screen.getAllByRole("dialog")[0];
     const direction = within(firstDialog).getByLabelText("Sentido");
     fireEvent.change(direction, { target: { value: "Amarela toward-end" } });
-    fireEvent.click(within(firstDialog).getByRole("button", { name: "Só como favorita" }));
+    expect(within(firstDialog).getByLabelText("Guardar como")).toHaveProperty("value", "");
+    expect(within(firstDialog).queryByRole("button", { name: "Só como favorita" })).toBeNull();
+    fireEvent.click(within(firstDialog).getByRole("button", { name: "Guardar" }));
 
     expect(onSave).toHaveBeenCalledWith(station, null, "Amarela toward-end");
   });

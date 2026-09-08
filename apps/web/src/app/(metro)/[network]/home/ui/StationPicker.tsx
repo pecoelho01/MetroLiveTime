@@ -427,19 +427,14 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
           <select className="favorite-save-select" id={directionId} value={selectedDirection} onChange={(event) => setSelectedDirectionKey(event.target.value)}>
             {departureGroups.length > 0 ? departureGroups.map((group) => <option value={group.directionKey} key={group.directionKey}>{group.line} · {group.destination}</option>) : <option value="">Sentido indisponível</option>}
           </select>
-          <div className="favorite-save-standalone">
-            <button type="button" onClick={() => { onSave(station, null, selectedDirection); setOpen(false); }}>Só como favorita</button>
+          <div className="favorite-save-group-choice">
+            <label className="favorite-save-label" htmlFor={groupId}>Guardar como</label>
+            <select className="favorite-save-select" id={groupId} value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
+              <option value="">Só como favorita</option>
+              {groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+            </select>
+            <button type="button" onClick={() => { onSave(station, selectedGroupId || null, selectedDirection); setOpen(false); }}>Guardar</button>
           </div>
-          {groups.length > 0 ? (
-            <div className="favorite-save-group-choice">
-              <label className="favorite-save-label" htmlFor={groupId}>Guardar num grupo</label>
-              <select className="favorite-save-select" id={groupId} value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
-                <option value="">Escolher grupo</option>
-                {groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
-              </select>
-              <button type="button" disabled={!selectedGroupId} onClick={() => { onSave(station, selectedGroupId, selectedDirection); setOpen(false); }}>Guardar no grupo</button>
-            </div>
-          ) : null}
           <form onSubmit={(event) => {
             event.preventDefault();
             const id = onAddGroupAndSave(newGroupName, station, selectedDirection);
