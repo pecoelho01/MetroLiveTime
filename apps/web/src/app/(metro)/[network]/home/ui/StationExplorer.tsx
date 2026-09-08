@@ -152,7 +152,9 @@ export function StationExplorer({
         favoriteStations={favorites.favoriteStations}
         favoriteGroups={favorites.groups}
         ungroupedStationCodes={favorites.ungroupedStationCodes}
+        ungroupedStationDirections={favorites.ungroupedStationDirections}
         favoriteDepartures={favoriteDepartures}
+        storageError={favorites.storageError}
         isFavorite={favorites.isFavorite}
         onSearchChange={changeSearch}
         onSearchSubmit={submitSearch}

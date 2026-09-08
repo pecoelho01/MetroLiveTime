@@ -38,8 +38,9 @@ export function parseFavoriteGroups(
       (code): code is string => typeof code === "string" && validCodes.has(code),
     ))]
     : [];
+  const ungroupedCodes = new Set(ungroupedStationCodes);
   const ungroupedStationDirections = isRecord(value.ungroupedStationDirections)
-    ? Object.fromEntries(Object.entries(value.ungroupedStationDirections).filter(([code, direction]) => validCodes.has(code) && typeof direction === "string"))
+    ? Object.fromEntries(Object.entries(value.ungroupedStationDirections).filter(([code, direction]) => ungroupedCodes.has(code) && typeof direction === "string"))
     : {};
   const groups = value.groups.flatMap((group) => {
     if (!isRecord(group) || typeof group.id !== "string" || typeof group.name !== "string") {

@@ -32,6 +32,7 @@ export interface Departure {
 }
 
 export interface DepartureGroup {
+  directionKey: string;
   line: string;
   destination: string;
   source: "live" | "estimated";
@@ -437,13 +438,14 @@ export function createDepartureGroups(
     }
   }
 
-  return [...groups.values()].map((departures) => {
+  return [...groups.entries()].map(([directionKey, departures]) => {
     const sorted = departures
       .sort((left, right) => (left.seconds ?? left.minutes ?? 99_999) - (right.seconds ?? right.minutes ?? 99_999))
       .slice(0, 3);
     const destinations = [...new Set(sorted.map((departure) => departure.destination).filter(Boolean))];
 
     return {
+      directionKey,
       line: sorted[0]?.line || "",
       destination: destinations.join(" / ") || "Destino",
       source: sorted.some((departure) => departure.source === "live") ? "live" : "estimated",

@@ -58,6 +58,7 @@ describe("partidas", () => {
     const liveGroup = groups.find((group) => group.source === "live")!;
     expect(liveGroup.line).toBe("Amarela");
     expect(liveGroup.destination).toBe("Campo Grande");
+    expect(liveGroup.directionKey).toBe("Amarela toward-start");
     expect(liveGroup.trains[0].directionDestinationCode).toBe("OD");
     expect(liveMapTrainId(liveGroup.trains[0], station, network)).toBe("Amarela|toward-start|OD|1B");
   });

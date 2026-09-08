@@ -127,12 +127,14 @@ function SelectedStationHeader({
           </button>
         ) : (
           <SaveStationMenu
+            key={`station-results-${station.code}`}
             station={station}
             isFavorite={false}
             groups={favoriteGroups}
             onToggle={onToggleFavorite}
             onSave={onSaveStation}
             departureGroups={departureGroups}
+            idPrefix="station-results"
             onAddGroupAndSave={onAddGroupAndSave}
           />
         )}

@@ -14,6 +14,7 @@ export function useFavoriteGroups(network: NetworkConfig) {
   const [groups, setGroups] = useState<FavoriteGroup[]>([]);
   const [ungroupedStationCodes, setUngroupedStationCodes] = useState<string[]>([]);
   const [ungroupedStationDirections, setUngroupedStationDirections] = useState<Record<string, string>>({});
+  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     const document = migrateFavoriteGroups(
@@ -26,7 +27,7 @@ export function useFavoriteGroups(network: NetworkConfig) {
     setGroups(document.groups);
     setUngroupedStationCodes(document.ungroupedStationCodes);
     setUngroupedStationDirections(document.ungroupedStationDirections);
-    localStorage.setItem(storageKey, JSON.stringify(document));
+    setStorageError(!writeJson(storageKey, document));
   }, [legacyStorageKey, network, storageKey]);
 
   const favoriteCodes = useMemo(
@@ -45,7 +46,10 @@ export function useFavoriteGroups(network: NetworkConfig) {
     setGroups(nextGroups);
     setUngroupedStationCodes(nextUngrouped);
     setUngroupedStationDirections(nextDirections);
-    localStorage.setItem(storageKey, JSON.stringify(createFavoriteGroupsDocument(nextGroups, nextUngrouped, nextDirections)));
+    setStorageError(!writeJson(
+      storageKey,
+      createFavoriteGroupsDocument(nextGroups, nextUngrouped, nextDirections),
+    ));
   }
 
   function addGroup(name: string, station?: Station): string | null {
@@ -74,7 +78,7 @@ export function useFavoriteGroups(network: NetworkConfig) {
     persist(groups.filter((group) => group.id !== groupId));
   }
 
-  function toggleStation(groupId: string, station: Station) {
+  function toggleStation(groupId: string, station: Station, direction = "") {
     persist(groups.map((group) => {
       if (group.id !== groupId) return group;
       const hasStation = group.stationCodes.includes(station.code);
@@ -83,13 +87,23 @@ export function useFavoriteGroups(network: NetworkConfig) {
         stationCodes: hasStation
           ? group.stationCodes.filter((code) => code !== station.code)
           : [...group.stationCodes, station.code],
+        stationDirections: hasStation
+          ? Object.fromEntries(Object.entries(group.stationDirections || {})
+            .filter(([code]) => code !== station.code))
+          : { ...(group.stationDirections || {}), [station.code]: direction },
       };
     }));
   }
 
   function saveStation(station: Station, groupId: string | null, direction = "") {
     if (groupId === null) {
-      if (ungroupedStationCodes.includes(station.code)) return;
+      if (ungroupedStationCodes.includes(station.code)) {
+        persist(groups, ungroupedStationCodes, {
+          ...ungroupedStationDirections,
+          [station.code]: direction,
+        });
+        return;
+      }
       persist(groups, [...ungroupedStationCodes, station.code], { ...ungroupedStationDirections, [station.code]: direction });
       return;
     }
@@ -100,11 +114,16 @@ export function useFavoriteGroups(network: NetworkConfig) {
     persist(nextGroups, nextUngrouped);
   }
 
-  function toggleUngroupedStation(station: Station) {
-    const nextCodes = ungroupedStationCodes.includes(station.code)
+  function toggleUngroupedStation(station: Station, direction = "") {
+    const isAlreadyUngrouped = ungroupedStationCodes.includes(station.code);
+    const nextCodes = isAlreadyUngrouped
       ? ungroupedStationCodes.filter((code) => code !== station.code)
       : [...ungroupedStationCodes, station.code];
-    persist(groups, nextCodes);
+    const nextDirections = isAlreadyUngrouped
+      ? Object.fromEntries(Object.entries(ungroupedStationDirections)
+        .filter(([code]) => code !== station.code))
+      : { ...ungroupedStationDirections, [station.code]: direction };
+    persist(groups, nextCodes, nextDirections);
   }
 
   function isFavorite(station: Station) {
@@ -116,6 +135,8 @@ export function useFavoriteGroups(network: NetworkConfig) {
       persist(groups.map((group) => ({
         ...group,
         stationCodes: group.stationCodes.filter((code) => code !== station.code),
+        stationDirections: Object.fromEntries(Object.entries(group.stationDirections || {})
+          .filter(([code]) => code !== station.code)),
       })), ungroupedStationCodes.filter((code) => code !== station.code), Object.fromEntries(Object.entries(ungroupedStationDirections).filter(([code]) => code !== station.code)));
       return;
     }
@@ -126,6 +147,7 @@ export function useFavoriteGroups(network: NetworkConfig) {
     groups,
     ungroupedStationCodes,
     ungroupedStationDirections,
+    storageError,
     favoriteCodes,
     favoriteStations,
     isFavorite,
@@ -146,6 +168,15 @@ function readJson(key: string): unknown {
     return value ? JSON.parse(value) as unknown : null;
   } catch {
     return null;
+  }
+}
+
+function writeJson(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
   }
 }
 
