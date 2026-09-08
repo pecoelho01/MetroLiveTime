@@ -104,4 +104,26 @@ describe("SaveStationMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /Guardar/ }));
     expect(screen.getByLabelText("Sentido")).toHaveProperty("value", "Amarela toward-start");
   });
+
+  it("mantém a remoção do favorito dentro do pop-up", () => {
+    const onToggle = vi.fn();
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite
+        groups={[]}
+        onToggle={onToggle}
+        onSave={vi.fn()}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir opções do favorito" }));
+    expect(screen.getByRole("button", { name: "Remover dos favoritos" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remover dos favoritos" }));
+
+    expect(onToggle).toHaveBeenCalledWith(station);
+  });
 });

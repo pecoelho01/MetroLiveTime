@@ -410,46 +410,49 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
   const [selectedGroupId, setSelectedGroupId] = useState("");
   const [selectedDirectionKey, setSelectedDirectionKey] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
-  if (isFavorite) {
-    return <button className="favorite-toggle" type="button" aria-label="Remover estação dos favoritos" aria-pressed="true" onClick={() => onToggle(station)}>★</button>;
-  }
   const selectedDirection = selectedDirectionKey || departureGroups[0]?.directionKey || "";
   const directionId = `${idPrefix}-direction-choice`;
   const groupId = `${idPrefix}-group-choice`;
   return <div className="favorite-save-menu">
-    <button className="station-favorite-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span aria-hidden="true">☆</span> Guardar
+    <button className={isFavorite ? "favorite-toggle active" : "station-favorite-toggle"} type="button" aria-label={isFavorite ? "Abrir opções do favorito" : "Guardar estação"} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>{isFavorite ? null : " Guardar"}
     </button>
-    {open ? <div className="favorite-save-popup" role="dialog" aria-label="Guardar estação">
-      <strong>Guardar estação</strong>
-      <label className="favorite-save-label" htmlFor={directionId}>Sentido</label>
-      <select className="favorite-save-select" id={directionId} value={selectedDirection} onChange={(event) => setSelectedDirectionKey(event.target.value)}>
-        {departureGroups.length > 0 ? departureGroups.map((group) => <option value={group.directionKey} key={group.directionKey}>{group.line} · {group.destination}</option>) : <option value="">Sentido indisponível</option>}
-      </select>
-      <div className="favorite-save-standalone">
-        <button type="button" onClick={() => { onSave(station, null, selectedDirection); setOpen(false); }}>Só como favorita</button>
-      </div>
-      {groups.length > 0 ? (
-        <div className="favorite-save-group-choice">
-          <label className="favorite-save-label" htmlFor={groupId}>Guardar num grupo</label>
-          <select className="favorite-save-select" id={groupId} value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
-            <option value="">Escolher grupo</option>
-            {groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+    {open ? <div className="favorite-save-popup" role="dialog" aria-label={isFavorite ? "Opções do favorito" : "Guardar estação"}>
+      <strong>{isFavorite ? "Estação guardada" : "Guardar estação"}</strong>
+      {isFavorite ? (
+        <button type="button" onClick={() => { onToggle(station); setOpen(false); }}>Remover dos favoritos</button>
+      ) : (
+        <>
+          <label className="favorite-save-label" htmlFor={directionId}>Sentido</label>
+          <select className="favorite-save-select" id={directionId} value={selectedDirection} onChange={(event) => setSelectedDirectionKey(event.target.value)}>
+            {departureGroups.length > 0 ? departureGroups.map((group) => <option value={group.directionKey} key={group.directionKey}>{group.line} · {group.destination}</option>) : <option value="">Sentido indisponível</option>}
           </select>
-          <button type="button" disabled={!selectedGroupId} onClick={() => { onSave(station, selectedGroupId, selectedDirection); setOpen(false); }}>Guardar no grupo</button>
-        </div>
-      ) : null}
-      <form onSubmit={(event) => {
-        event.preventDefault();
-        const id = onAddGroupAndSave(newGroupName, station, selectedDirection);
-        if (id) {
-          setNewGroupName("");
-          setOpen(false);
-        }
-      }}>
-        <input name="new-group" value={newGroupName} onChange={(event) => setNewGroupName(event.target.value)} placeholder="Novo grupo" aria-label="Nome do novo grupo" />
-        <button type="submit">Criar e guardar</button>
-      </form>
+          <div className="favorite-save-standalone">
+            <button type="button" onClick={() => { onSave(station, null, selectedDirection); setOpen(false); }}>Só como favorita</button>
+          </div>
+          {groups.length > 0 ? (
+            <div className="favorite-save-group-choice">
+              <label className="favorite-save-label" htmlFor={groupId}>Guardar num grupo</label>
+              <select className="favorite-save-select" id={groupId} value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
+                <option value="">Escolher grupo</option>
+                {groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+              </select>
+              <button type="button" disabled={!selectedGroupId} onClick={() => { onSave(station, selectedGroupId, selectedDirection); setOpen(false); }}>Guardar no grupo</button>
+            </div>
+          ) : null}
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const id = onAddGroupAndSave(newGroupName, station, selectedDirection);
+            if (id) {
+              setNewGroupName("");
+              setOpen(false);
+            }
+          }}>
+            <input name="new-group" value={newGroupName} onChange={(event) => setNewGroupName(event.target.value)} placeholder="Novo grupo" aria-label="Nome do novo grupo" />
+            <button type="submit">Criar e guardar</button>
+          </form>
+        </>
+      )}
     </div> : null}
   </div>;
 }
