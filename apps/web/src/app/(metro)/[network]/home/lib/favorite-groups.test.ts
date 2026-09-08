@@ -25,4 +25,11 @@ describe("favorite groups", () => {
     const document = parseFavoriteGroups({ version: 1, groups: [], ungroupedStationCodes: ["B"] }, network);
     expect(document?.ungroupedStationCodes).toEqual(["B"]);
   });
+
+  it("preserves the selected direction for a station", () => {
+    const document = parseFavoriteGroups({ version: 1, groups: [{
+      id: "home", name: "Casa", stationCodes: ["A"], stationDirections: { A: "Vermelha-Aeroporto" },
+    }], ungroupedStationCodes: [], ungroupedStationDirections: {} }, network);
+    expect(document?.groups[0].stationDirections).toEqual({ A: "Vermelha-Aeroporto" });
+  });
 });

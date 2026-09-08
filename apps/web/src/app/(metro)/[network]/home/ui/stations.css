@@ -283,6 +283,8 @@
 }
 
 .favorite-save-popup > button,
+.favorite-save-standalone button,
+.favorite-save-group-choice > button,
 .favorite-save-popup form button {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -292,6 +294,19 @@
   font-weight: 800;
   padding: 8px 10px;
   text-align: left;
+}
+
+.favorite-save-label {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.favorite-save-standalone {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
 }
 
 .favorite-save-popup form {
@@ -308,20 +323,37 @@
   padding-top: 8px;
 }
 
-.favorite-save-group-choice label {
-  color: var(--subtle);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.favorite-save-group-choice select {
+.favorite-save-select {
+  appearance: none;
   background: var(--panel);
   border: 1px solid var(--line-strong);
   color: var(--ink);
   min-height: 36px;
+  outline: 0;
   padding: 0 8px;
+  padding-right: 30px;
+  width: 100%;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 15px,
+    calc(100% - 9px) 15px;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+
+.favorite-save-select:focus {
+  background-color: var(--surface);
+  border-color: var(--active);
+}
+
+.favorite-save-group-choice > button,
+.favorite-save-popup form button {
+  background: var(--active);
+  border-color: var(--active);
+  color: var(--on-active);
+  text-align: center;
 }
 
 .favorite-save-popup button:disabled {

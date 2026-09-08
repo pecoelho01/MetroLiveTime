@@ -4,6 +4,7 @@ import { RefreshButton } from "@/app/ui/RefreshButton";
 import { DepartureCards } from "@/app/(metro)/[network]/home/ui/DepartureCards";
 import { StationDetails } from "@/app/(metro)/[network]/home/ui/StationDetails";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
+import type { DepartureGroup } from "@/app/(metro)/[network]/lib/departures";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 import type { FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
 import { SaveStationMenu } from "@/app/(metro)/[network]/home/ui/StationPicker";
@@ -24,8 +25,8 @@ export function StationResults({
   isFavorite: boolean;
   onToggleFavorite: (station: Station) => void;
   favoriteGroups: FavoriteGroup[];
-  onSaveStation: (station: Station, groupId: string | null) => void;
-  onAddGroupAndSave: (name: string, station: Station) => string | null;
+  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
+  onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
 }) {
   return (
     <section className={`results${station ? " visible" : ""}`}>
@@ -40,6 +41,7 @@ export function StationResults({
             onToggleFavorite={onToggleFavorite}
             favoriteGroups={favoriteGroups}
             onSaveStation={onSaveStation}
+            departureGroups={departures.groups}
             onAddGroupAndSave={onAddGroupAndSave}
           />
           <StationDetails
@@ -76,6 +78,7 @@ function SelectedStationHeader({
   onToggleFavorite,
   favoriteGroups,
   onSaveStation,
+  departureGroups,
   onAddGroupAndSave,
 }: {
   station: Station;
@@ -85,8 +88,9 @@ function SelectedStationHeader({
   onRefresh: () => Promise<void>;
   onToggleFavorite: (station: Station) => void;
   favoriteGroups: FavoriteGroup[];
-  onSaveStation: (station: Station, groupId: string | null) => void;
-  onAddGroupAndSave: (name: string, station: Station) => string | null;
+  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
+  departureGroups: DepartureGroup[];
+  onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
 }) {
   return (
     <div className="selected">
@@ -128,6 +132,7 @@ function SelectedStationHeader({
             groups={favoriteGroups}
             onToggle={onToggleFavorite}
             onSave={onSaveStation}
+            departureGroups={departureGroups}
             onAddGroupAndSave={onAddGroupAndSave}
           />
         )}

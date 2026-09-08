@@ -6,19 +6,22 @@ export interface FavoriteGroup {
   id: string;
   name: string;
   stationCodes: string[];
+  stationDirections?: Record<string, string>;
 }
 
 export interface FavoriteGroupsDocument {
   version: 1;
   groups: FavoriteGroup[];
   ungroupedStationCodes: string[];
+  ungroupedStationDirections: Record<string, string>;
 }
 
 export function createFavoriteGroupsDocument(
   groups: FavoriteGroup[],
   ungroupedStationCodes: string[] = [],
+  ungroupedStationDirections: Record<string, string> = {},
 ): FavoriteGroupsDocument {
-  return { version: 1, groups, ungroupedStationCodes };
+  return { version: 1, groups, ungroupedStationCodes, ungroupedStationDirections };
 }
 
 export function parseFavoriteGroups(
@@ -35,6 +38,9 @@ export function parseFavoriteGroups(
       (code): code is string => typeof code === "string" && validCodes.has(code),
     ))]
     : [];
+  const ungroupedStationDirections = isRecord(value.ungroupedStationDirections)
+    ? Object.fromEntries(Object.entries(value.ungroupedStationDirections).filter(([code, direction]) => validCodes.has(code) && typeof direction === "string"))
+    : {};
   const groups = value.groups.flatMap((group) => {
     if (!isRecord(group) || typeof group.id !== "string" || typeof group.name !== "string") {
       return [];
@@ -45,10 +51,13 @@ export function parseFavoriteGroups(
         (code): code is string => typeof code === "string" && validCodes.has(code),
       ))]
       : [];
-    return [{ id: group.id, name: group.name.trim() || DEFAULT_FAVORITE_GROUP_NAME, stationCodes }];
+    const stationDirections = isRecord(group.stationDirections)
+      ? Object.fromEntries(Object.entries(group.stationDirections).filter(([code, direction]) => stationCodes.includes(code) && typeof direction === "string")) as Record<string, string>
+      : {};
+    return [{ id: group.id, name: group.name.trim() || DEFAULT_FAVORITE_GROUP_NAME, stationCodes, stationDirections }];
   });
 
-  return createFavoriteGroupsDocument(groups, ungroupedStationCodes);
+  return createFavoriteGroupsDocument(groups, ungroupedStationCodes, ungroupedStationDirections as Record<string, string>);
 }
 
 export function migrateFavoriteGroups(
