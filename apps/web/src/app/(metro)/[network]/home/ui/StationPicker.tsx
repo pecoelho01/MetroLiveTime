@@ -1,7 +1,13 @@
+"use client";
+
+import { useState } from "react";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
 import { getLineDisruptionDescription } from "@/app/(metro)/[network]/home/lib/line-disruptions";
 import type { LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+import type { FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
+import type { FavoriteDepartureState } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
+import { formatWait } from "@/app/(metro)/[network]/lib/departures";
 
 export function StationPicker({
   network,
@@ -12,6 +18,9 @@ export function StationPicker({
   departures,
   lineDisruptions,
   favoriteStations,
+  favoriteGroups,
+  ungroupedStationCodes,
+  favoriteDepartures,
   isFavorite,
   onSearchChange,
   onSearchSubmit,
@@ -19,6 +28,13 @@ export function StationPicker({
   onSelectStation,
   onFindNearest,
   onToggleFavorite,
+  onAddGroup,
+  onAddGroupAndSave,
+  onSaveStation,
+  onToggleUngroupedStation,
+  onRenameGroup,
+  onRemoveGroup,
+  onToggleGroupStation,
 }: {
   network: NetworkConfig;
   selectedStation: Station | null;
@@ -28,6 +44,9 @@ export function StationPicker({
   departures: DeparturesViewState;
   lineDisruptions: LineStatus[];
   favoriteStations: Station[];
+  favoriteGroups: FavoriteGroup[];
+  ungroupedStationCodes: string[];
+  favoriteDepartures: Record<string, FavoriteDepartureState>;
   isFavorite: (station: Station) => boolean;
   onSearchChange: (value: string) => void;
   onSearchSubmit: (value: string) => void;
@@ -35,6 +54,13 @@ export function StationPicker({
   onSelectStation: (station: Station) => void;
   onFindNearest: () => void;
   onToggleFavorite: (station: Station) => void;
+  onAddGroup: (name: string, station?: Station) => string | null;
+  onAddGroupAndSave: (name: string, station: Station) => string | null;
+  onSaveStation: (station: Station, groupId: string | null) => void;
+  onToggleUngroupedStation: (station: Station) => void;
+  onRenameGroup: (groupId: string, name: string) => void;
+  onRemoveGroup: (groupId: string) => void;
+  onToggleGroupStation: (groupId: string, station: Station) => void;
 }) {
   return (
     <div className="picker">
@@ -46,6 +72,7 @@ export function StationPicker({
       />
 
       <div className="station-picker">
+        <h2 className="station-picker__title">Pesquisar outra estação</h2>
         <label htmlFor="station-search">Estação</label>
         <input
           id="station-search"
@@ -105,6 +132,16 @@ export function StationPicker({
         isFavorite={isFavorite}
         onSelect={onSelectStation}
         onToggle={onToggleFavorite}
+        groups={favoriteGroups}
+        ungroupedStationCodes={ungroupedStationCodes}
+        departureStates={favoriteDepartures}
+        onAddGroup={onAddGroup}
+        onAddGroupAndSave={onAddGroupAndSave}
+        onSaveStation={onSaveStation}
+        onToggleUngroupedStation={onToggleUngroupedStation}
+        onRenameGroup={onRenameGroup}
+        onRemoveGroup={onRemoveGroup}
+        onToggleGroupStation={onToggleGroupStation}
       />
     </div>
   );
@@ -184,6 +221,16 @@ function FavoritesCard({
   isFavorite,
   onSelect,
   onToggle,
+  groups,
+  ungroupedStationCodes,
+  departureStates,
+  onAddGroup,
+  onAddGroupAndSave,
+  onSaveStation,
+  onToggleUngroupedStation,
+  onRenameGroup,
+  onRemoveGroup,
+  onToggleGroupStation,
 }: {
   network: NetworkConfig;
   selectedStation: Station | null;
@@ -191,6 +238,16 @@ function FavoritesCard({
   isFavorite: (station: Station) => boolean;
   onSelect: (station: Station) => void;
   onToggle: (station: Station) => void;
+  groups: FavoriteGroup[];
+  departureStates: Record<string, FavoriteDepartureState>;
+  onAddGroup: (name: string, station?: Station) => string | null;
+  onAddGroupAndSave: (name: string, station: Station) => string | null;
+  onSaveStation: (station: Station, groupId: string | null) => void;
+  onRenameGroup: (groupId: string, name: string) => void;
+  onRemoveGroup: (groupId: string) => void;
+  onToggleGroupStation: (groupId: string, station: Station) => void;
+  onToggleUngroupedStation: (station: Station) => void;
+  ungroupedStationCodes: string[];
 }) {
   if (!selectedStation && favoriteStations.length === 0) {
     return null;
@@ -204,49 +261,114 @@ function FavoritesCard({
     <section className="favorites-card">
       <div className="favorites-heading">
         <span>Favoritos</span>
-        {selectedStation ? (
-          <button
-            className="favorite-toggle"
-            type="button"
-            aria-label={selectedIsFavorite
-              ? "Remover estação dos favoritos"
-              : "Adicionar estação aos favoritos"}
-            onClick={() => onToggle(selectedStation)}
-          >
-            {selectedIsFavorite ? "★" : "☆"}
-          </button>
-        ) : null}
+        {selectedStation ? <SaveStationMenu station={selectedStation}
+          isFavorite={selectedIsFavorite} groups={groups} onToggle={onToggle}
+          onSave={onSaveStation}
+          onAddGroupAndSave={onAddGroupAndSave} /> : null}
       </div>
-      <div className="favorites-list">
-        {favoriteStations.map((station) => {
-          const stationIsSelected = selectedStation?.code === station.code;
-
-          return (
-            <button
-              className={`favorite-item${stationIsSelected ? " active" : ""}`}
-              type="button"
-              key={station.code}
-              onClick={() => onSelect(station)}
-            >
-              <span className="favorite-item__name">{station.name}</span>
-              <span
-                className="favorite-line-strip"
-                aria-label={station.lines.join(" + ")}
-              >
-                {station.lines.map((line) => (
-                  <span
-                    className={`favorite-line-segment ${network.lineClass[line] || ""}`}
-                    title={line}
-                    key={line}
-                  />
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {groups.map((group) => (
+        <FavoriteGroupCard key={group.id} group={group} network={network}
+          selectedStation={selectedStation} departureStates={departureStates}
+          onSelect={onSelect} onRename={onRenameGroup} onRemove={onRemoveGroup}
+          onToggleStation={onToggleGroupStation} />
+      ))}
+      {ungroupedStationCodes.length > 0 ? (
+        <FavoriteGroupCard group={{ id: "ungrouped", name: "Só favoritas", stationCodes: ungroupedStationCodes }}
+          network={network} selectedStation={selectedStation} departureStates={departureStates}
+          onSelect={onSelect} onRename={() => undefined} onRemove={() => undefined}
+          onToggleStation={(_, station) => onToggleUngroupedStation(station)} />
+      ) : null}
+      <form className="favorite-group-form" onSubmit={(event) => {
+        event.preventDefault();
+        const input = event.currentTarget.elements.namedItem("group-name");
+        if (input instanceof HTMLInputElement) { onAddGroup(input.value); input.value = ""; }
+      }}>
+        <input name="group-name" placeholder="Novo grupo" aria-label="Nome do novo grupo" />
+        <button type="submit">Criar grupo</button>
+      </form>
     </section>
   );
+}
+
+function FavoriteGroupCard({ group, network, selectedStation, departureStates, onSelect, onRename, onRemove, onToggleStation }: {
+  group: FavoriteGroup; network: NetworkConfig; selectedStation: Station | null;
+  departureStates: Record<string, FavoriteDepartureState>; onSelect: (station: Station) => void;
+  onRename: (id: string, name: string) => void; onRemove: (id: string) => void;
+  onToggleStation: (id: string, station: Station) => void;
+}) {
+  const stations = group.stationCodes.flatMap((code) => {
+    const station = network.stations.find((candidate) => candidate.code === code);
+    return station ? [station] : [];
+  });
+  return <div className="favorite-group">
+    <div className="favorite-group__heading"><strong>{group.name}</strong><span>
+      <button type="button" onClick={() => { const name = window.prompt("Nome do grupo", group.name); if (name) onRename(group.id, name); }}>Editar</button>
+      <button type="button" onClick={() => onRemove(group.id)}>Eliminar</button>
+    </span></div>
+    <div className="favorites-list">{stations.map((station) => {
+      const state = departureStates[station.code];
+      const waits = state?.groups.flatMap((departureGroup) => departureGroup.trains.slice(0, 1)).map(formatWait).slice(0, 2) || [];
+      return <div className="favorite-station-row" key={station.code}>
+        <button className={`favorite-item${selectedStation?.code === station.code ? " active" : ""}`} type="button" onClick={() => onSelect(station)}>
+          <span className="favorite-item__name">{station.name}</span>
+        </button>
+        <span className={`favorite-times${state?.estimatedFallback ? " estimated" : ""}`} aria-label={state?.estimatedFallback ? "Tempos estimados" : "Tempos em tempo real"}>
+          <span className="favorite-times__label">{state?.estimatedFallback ? "Estimado" : "Tempo real"}</span>
+          <span className="favorite-times__values">{state?.loading ? "…" : waits.length ? waits.map((wait) => <span key={wait}>{wait}</span>) : "Sem tempos"}</span>
+        </span>
+        <button className="favorite-remove-station" type="button" aria-label={`Remover ${station.name} do grupo`} onClick={() => onToggleStation(group.id, station)}>×</button>
+      </div>;
+    })}</div>
+    {selectedStation && !group.stationCodes.includes(selectedStation.code) ? (
+      <button className="favorite-group-add" type="button" onClick={() => onToggleStation(group.id, selectedStation)}>
+        + Adicionar estação atual
+      </button>
+    ) : null}
+  </div>;
+}
+
+export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave, onAddGroupAndSave }: {
+  station: Station;
+  isFavorite: boolean;
+  groups: FavoriteGroup[];
+  onToggle: (station: Station) => void;
+  onSave: (station: Station, groupId: string | null) => void;
+  onAddGroupAndSave: (name: string, station: Station) => string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [newGroupName, setNewGroupName] = useState("");
+  if (isFavorite) {
+    return <button className="favorite-toggle" type="button" aria-label="Remover estação dos favoritos" onClick={() => onToggle(station)}>★</button>;
+  }
+  return <div className="favorite-save-menu">
+    <button className="station-favorite-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <span aria-hidden="true">☆</span> Guardar
+    </button>
+    {open ? <div className="favorite-save-popup" role="dialog" aria-label="Guardar estação">
+      <strong>Guardar estação</strong>
+      <button type="button" onClick={() => { onSave(station, null); setOpen(false); }}>Só como favorita</button>
+      {groups.length > 0 ? (
+        <div className="favorite-save-group-choice">
+          <label htmlFor="favorite-group-choice">Guardar num grupo</label>
+          <select id="favorite-group-choice" value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
+            <option value="">Escolher grupo</option>
+            {groups.map((group) => <option value={group.id} key={group.id}>{group.name}</option>)}
+          </select>
+          <button type="button" disabled={!selectedGroupId} onClick={() => { onSave(station, selectedGroupId); setOpen(false); }}>Guardar no grupo</button>
+        </div>
+      ) : null}
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        onAddGroupAndSave(newGroupName, station);
+        setNewGroupName("");
+        setOpen(false);
+      }}>
+        <input name="new-group" value={newGroupName} onChange={(event) => setNewGroupName(event.target.value)} placeholder="Novo grupo" aria-label="Nome do novo grupo" />
+        <button type="submit">Criar e guardar</button>
+      </form>
+    </div> : null}
+  </div>;
 }
 
 function departureStatusLabel(

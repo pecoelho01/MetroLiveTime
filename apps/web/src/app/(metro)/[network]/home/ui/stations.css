@@ -62,6 +62,11 @@
   margin-top: 26px;
 }
 
+.station-picker__title {
+  font-size: 16px;
+  margin: 0;
+}
+
 .line-disruption-warning {
   background: var(--notice-bg);
   border: 1px solid var(--notice-border);
@@ -255,11 +260,202 @@
   color: var(--on-active);
 }
 
+.favorite-save-menu {
+  position: relative;
+}
+
+.favorite-save-popup {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 18%, transparent);
+  display: grid;
+  gap: 7px;
+  min-width: 220px;
+  padding: 12px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+}
+
+.favorite-save-popup strong {
+  font-size: 13px;
+}
+
+.favorite-save-popup > button,
+.favorite-save-popup form button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.favorite-save-popup form {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 7px;
+  padding-top: 8px;
+}
+
+.favorite-save-group-choice {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.favorite-save-group-choice label {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.favorite-save-group-choice select {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.favorite-save-popup button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.favorite-save-popup input {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 7px 9px;
+}
+
 .favorites-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   min-height: 34px;
+}
+
+.favorite-group {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.favorite-group__heading,
+.favorite-station-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.favorite-group__heading strong {
+  font-size: 13px;
+}
+
+.favorite-group__heading button,
+.favorite-remove-station,
+.favorite-group-form button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px;
+}
+
+.favorite-group-add {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 7px;
+  text-align: left;
+}
+
+.favorite-station-row {
+  justify-content: flex-start;
+}
+
+.favorite-station-row .favorite-item {
+  flex: 1 1 auto;
+}
+
+.favorite-times {
+  align-items: flex-end;
+  display: grid;
+  flex: 0 0 116px;
+  gap: 4px;
+  justify-items: end;
+}
+
+.favorite-times__label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.favorite-times__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.favorite-times__values span {
+  background: color-mix(in srgb, var(--active) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--active) 30%, var(--line));
+  color: var(--ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  padding: 3px 6px;
+}
+
+.favorite-times.estimated .favorite-times__values span {
+  background: color-mix(in srgb, var(--warn) 13%, var(--panel));
+  border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
+}
+
+.favorite-remove-station {
+  font-size: 18px;
+}
+
+.favorite-group-form {
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.favorite-group-form input {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  min-width: 0;
+  padding: 7px 9px;
+  width: 100%;
+}
+
+.favorite-group-form button {
+  background: var(--active);
+  color: var(--on-active);
+  padding: 7px 9px;
 }
 
 .favorite-item {

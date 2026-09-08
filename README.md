@@ -7,7 +7,7 @@ acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
 
 - Tempos em tempo real no Metro de Lisboa.
 - Horários estimados no Metro do Porto.
-- Pesquisa de estações, favoritos e estação mais próxima.
+- Pesquisa de estações, favoritos agrupados e estação mais próxima.
 - Estado das linhas e histórico global de interrupções.
 - Planeador de viagens com Google Places Autocomplete, fallback local de
   estações e acessos recomendados.
@@ -24,6 +24,14 @@ acompanhar o estado das linhas e planear viagens nas redes de Lisboa e do Porto.
 - Vitest para testes unitários.
 - Supabase para o histórico global de interrupções.
 - Deploy preparado para Vercel.
+
+## Favoritos
+
+Os favoritos são guardados localmente no browser e podem pertencer a vários
+grupos. O formato antigo de lista plana é migrado automaticamente para
+“Os meus favoritos”. A pesquisa continua disponível mesmo quando existem
+favoritos. A reordenação manual de grupos e estações fica preparada para uma
+segunda fase; nesta versão é preservada a ordem de criação.
 
 ## Requisitos
 

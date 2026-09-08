@@ -17,7 +17,8 @@ import {
 import { getLineDisruptions } from "@/app/(metro)/[network]/home/lib/line-disruptions";
 import { StationPicker } from "@/app/(metro)/[network]/home/ui/StationPicker";
 import { StationResults } from "@/app/(metro)/[network]/home/ui/StationResults";
-import { useFavoriteStations } from "@/app/(metro)/[network]/home/hooks/useFavoriteStations";
+import { useFavoriteGroups } from "@/app/(metro)/[network]/home/hooks/useFavoriteGroups";
+import { useFavoriteDepartures } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
 import { stationSlug } from "@/app/lib/metro/routing";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 import "@/app/(metro)/[network]/home/ui/departures.css";
@@ -41,7 +42,8 @@ export function StationExplorer({
     useState(DEFAULT_LOCATION_MESSAGE);
   const departures = useDepartures(selectedStation, network);
   const { lines: lineStatuses } = useNetworkStatus();
-  const favorites = useFavoriteStations(network);
+  const favorites = useFavoriteGroups(network);
+  const favoriteDepartures = useFavoriteDepartures(favorites.favoriteStations, network);
   const lineDisruptions = getLineDisruptions(network, lineStatuses);
 
   useEffect(() => {
@@ -148,6 +150,9 @@ export function StationExplorer({
         departures={departures}
         lineDisruptions={lineDisruptions}
         favoriteStations={favorites.favoriteStations}
+        favoriteGroups={favorites.groups}
+        ungroupedStationCodes={favorites.ungroupedStationCodes}
+        favoriteDepartures={favoriteDepartures}
         isFavorite={favorites.isFavorite}
         onSearchChange={changeSearch}
         onSearchSubmit={submitSearch}
@@ -155,6 +160,13 @@ export function StationExplorer({
         onSelectStation={selectStation}
         onFindNearest={locateNearestStation}
         onToggleFavorite={favorites.toggleFavorite}
+        onAddGroup={favorites.addGroup}
+        onAddGroupAndSave={favorites.addGroupAndSave}
+        onSaveStation={favorites.saveStation}
+        onToggleUngroupedStation={favorites.toggleUngroupedStation}
+        onRenameGroup={favorites.renameGroup}
+        onRemoveGroup={favorites.removeGroup}
+        onToggleGroupStation={favorites.toggleStation}
       />
       <StationResults
         network={network}
@@ -164,6 +176,9 @@ export function StationExplorer({
           ? favorites.isFavorite(selectedStation)
           : false}
         onToggleFavorite={favorites.toggleFavorite}
+        favoriteGroups={favorites.groups}
+        onSaveStation={favorites.saveStation}
+        onAddGroupAndSave={favorites.addGroupAndSave}
       />
     </section>
   );

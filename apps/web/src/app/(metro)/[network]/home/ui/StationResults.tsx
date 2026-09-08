@@ -5,6 +5,8 @@ import { DepartureCards } from "@/app/(metro)/[network]/home/ui/DepartureCards";
 import { StationDetails } from "@/app/(metro)/[network]/home/ui/StationDetails";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+import type { FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
+import { SaveStationMenu } from "@/app/(metro)/[network]/home/ui/StationPicker";
 
 export function StationResults({
   network,
@@ -12,12 +14,18 @@ export function StationResults({
   departures,
   isFavorite,
   onToggleFavorite,
+  favoriteGroups,
+  onSaveStation,
+  onAddGroupAndSave,
 }: {
   network: NetworkConfig;
   station: Station | null;
   departures: DeparturesViewState;
   isFavorite: boolean;
   onToggleFavorite: (station: Station) => void;
+  favoriteGroups: FavoriteGroup[];
+  onSaveStation: (station: Station, groupId: string | null) => void;
+  onAddGroupAndSave: (name: string, station: Station) => string | null;
 }) {
   return (
     <section className={`results${station ? " visible" : ""}`}>
@@ -30,6 +38,9 @@ export function StationResults({
             isFavorite={isFavorite}
             onRefresh={departures.refresh}
             onToggleFavorite={onToggleFavorite}
+            favoriteGroups={favoriteGroups}
+            onSaveStation={onSaveStation}
+            onAddGroupAndSave={onAddGroupAndSave}
           />
           <StationDetails
             station={station}
@@ -63,6 +74,9 @@ function SelectedStationHeader({
   isFavorite,
   onRefresh,
   onToggleFavorite,
+  favoriteGroups,
+  onSaveStation,
+  onAddGroupAndSave,
 }: {
   station: Station;
   network: NetworkConfig;
@@ -70,6 +84,9 @@ function SelectedStationHeader({
   isFavorite: boolean;
   onRefresh: () => Promise<void>;
   onToggleFavorite: (station: Station) => void;
+  favoriteGroups: FavoriteGroup[];
+  onSaveStation: (station: Station, groupId: string | null) => void;
+  onAddGroupAndSave: (name: string, station: Station) => string | null;
 }) {
   return (
     <div className="selected">
@@ -93,18 +110,27 @@ function SelectedStationHeader({
           loading={loading}
           onRefresh={() => void onRefresh()}
         />
-        <button
-          className={`station-favorite-toggle${isFavorite ? " active" : ""}`}
-          type="button"
-          aria-label={isFavorite
-            ? "Remover estação dos favoritos"
-            : "Adicionar estação aos favoritos"}
-          aria-pressed={isFavorite}
-          onClick={() => onToggleFavorite(station)}
-        >
-          <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
-          {isFavorite ? "Guardada" : "Guardar"}
-        </button>
+        {isFavorite ? (
+          <button
+            className="station-favorite-toggle active"
+            type="button"
+            aria-label="Remover estação dos favoritos"
+            aria-pressed="true"
+            onClick={() => onToggleFavorite(station)}
+          >
+            <span aria-hidden="true">★</span>
+            Guardada
+          </button>
+        ) : (
+          <SaveStationMenu
+            station={station}
+            isFavorite={false}
+            groups={favoriteGroups}
+            onToggle={onToggleFavorite}
+            onSave={onSaveStation}
+            onAddGroupAndSave={onAddGroupAndSave}
+          />
+        )}
         <Link
           className="station-change-link"
           href={`/${network.slug}` as Route}
