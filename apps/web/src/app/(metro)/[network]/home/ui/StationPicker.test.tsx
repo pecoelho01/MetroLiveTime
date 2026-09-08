@@ -56,15 +56,17 @@ describe("SaveStationMenu", () => {
       </>,
     );
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[1]);
     expect(document.querySelectorAll("#favorites-card-direction-choice")).toHaveLength(1);
     expect(document.querySelectorAll("#station-results-direction-choice")).toHaveLength(1);
 
     const firstDialog = screen.getAllByRole("dialog")[0];
     const direction = within(firstDialog).getByLabelText("Sentido");
     fireEvent.change(direction, { target: { value: "Amarela toward-end" } });
-    fireEvent.click(within(firstDialog).getByRole("button", { name: "Só como favorita" }));
+    expect(within(firstDialog).getByLabelText("Guardar como")).toHaveProperty("value", "");
+    expect(within(firstDialog).queryByRole("button", { name: "Só como favorita" })).toBeNull();
+    fireEvent.click(within(firstDialog).getByRole("button", { name: "Guardar" }));
 
     expect(onSave).toHaveBeenCalledWith(station, null, "Amarela toward-end");
   });
@@ -103,5 +105,49 @@ describe("SaveStationMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Guardar/ }));
     expect(screen.getByLabelText("Sentido")).toHaveProperty("value", "Amarela toward-start");
+  });
+
+  it("mantém a remoção do favorito dentro do pop-up", () => {
+    const onToggle = vi.fn();
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite
+        groups={[]}
+        onToggle={onToggle}
+        onSave={vi.fn()}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir opções do favorito" }));
+    expect(screen.getByRole("button", { name: "Remover dos favoritos" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remover dos favoritos" }));
+
+    expect(onToggle).toHaveBeenCalledWith(station);
+  });
+
+  it("fecha o pop-up sem guardar quando se carrega no X", () => {
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite={false}
+        groups={[]}
+        onToggle={vi.fn()}
+        onSave={vi.fn()}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Guardar estação" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar pop-up" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 });
