@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 import {
   createFavoriteGroupsDocument,
+  DEFAULT_FAVORITE_GROUP_ID,
+  DEFAULT_FAVORITE_GROUP_NAME,
   migrateFavoriteGroups,
   type FavoriteGroup,
 } from "@/app/(metro)/[network]/home/lib/favorite-groups";
@@ -11,9 +13,12 @@ import {
 export function useFavoriteGroups(network: NetworkConfig) {
   const storageKey = `metro-favorite-groups-${network.id}`;
   const legacyStorageKey = `metro-favorite-stations-${network.id}`;
-  const [groups, setGroups] = useState<FavoriteGroup[]>([]);
-  const [ungroupedStationCodes, setUngroupedStationCodes] = useState<string[]>([]);
-  const [ungroupedStationDirections, setUngroupedStationDirections] = useState<Record<string, string>>({});
+  const [groups, setGroups] = useState<FavoriteGroup[]>([{
+    id: DEFAULT_FAVORITE_GROUP_ID,
+    name: DEFAULT_FAVORITE_GROUP_NAME,
+    stationCodes: [],
+    stationDirections: {},
+  }]);
   const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
@@ -25,14 +30,12 @@ export function useFavoriteGroups(network: NetworkConfig) {
     // A sincronização é necessária porque a rede é selecionada pelo segmento da URL.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setGroups(document.groups);
-    setUngroupedStationCodes(document.ungroupedStationCodes);
-    setUngroupedStationDirections(document.ungroupedStationDirections);
     setStorageError(!writeJson(storageKey, document));
   }, [legacyStorageKey, network, storageKey]);
 
   const favoriteCodes = useMemo(
-    () => [...new Set([...ungroupedStationCodes, ...groups.flatMap((group) => group.stationCodes)])],
-    [groups, ungroupedStationCodes],
+    () => [...new Set(groups.flatMap((group) => group.stationCodes))],
+    [groups],
   );
   const favoriteStations = useMemo(
     () => favoriteCodes.flatMap((code) => {
@@ -42,13 +45,11 @@ export function useFavoriteGroups(network: NetworkConfig) {
     [favoriteCodes, network.stations],
   );
 
-  function persist(nextGroups: FavoriteGroup[], nextUngrouped = ungroupedStationCodes, nextDirections = ungroupedStationDirections) {
+  function persist(nextGroups: FavoriteGroup[]) {
     setGroups(nextGroups);
-    setUngroupedStationCodes(nextUngrouped);
-    setUngroupedStationDirections(nextDirections);
     setStorageError(!writeJson(
       storageKey,
-      createFavoriteGroupsDocument(nextGroups, nextUngrouped, nextDirections),
+      createFavoriteGroupsDocument(nextGroups),
     ));
   }
 
@@ -70,11 +71,12 @@ export function useFavoriteGroups(network: NetworkConfig) {
 
   function renameGroup(groupId: string, name: string) {
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || groupId === DEFAULT_FAVORITE_GROUP_ID) return;
     persist(groups.map((group) => group.id === groupId ? { ...group, name: trimmedName } : group));
   }
 
   function removeGroup(groupId: string) {
+    if (groupId === DEFAULT_FAVORITE_GROUP_ID) return;
     persist(groups.filter((group) => group.id !== groupId));
   }
 
@@ -95,35 +97,11 @@ export function useFavoriteGroups(network: NetworkConfig) {
     }));
   }
 
-  function saveStation(station: Station, groupId: string | null, direction = "") {
-    if (groupId === null) {
-      if (ungroupedStationCodes.includes(station.code)) {
-        persist(groups, ungroupedStationCodes, {
-          ...ungroupedStationDirections,
-          [station.code]: direction,
-        });
-        return;
-      }
-      persist(groups, [...ungroupedStationCodes, station.code], { ...ungroupedStationDirections, [station.code]: direction });
-      return;
-    }
-    const nextUngrouped = ungroupedStationCodes.filter((code) => code !== station.code);
+  function saveStation(station: Station, groupId: string, direction = "") {
     const nextGroups = groups.map((group) => group.id === groupId
       ? { ...group, stationCodes: group.stationCodes.includes(station.code) ? group.stationCodes : [...group.stationCodes, station.code], stationDirections: { ...(group.stationDirections || {}), [station.code]: direction } }
       : group);
-    persist(nextGroups, nextUngrouped);
-  }
-
-  function toggleUngroupedStation(station: Station, direction = "") {
-    const isAlreadyUngrouped = ungroupedStationCodes.includes(station.code);
-    const nextCodes = isAlreadyUngrouped
-      ? ungroupedStationCodes.filter((code) => code !== station.code)
-      : [...ungroupedStationCodes, station.code];
-    const nextDirections = isAlreadyUngrouped
-      ? Object.fromEntries(Object.entries(ungroupedStationDirections)
-        .filter(([code]) => code !== station.code))
-      : { ...ungroupedStationDirections, [station.code]: direction };
-    persist(groups, nextCodes, nextDirections);
+    persist(nextGroups);
   }
 
   function isFavorite(station: Station) {
@@ -137,16 +115,14 @@ export function useFavoriteGroups(network: NetworkConfig) {
         stationCodes: group.stationCodes.filter((code) => code !== station.code),
         stationDirections: Object.fromEntries(Object.entries(group.stationDirections || {})
           .filter(([code]) => code !== station.code)),
-      })), ungroupedStationCodes.filter((code) => code !== station.code), Object.fromEntries(Object.entries(ungroupedStationDirections).filter(([code]) => code !== station.code)));
+      })));
       return;
     }
-    saveStation(station, null);
+    saveStation(station, DEFAULT_FAVORITE_GROUP_ID);
   }
 
   return {
     groups,
-    ungroupedStationCodes,
-    ungroupedStationDirections,
     storageError,
     favoriteCodes,
     favoriteStations,
@@ -157,7 +133,6 @@ export function useFavoriteGroups(network: NetworkConfig) {
     removeGroup,
     toggleStation,
     saveStation,
-    toggleUngroupedStation,
     toggleFavorite,
   };
 }
