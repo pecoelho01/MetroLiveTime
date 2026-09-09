@@ -393,16 +393,15 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
   const directionId = `${idPrefix}-direction-choice`;
   const groupId = `${idPrefix}-group-choice`;
   return <div className="favorite-save-menu">
-    {isFavorite ? (
-      <button className="station-favorite-toggle active" type="button" aria-label="Remover estação dos favoritos" aria-pressed="true" onClick={() => onToggle(station)}>
-        <span aria-hidden="true">★</span> Guardada
-      </button>
-    ) : null}
-    <button className="station-favorite-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span aria-hidden="true">☆</span> {isFavorite ? "Guardar noutro grupo" : "Guardar"}
+    <button className={isFavorite ? "favorite-toggle active" : "station-favorite-toggle"} type="button" aria-label={isFavorite ? "Abrir opções do favorito" : "Guardar estação"} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>{isFavorite ? null : " Guardar"}
     </button>
-    {open ? <div className="favorite-save-popup" role="dialog" aria-label="Guardar estação">
-      <strong>Guardar estação</strong>
+    {open ? <div className="favorite-save-popup" role="dialog" aria-label={isFavorite ? "Opções do favorito" : "Guardar estação"}>
+      <div className="favorite-save-popup__header">
+        <strong>{isFavorite ? "Estação guardada" : "Guardar estação"}</strong>
+        <button className="favorite-save-close" type="button" aria-label="Fechar pop-up" onClick={() => setOpen(false)}>×</button>
+      </div>
+      {isFavorite ? <button type="button" onClick={() => { onToggle(station); setOpen(false); }}>Remover dos favoritos</button> : null}
       <label className="favorite-save-label" htmlFor={directionId}>Sentido</label>
       <select className="favorite-save-select" id={directionId} value={selectedDirection} onChange={(event) => setSelectedDirectionKey(event.target.value)}>
         {departureGroups.length > 0 ? departureGroups.map((group) => <option value={group.directionKey} key={group.directionKey}>{group.line} · {group.destination}</option>) : <option value="">Sentido indisponível</option>}

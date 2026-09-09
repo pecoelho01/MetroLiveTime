@@ -36,7 +36,7 @@ describe("SaveStationMenu", () => {
         <SaveStationMenu
           station={station}
           isFavorite={false}
-          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }]}
+          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }, { id: "faculty", name: "Faculdade", stationCodes: [] }]}
           onToggle={vi.fn()}
           onSave={onSave}
           departureGroups={departureGroups}
@@ -46,7 +46,7 @@ describe("SaveStationMenu", () => {
         <SaveStationMenu
           station={station}
           isFavorite={false}
-          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }]}
+          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }, { id: "faculty", name: "Faculdade", stationCodes: [] }]}
           onToggle={vi.fn()}
           onSave={onSave}
           departureGroups={departureGroups}
@@ -56,8 +56,8 @@ describe("SaveStationMenu", () => {
       </>,
     );
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Guardar" })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Guardar" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar estação" })[1]);
     expect(document.querySelectorAll("#favorites-card-direction-choice")).toHaveLength(1);
     expect(document.querySelectorAll("#station-results-direction-choice")).toHaveLength(1);
 
@@ -65,10 +65,10 @@ describe("SaveStationMenu", () => {
     const direction = within(firstDialog).getByLabelText("Sentido");
     fireEvent.change(direction, { target: { value: "Amarela toward-end" } });
     const group = within(firstDialog).getByLabelText("Guardar num grupo");
-    fireEvent.change(group, { target: { value: "my-favorites" } });
+    fireEvent.change(group, { target: { value: "faculty" } });
     fireEvent.click(within(firstDialog).getByRole("button", { name: "Guardar no grupo" }));
 
-    expect(onSave).toHaveBeenCalledWith(station, "my-favorites", "Amarela toward-end");
+    expect(onSave).toHaveBeenCalledWith(station, "faculty", "Amarela toward-end");
     expect(within(firstDialog).getAllByRole("option", { name: "Os meus favoritos" })).toHaveLength(1);
     expect(within(firstDialog).getAllByRole("button", { name: "Guardar no grupo" })).toHaveLength(1);
   });
@@ -109,7 +109,7 @@ describe("SaveStationMenu", () => {
     expect(screen.getByLabelText("Sentido")).toHaveProperty("value", "Amarela toward-start");
   });
 
-  it("mantém a remoção global e permite guardar uma favorita noutro grupo", () => {
+  it("mantém a remoção do favorito e permite guardar noutro grupo e sentido", () => {
     const onSave = vi.fn();
     const onToggle = vi.fn();
     render(
@@ -128,13 +128,37 @@ describe("SaveStationMenu", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover estação dos favoritos" }));
-    fireEvent.click(screen.getByRole("button", { name: "Guardar noutro grupo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir opções do favorito" }));
+    expect(screen.getByRole("button", { name: "Remover dos favoritos" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remover dos favoritos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir opções do favorito" }));
     fireEvent.change(screen.getByLabelText("Sentido"), { target: { value: "Amarela toward-end" } });
     fireEvent.change(screen.getByLabelText("Guardar num grupo"), { target: { value: "faculty" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar no grupo" }));
 
     expect(onToggle).toHaveBeenCalledWith(station);
     expect(onSave).toHaveBeenCalledWith(station, "faculty", "Amarela toward-end");
+  });
+
+  it("fecha o pop-up sem guardar quando se carrega no X", () => {
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite={false}
+        groups={[]}
+        onToggle={vi.fn()}
+        onSave={vi.fn()}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Guardar estação" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar pop-up" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 });
