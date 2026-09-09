@@ -36,7 +36,7 @@ describe("SaveStationMenu", () => {
         <SaveStationMenu
           station={station}
           isFavorite={false}
-          groups={[]}
+          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }]}
           onToggle={vi.fn()}
           onSave={onSave}
           departureGroups={departureGroups}
@@ -46,7 +46,7 @@ describe("SaveStationMenu", () => {
         <SaveStationMenu
           station={station}
           isFavorite={false}
-          groups={[]}
+          groups={[{ id: "my-favorites", name: "Os meus favoritos", stationCodes: [] }]}
           onToggle={vi.fn()}
           onSave={onSave}
           departureGroups={departureGroups}
@@ -64,9 +64,13 @@ describe("SaveStationMenu", () => {
     const firstDialog = screen.getAllByRole("dialog")[0];
     const direction = within(firstDialog).getByLabelText("Sentido");
     fireEvent.change(direction, { target: { value: "Amarela toward-end" } });
-    fireEvent.click(within(firstDialog).getByRole("button", { name: "Só como favorita" }));
+    const group = within(firstDialog).getByLabelText("Guardar num grupo");
+    fireEvent.change(group, { target: { value: "my-favorites" } });
+    fireEvent.click(within(firstDialog).getByRole("button", { name: "Guardar no grupo" }));
 
-    expect(onSave).toHaveBeenCalledWith(station, null, "Amarela toward-end");
+    expect(onSave).toHaveBeenCalledWith(station, "my-favorites", "Amarela toward-end");
+    expect(within(firstDialog).getAllByRole("option", { name: "Os meus favoritos" })).toHaveLength(1);
+    expect(within(firstDialog).getAllByRole("button", { name: "Guardar no grupo" })).toHaveLength(1);
   });
 
   it("reinicia a seleção de sentido quando muda de estação", () => {

@@ -23,10 +23,31 @@ describe("favorite groups", () => {
 
   it("preserves standalone favorites in the grouped format", () => {
     const document = parseFavoriteGroups({ version: 1, groups: [], ungroupedStationCodes: ["B"] }, network);
-    expect(document?.ungroupedStationCodes).toEqual(["B"]);
+    expect(document?.ungroupedStationCodes).toEqual([]);
+    expect(document?.groups).toEqual([{
+      id: "my-favorites", name: "Os meus favoritos", stationCodes: ["B"], stationDirections: {},
+    }]);
   });
 
-  it("keeps directions only for standalone favorites", () => {
+  it("migrates standalone favorites into the default group while preserving custom groups", () => {
+    const document = parseFavoriteGroups({
+      version: 1,
+      groups: [{ id: "home", name: "Casa", stationCodes: ["A"] }],
+      ungroupedStationCodes: ["B"],
+      ungroupedStationDirections: { B: "Verde toward-end" },
+    }, network);
+
+    expect(document?.groups.find((group) => group.id === "my-favorites")).toEqual({
+      id: "my-favorites", name: "Os meus favoritos", stationCodes: ["B"],
+      stationDirections: { B: "Verde toward-end" },
+    });
+    expect(document?.groups.find((group) => group.id === "home")).toEqual({
+      id: "home", name: "Casa", stationCodes: ["A"], stationDirections: {},
+    });
+    expect(document?.ungroupedStationCodes).toEqual([]);
+  });
+
+  it("migrates directions from standalone favorites into the default group", () => {
     const document = parseFavoriteGroups({
       version: 1,
       groups: [],
@@ -34,7 +55,8 @@ describe("favorite groups", () => {
       ungroupedStationDirections: { A: "Amarela toward-start", B: "Verde toward-end" },
     }, network);
 
-    expect(document?.ungroupedStationDirections).toEqual({
+    expect(document?.ungroupedStationDirections).toEqual({});
+    expect(document?.groups.find((group) => group.id === "my-favorites")?.stationDirections).toEqual({
       B: "Verde toward-end",
     });
   });
@@ -43,6 +65,6 @@ describe("favorite groups", () => {
     const document = parseFavoriteGroups({ version: 1, groups: [{
       id: "home", name: "Casa", stationCodes: ["A"], stationDirections: { A: "Vermelha-Aeroporto" },
     }], ungroupedStationCodes: [], ungroupedStationDirections: {} }, network);
-    expect(document?.groups[0].stationDirections).toEqual({ A: "Vermelha-Aeroporto" });
+    expect(document?.groups.find((group) => group.id === "home")?.stationDirections).toEqual({ A: "Vermelha-Aeroporto" });
   });
 });

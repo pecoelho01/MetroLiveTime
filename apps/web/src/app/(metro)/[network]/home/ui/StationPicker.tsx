@@ -5,7 +5,7 @@ import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types
 import { getLineDisruptionDescription } from "@/app/(metro)/[network]/home/lib/line-disruptions";
 import type { LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
-import type { FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
+import { DEFAULT_FAVORITE_GROUP_ID, type FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
 import type { FavoriteDepartureState } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
 import { formatWait, type DepartureGroup } from "@/app/(metro)/[network]/lib/departures";
 
@@ -19,8 +19,6 @@ export function StationPicker({
   lineDisruptions,
   favoriteStations,
   favoriteGroups,
-  ungroupedStationCodes,
-  ungroupedStationDirections,
   favoriteDepartures,
   storageError,
   isFavorite,
@@ -33,7 +31,6 @@ export function StationPicker({
   onAddGroup,
   onAddGroupAndSave,
   onSaveStation,
-  onToggleUngroupedStation,
   onRenameGroup,
   onRemoveGroup,
   onToggleGroupStation,
@@ -47,8 +44,6 @@ export function StationPicker({
   lineDisruptions: LineStatus[];
   favoriteStations: Station[];
   favoriteGroups: FavoriteGroup[];
-  ungroupedStationCodes: string[];
-  ungroupedStationDirections: Record<string, string>;
   favoriteDepartures: Record<string, FavoriteDepartureState>;
   storageError: boolean;
   isFavorite: (station: Station) => boolean;
@@ -60,8 +55,7 @@ export function StationPicker({
   onToggleFavorite: (station: Station) => void;
   onAddGroup: (name: string, station?: Station) => string | null;
   onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
-  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
-  onToggleUngroupedStation: (station: Station, direction?: string) => void;
+  onSaveStation: (station: Station, groupId: string, direction?: string) => void;
   onRenameGroup: (groupId: string, name: string) => void;
   onRemoveGroup: (groupId: string) => void;
   onToggleGroupStation: (groupId: string, station: Station, direction?: string) => void;
@@ -137,15 +131,12 @@ export function StationPicker({
         onSelect={onSelectStation}
         onToggle={onToggleFavorite}
         groups={favoriteGroups}
-        ungroupedStationCodes={ungroupedStationCodes}
-        ungroupedStationDirections={ungroupedStationDirections}
         departureStates={favoriteDepartures}
         selectedDepartureGroups={departures.groups}
         storageError={storageError}
         onAddGroup={onAddGroup}
         onAddGroupAndSave={onAddGroupAndSave}
         onSaveStation={onSaveStation}
-        onToggleUngroupedStation={onToggleUngroupedStation}
         onRenameGroup={onRenameGroup}
         onRemoveGroup={onRemoveGroup}
         onToggleGroupStation={onToggleGroupStation}
@@ -229,15 +220,12 @@ function FavoritesCard({
   onSelect,
   onToggle,
   groups,
-  ungroupedStationCodes,
-  ungroupedStationDirections,
   departureStates,
   selectedDepartureGroups,
   storageError,
   onAddGroup,
   onAddGroupAndSave,
   onSaveStation,
-  onToggleUngroupedStation,
   onRenameGroup,
   onRemoveGroup,
   onToggleGroupStation,
@@ -254,13 +242,10 @@ function FavoritesCard({
   storageError: boolean;
   onAddGroup: (name: string, station?: Station) => string | null;
   onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
-  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
+  onSaveStation: (station: Station, groupId: string, direction?: string) => void;
   onRenameGroup: (groupId: string, name: string) => void;
   onRemoveGroup: (groupId: string) => void;
   onToggleGroupStation: (groupId: string, station: Station, direction?: string) => void;
-  onToggleUngroupedStation: (station: Station, direction?: string) => void;
-  ungroupedStationCodes: string[];
-  ungroupedStationDirections: Record<string, string>;
 }) {
   if (!selectedStation && favoriteStations.length === 0) {
     return null;
@@ -286,14 +271,8 @@ function FavoritesCard({
         <FavoriteGroupCard key={group.id} group={group} network={network}
           selectedStation={selectedStation} departureStates={departureStates}
           onSelect={onSelect} onRename={onRenameGroup} onRemove={onRemoveGroup}
-          onToggleStation={onToggleGroupStation} showActions />
+          onToggleStation={onToggleGroupStation} showActions={group.id !== DEFAULT_FAVORITE_GROUP_ID} />
       ))}
-      {ungroupedStationCodes.length > 0 ? (
-        <FavoriteGroupCard group={{ id: "ungrouped", name: "Só favoritas", stationCodes: ungroupedStationCodes, stationDirections: ungroupedStationDirections }}
-          network={network} selectedStation={selectedStation} departureStates={departureStates}
-          onSelect={onSelect} onRename={() => undefined} onRemove={() => undefined}
-          onToggleStation={(_, station, direction) => onToggleUngroupedStation(station, direction)} showActions={false} />
-      ) : null}
       <form className="favorite-group-form" onSubmit={(event) => {
         event.preventDefault();
         const input = event.currentTarget.elements.namedItem("group-name");
@@ -401,7 +380,7 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
   isFavorite: boolean;
   groups: FavoriteGroup[];
   onToggle: (station: Station) => void;
-  onSave: (station: Station, groupId: string | null, direction?: string) => void;
+  onSave: (station: Station, groupId: string, direction?: string) => void;
   departureGroups: DepartureGroup[];
   idPrefix: string;
   onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
@@ -426,9 +405,6 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
       <select className="favorite-save-select" id={directionId} value={selectedDirection} onChange={(event) => setSelectedDirectionKey(event.target.value)}>
         {departureGroups.length > 0 ? departureGroups.map((group) => <option value={group.directionKey} key={group.directionKey}>{group.line} · {group.destination}</option>) : <option value="">Sentido indisponível</option>}
       </select>
-      <div className="favorite-save-standalone">
-        <button type="button" onClick={() => { onSave(station, null, selectedDirection); setOpen(false); }}>Só como favorita</button>
-      </div>
       {groups.length > 0 ? (
         <div className="favorite-save-group-choice">
           <label className="favorite-save-label" htmlFor={groupId}>Guardar num grupo</label>

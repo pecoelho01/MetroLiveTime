@@ -151,8 +151,6 @@ export function StationExplorer({
         lineDisruptions={lineDisruptions}
         favoriteStations={favorites.favoriteStations}
         favoriteGroups={favorites.groups}
-        ungroupedStationCodes={favorites.ungroupedStationCodes}
-        ungroupedStationDirections={favorites.ungroupedStationDirections}
         favoriteDepartures={favoriteDepartures}
         storageError={favorites.storageError}
         isFavorite={favorites.isFavorite}
@@ -165,7 +163,6 @@ export function StationExplorer({
         onAddGroup={favorites.addGroup}
         onAddGroupAndSave={favorites.addGroupAndSave}
         onSaveStation={favorites.saveStation}
-        onToggleUngroupedStation={favorites.toggleUngroupedStation}
         onRenameGroup={favorites.renameGroup}
         onRemoveGroup={favorites.removeGroup}
         onToggleGroupStation={favorites.toggleStation}

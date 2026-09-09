@@ -1,6 +1,7 @@
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 export const DEFAULT_FAVORITE_GROUP_NAME = "Os meus favoritos";
+export const DEFAULT_FAVORITE_GROUP_ID = "my-favorites";
 
 export interface FavoriteGroup {
   id: string;
@@ -22,6 +23,30 @@ export function createFavoriteGroupsDocument(
   ungroupedStationDirections: Record<string, string> = {},
 ): FavoriteGroupsDocument {
   return { version: 1, groups, ungroupedStationCodes, ungroupedStationDirections };
+}
+
+function withDefaultFavoriteGroup(
+  groups: FavoriteGroup[],
+  ungroupedStationCodes: string[],
+  ungroupedStationDirections: Record<string, string>,
+): FavoriteGroupsDocument {
+  const defaultGroup = groups.find((group) => group.id === DEFAULT_FAVORITE_GROUP_ID);
+  const defaultStationCodes = [...new Set([
+    ...(defaultGroup?.stationCodes || []),
+    ...ungroupedStationCodes,
+  ])];
+  const defaultStationDirections = {
+    ...(defaultGroup?.stationDirections || {}),
+    ...ungroupedStationDirections,
+  };
+  const nextGroups = groups.filter((group) => group.id !== DEFAULT_FAVORITE_GROUP_ID);
+  nextGroups.unshift({
+    id: DEFAULT_FAVORITE_GROUP_ID,
+    name: DEFAULT_FAVORITE_GROUP_NAME,
+    stationCodes: defaultStationCodes,
+    stationDirections: defaultStationDirections,
+  });
+  return createFavoriteGroupsDocument(nextGroups);
 }
 
 export function parseFavoriteGroups(
@@ -58,7 +83,7 @@ export function parseFavoriteGroups(
     return [{ id: group.id, name: group.name.trim() || DEFAULT_FAVORITE_GROUP_NAME, stationCodes, stationDirections }];
   });
 
-  return createFavoriteGroupsDocument(groups, ungroupedStationCodes, ungroupedStationDirections as Record<string, string>);
+  return withDefaultFavoriteGroup(groups, ungroupedStationCodes, ungroupedStationDirections as Record<string, string>);
 }
 
 export function migrateFavoriteGroups(
@@ -76,7 +101,7 @@ export function migrateFavoriteGroups(
     ))]
     : [];
   return createFavoriteGroupsDocument([{
-    id: "my-favorites",
+    id: DEFAULT_FAVORITE_GROUP_ID,
     name: DEFAULT_FAVORITE_GROUP_NAME,
     stationCodes,
   }]);

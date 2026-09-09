@@ -283,7 +283,6 @@
 }
 
 .favorite-save-popup > button,
-.favorite-save-standalone button,
 .favorite-save-group-choice > button,
 .favorite-save-popup form button {
   background: var(--surface);
@@ -302,11 +301,6 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-.favorite-save-standalone {
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
 }
 
 .favorite-save-popup form {

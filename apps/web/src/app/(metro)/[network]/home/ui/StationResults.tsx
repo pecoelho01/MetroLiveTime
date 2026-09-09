@@ -25,7 +25,7 @@ export function StationResults({
   isFavorite: boolean;
   onToggleFavorite: (station: Station) => void;
   favoriteGroups: FavoriteGroup[];
-  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
+  onSaveStation: (station: Station, groupId: string, direction?: string) => void;
   onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
 }) {
   return (
@@ -88,7 +88,7 @@ function SelectedStationHeader({
   onRefresh: () => Promise<void>;
   onToggleFavorite: (station: Station) => void;
   favoriteGroups: FavoriteGroup[];
-  onSaveStation: (station: Station, groupId: string | null, direction?: string) => void;
+  onSaveStation: (station: Station, groupId: string, direction?: string) => void;
   departureGroups: DepartureGroup[];
   onAddGroupAndSave: (name: string, station: Station, direction?: string) => string | null;
 }) {
