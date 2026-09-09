@@ -49,6 +49,28 @@ describe("favorite groups", () => {
     expect(document?.ungroupedStationCodes).toEqual([]);
   });
 
+  it("preserves an autonomous association that overlaps the default group", () => {
+    const value = {
+      version: 1,
+      groups: [{ id: "my-favorites", name: "Os meus favoritos", stationCodes: ["A"], stationDirections: { A: "Amarela toward-start" } }],
+      ungroupedStationCodes: ["A", "B"],
+      ungroupedStationDirections: { A: "Amarela toward-end", B: "Verde toward-end" },
+    };
+
+    const document = parseFavoriteGroups(value, network);
+    expect(document?.groups).toEqual([
+      {
+        id: "my-favorites", name: "Os meus favoritos", stationCodes: ["A", "B"],
+        stationDirections: { A: "Amarela toward-start", B: "Verde toward-end" },
+      },
+      {
+        id: "favoritos-autonomos-sobrepostos", name: "Favoritos autónomos sobrepostos", stationCodes: ["A"],
+        stationDirections: { A: "Amarela toward-end" },
+      },
+    ]);
+    expect(parseFavoriteGroups(document, network)).toEqual(document);
+  });
+
   it("migrates directions from standalone favorites into the default group", () => {
     const document = parseFavoriteGroups({
       version: 1,

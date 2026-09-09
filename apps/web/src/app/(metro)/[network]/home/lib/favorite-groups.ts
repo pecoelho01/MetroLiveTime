@@ -2,6 +2,8 @@ import type { NetworkConfig } from "@/app/lib/metro/types";
 
 export const DEFAULT_FAVORITE_GROUP_NAME = "Os meus favoritos";
 export const DEFAULT_FAVORITE_GROUP_ID = "my-favorites";
+const OVERLAPPING_FAVORITE_GROUP_ID = "favoritos-autonomos-sobrepostos";
+const OVERLAPPING_FAVORITE_GROUP_NAME = "Favoritos autónomos sobrepostos";
 
 export interface FavoriteGroup {
   id: string;
@@ -31,21 +33,34 @@ function withDefaultFavoriteGroup(
   ungroupedStationDirections: Record<string, string>,
 ): FavoriteGroupsDocument {
   const defaultGroup = groups.find((group) => group.id === DEFAULT_FAVORITE_GROUP_ID);
-  const defaultStationCodes = [...new Set([
-    ...(defaultGroup?.stationCodes || []),
-    ...ungroupedStationCodes,
-  ])];
-  const defaultStationDirections = {
-    ...(defaultGroup?.stationDirections || {}),
-    ...ungroupedStationDirections,
-  };
+  const defaultStationCodes = [...new Set(defaultGroup?.stationCodes || [])];
+  const defaultStationDirections = { ...(defaultGroup?.stationDirections || {}) };
+  const defaultCodes = new Set(defaultStationCodes);
+  const overlappingStationCodes = ungroupedStationCodes.filter((code) => defaultCodes.has(code));
+  const standaloneStationCodes = ungroupedStationCodes.filter((code) => !defaultCodes.has(code));
+  const standaloneStationDirections = Object.fromEntries(
+    Object.entries(ungroupedStationDirections).filter(([code]) => standaloneStationCodes.includes(code)),
+  );
+  const overlappingGroup = overlappingStationCodes.length > 0
+    ? {
+      id: OVERLAPPING_FAVORITE_GROUP_ID,
+      name: OVERLAPPING_FAVORITE_GROUP_NAME,
+      stationCodes: overlappingStationCodes,
+      stationDirections: Object.fromEntries(
+        overlappingStationCodes
+          .filter((code) => typeof ungroupedStationDirections[code] === "string")
+          .map((code) => [code, ungroupedStationDirections[code]]),
+      ),
+    }
+    : null;
   const nextGroups = groups.filter((group) => group.id !== DEFAULT_FAVORITE_GROUP_ID);
   nextGroups.unshift({
     id: DEFAULT_FAVORITE_GROUP_ID,
     name: DEFAULT_FAVORITE_GROUP_NAME,
-    stationCodes: defaultStationCodes,
-    stationDirections: defaultStationDirections,
+    stationCodes: [...defaultStationCodes, ...standaloneStationCodes],
+    stationDirections: { ...defaultStationDirections, ...standaloneStationDirections },
   });
+  if (overlappingGroup) nextGroups.push(overlappingGroup);
   return createFavoriteGroupsDocument(nextGroups);
 }
 
