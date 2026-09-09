@@ -389,15 +389,17 @@ export function SaveStationMenu({ station, isFavorite, groups, onToggle, onSave,
   const [selectedGroupId, setSelectedGroupId] = useState("");
   const [selectedDirectionKey, setSelectedDirectionKey] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
-  if (isFavorite) {
-    return <button className="favorite-toggle" type="button" aria-label="Remover estação dos favoritos" aria-pressed="true" onClick={() => onToggle(station)}>★</button>;
-  }
   const selectedDirection = selectedDirectionKey || departureGroups[0]?.directionKey || "";
   const directionId = `${idPrefix}-direction-choice`;
   const groupId = `${idPrefix}-group-choice`;
   return <div className="favorite-save-menu">
+    {isFavorite ? (
+      <button className="station-favorite-toggle active" type="button" aria-label="Remover estação dos favoritos" aria-pressed="true" onClick={() => onToggle(station)}>
+        <span aria-hidden="true">★</span> Guardada
+      </button>
+    ) : null}
     <button className="station-favorite-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span aria-hidden="true">☆</span> Guardar
+      <span aria-hidden="true">☆</span> {isFavorite ? "Guardar noutro grupo" : "Guardar"}
     </button>
     {open ? <div className="favorite-save-popup" role="dialog" aria-label="Guardar estação">
       <strong>Guardar estação</strong>

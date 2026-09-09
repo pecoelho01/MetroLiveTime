@@ -56,8 +56,8 @@ describe("SaveStationMenu", () => {
       </>,
     );
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /Guardar/ })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Guardar" })[1]);
     expect(document.querySelectorAll("#favorites-card-direction-choice")).toHaveLength(1);
     expect(document.querySelectorAll("#station-results-direction-choice")).toHaveLength(1);
 
@@ -107,5 +107,34 @@ describe("SaveStationMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Guardar/ }));
     expect(screen.getByLabelText("Sentido")).toHaveProperty("value", "Amarela toward-start");
+  });
+
+  it("mantém a remoção global e permite guardar uma favorita noutro grupo", () => {
+    const onSave = vi.fn();
+    const onToggle = vi.fn();
+    render(
+      <SaveStationMenu
+        station={station}
+        isFavorite
+        groups={[
+          { id: "home", name: "Casa", stationCodes: [station.code], stationDirections: { [station.code]: "Amarela toward-start" } },
+          { id: "faculty", name: "Faculdade", stationCodes: [] },
+        ]}
+        onToggle={onToggle}
+        onSave={onSave}
+        departureGroups={departureGroups}
+        idPrefix="station-results"
+        onAddGroupAndSave={vi.fn(() => "new-group")}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover estação dos favoritos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar noutro grupo" }));
+    fireEvent.change(screen.getByLabelText("Sentido"), { target: { value: "Amarela toward-end" } });
+    fireEvent.change(screen.getByLabelText("Guardar num grupo"), { target: { value: "faculty" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar no grupo" }));
+
+    expect(onToggle).toHaveBeenCalledWith(station);
+    expect(onSave).toHaveBeenCalledWith(station, "faculty", "Amarela toward-end");
   });
 });

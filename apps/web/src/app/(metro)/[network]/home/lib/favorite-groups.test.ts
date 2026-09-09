@@ -18,7 +18,9 @@ describe("favorite groups", () => {
       { id: "home", name: "Casa", stationCodes: ["A", "B"] },
       { id: "work", name: "Trabalho", stationCodes: ["A", "C"] },
     ] }, network);
-    expect(document?.groups.map((group) => group.stationCodes)).toEqual([["A", "B"], ["A"]]);
+    expect(document?.groups
+      .filter((group) => group.id !== "my-favorites")
+      .map((group) => group.stationCodes)).toEqual([["A", "B"], ["A"]]);
   });
 
   it("preserves standalone favorites in the grouped format", () => {
@@ -66,5 +68,19 @@ describe("favorite groups", () => {
       id: "home", name: "Casa", stationCodes: ["A"], stationDirections: { A: "Vermelha-Aeroporto" },
     }], ungroupedStationCodes: [], ungroupedStationDirections: {} }, network);
     expect(document?.groups.find((group) => group.id === "home")?.stationDirections).toEqual({ A: "Vermelha-Aeroporto" });
+  });
+
+  it("preserves different directions for the same station in different groups", () => {
+    const document = parseFavoriteGroups({ version: 1, groups: [
+      { id: "home", name: "Casa", stationCodes: ["A"], stationDirections: { A: "Amarela toward-start" } },
+      { id: "faculty", name: "Faculdade", stationCodes: ["A"], stationDirections: { A: "Amarela toward-end" } },
+    ] }, network);
+
+    expect(document?.groups
+      .filter((group) => group.id !== "my-favorites")
+      .map((group) => group.stationDirections)).toEqual([
+      { A: "Amarela toward-start" },
+      { A: "Amarela toward-end" },
+    ]);
   });
 });

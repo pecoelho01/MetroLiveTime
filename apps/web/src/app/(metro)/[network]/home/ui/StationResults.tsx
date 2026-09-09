@@ -114,30 +114,17 @@ function SelectedStationHeader({
           loading={loading}
           onRefresh={() => void onRefresh()}
         />
-        {isFavorite ? (
-          <button
-            className="station-favorite-toggle active"
-            type="button"
-            aria-label="Remover estação dos favoritos"
-            aria-pressed="true"
-            onClick={() => onToggleFavorite(station)}
-          >
-            <span aria-hidden="true">★</span>
-            Guardada
-          </button>
-        ) : (
-          <SaveStationMenu
-            key={`station-results-${station.code}`}
-            station={station}
-            isFavorite={false}
-            groups={favoriteGroups}
-            onToggle={onToggleFavorite}
-            onSave={onSaveStation}
-            departureGroups={departureGroups}
-            idPrefix="station-results"
-            onAddGroupAndSave={onAddGroupAndSave}
-          />
-        )}
+        <SaveStationMenu
+          key={`station-results-${station.code}`}
+          station={station}
+          isFavorite={isFavorite}
+          groups={favoriteGroups}
+          onToggle={onToggleFavorite}
+          onSave={onSaveStation}
+          departureGroups={departureGroups}
+          idPrefix="station-results"
+          onAddGroupAndSave={onAddGroupAndSave}
+        />
         <Link
           className="station-change-link"
           href={`/${network.slug}` as Route}
