@@ -215,8 +215,6 @@ describe("tempos nos favoritos", () => {
           name: "Deslocação",
           stationCodes: [multiLineStation.code],
         }]}
-        ungroupedStationCodes={[]}
-        ungroupedStationDirections={{}}
         favoriteDepartures={{ [multiLineStation.code]: favoriteDepartures }}
         storageError={false}
         isFavorite={() => true}
@@ -229,7 +227,6 @@ describe("tempos nos favoritos", () => {
         onAddGroup={vi.fn(() => null)}
         onAddGroupAndSave={vi.fn(() => null)}
         onSaveStation={vi.fn()}
-        onToggleUngroupedStation={vi.fn()}
         onRenameGroup={vi.fn()}
         onRemoveGroup={vi.fn()}
         onToggleGroupStation={vi.fn()}

@@ -62,11 +62,6 @@
   margin-top: 26px;
 }
 
-.station-picker__title {
-  font-size: 16px;
-  margin: 0;
-}
-
 .line-disruption-warning {
   background: var(--notice-bg);
   border: 1px solid var(--notice-border);
