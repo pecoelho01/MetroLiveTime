@@ -74,7 +74,6 @@ export function StationPicker({
       />
 
       <div className="station-picker">
-        <h2 className="station-picker__title">Pesquisar outra estação</h2>
         <label htmlFor="station-search">Estação</label>
         <input
           id="station-search"
