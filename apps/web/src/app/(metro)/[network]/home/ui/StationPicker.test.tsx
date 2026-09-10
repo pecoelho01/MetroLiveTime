@@ -188,14 +188,34 @@ describe("tempos nos favoritos", () => {
           line: "Amarela",
           destination: "Odivelas",
           source: "live",
-          trains: [],
+          trains: [{
+            destination: "Odivelas",
+            destinationCode: "OD",
+            directionDestinationCode: "OD",
+            line: "Amarela",
+            vehicleId: "yellow-1",
+            seconds: 240,
+            minutes: null,
+            time: null,
+            source: "live",
+          }],
         },
         {
           directionKey: "Verde toward-end",
           line: "Verde",
           destination: "Cais do Sodré",
           source: "live",
-          trains: [],
+          trains: [{
+            destination: "Cais do Sodré",
+            destinationCode: "CS",
+            directionDestinationCode: "CS",
+            line: "Verde",
+            vehicleId: "green-1",
+            seconds: 120,
+            minutes: null,
+            time: null,
+            source: "live",
+          }],
         },
       ],
     };
@@ -215,8 +235,6 @@ describe("tempos nos favoritos", () => {
           name: "Deslocação",
           stationCodes: [multiLineStation.code],
         }]}
-        ungroupedStationCodes={[]}
-        ungroupedStationDirections={{}}
         favoriteDepartures={{ [multiLineStation.code]: favoriteDepartures }}
         storageError={false}
         isFavorite={() => true}
@@ -229,7 +247,6 @@ describe("tempos nos favoritos", () => {
         onAddGroup={vi.fn(() => null)}
         onAddGroupAndSave={vi.fn(() => null)}
         onSaveStation={vi.fn()}
-        onToggleUngroupedStation={vi.fn()}
         onRenameGroup={vi.fn()}
         onRemoveGroup={vi.fn()}
         onToggleGroupStation={vi.fn()}
@@ -239,5 +256,7 @@ describe("tempos nos favoritos", () => {
     const timeCards = document.querySelectorAll(".favorite-direction-time");
     expect(timeCards[0]?.className).toContain("line-yellow");
     expect(timeCards[1]?.className).toContain("line-green");
+    expect(timeCards[0]?.querySelector("strong")?.className).toContain("soon");
+    expect(timeCards[1]?.querySelector("strong")?.className).toContain("now");
   });
 });

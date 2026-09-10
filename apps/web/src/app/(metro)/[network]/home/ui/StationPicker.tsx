@@ -7,7 +7,11 @@ import type { LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 import { DEFAULT_FAVORITE_GROUP_ID, type FavoriteGroup } from "@/app/(metro)/[network]/home/lib/favorite-groups";
 import type { FavoriteDepartureState } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
-import { formatWait, type DepartureGroup } from "@/app/(metro)/[network]/lib/departures";
+import {
+  formatWait,
+  waitColorClass,
+  type DepartureGroup,
+} from "@/app/(metro)/[network]/lib/departures";
 
 export function StationPicker({
   network,
@@ -308,12 +312,16 @@ function FavoriteGroupCard({ group, network, selectedStation, departureStates, o
           || departureGroup.directionKey === group.stationDirections?.[station.code]);
       const directionTimes = visibleGroups
         ?.slice(0, 3)
-        .map((departureGroup) => ({
-          destination: departureGroup.destination,
-          line: departureGroup.line,
-          directionKey: departureGroup.directionKey,
-          wait: departureGroup.trains[0] ? formatWait(departureGroup.trains[0]) : "–",
-        })) || [];
+        .map((departureGroup) => {
+          const firstDeparture = departureGroup.trains[0];
+          return {
+            destination: departureGroup.destination,
+            line: departureGroup.line,
+            directionKey: departureGroup.directionKey,
+            wait: firstDeparture ? formatWait(firstDeparture) : "–",
+            waitColor: firstDeparture ? waitColorClass(firstDeparture) : "",
+          };
+        }) || [];
       const isEstimated = visibleGroups?.length
         ? !visibleGroups.some((departureGroup) => departureGroup.source === "live")
         : state?.estimatedFallback ?? false;
@@ -351,14 +359,14 @@ function FavoriteDirectionTime({
   direction,
   lineClass,
 }: {
-  direction: { destination: string; directionKey: string; wait: string };
+  direction: { destination: string; directionKey: string; wait: string; waitColor: string };
   lineClass: string;
 }) {
   return (
     <span className={`favorite-direction-time${lineClass ? ` line-${lineClass}` : ""}`}>
       <span className={`favorite-direction-time__line ${lineClass}`} aria-hidden="true" />
       <span className="favorite-direction-time__destination">{direction.destination}</span>
-      <strong>{direction.wait}</strong>
+      <strong className={direction.waitColor}>{direction.wait}</strong>
     </span>
   );
 }
