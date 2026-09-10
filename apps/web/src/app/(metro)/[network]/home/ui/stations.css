@@ -590,6 +590,14 @@
   white-space: nowrap;
 }
 
+.favorite-direction-time strong.soon {
+  color: var(--warn);
+}
+
+.favorite-direction-time strong.now {
+  color: var(--ok);
+}
+
 .favorite-times.estimated .favorite-times__values > .favorite-direction-time {
   background: color-mix(in srgb, var(--warn) 13%, var(--panel));
   border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
