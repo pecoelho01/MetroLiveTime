@@ -325,11 +325,11 @@ function FavoriteGroupCard({ group, network, selectedStation, departureStates, o
           <span className="favorite-times__label">{isEstimated ? "Estimado" : "Tempo real"}</span>
           <span className="favorite-times__values">
             {state?.loading ? "…" : directionTimes.length ? directionTimes.map((direction) => (
-              <span className="favorite-direction-time" key={direction.directionKey}>
-                <span className={`favorite-direction-time__line ${network.lineClass[direction.line] || ""}`} aria-hidden="true" />
-                <span className="favorite-direction-time__destination">{direction.destination}</span>
-                <strong>{direction.wait}</strong>
-              </span>
+              <FavoriteDirectionTime
+                direction={direction}
+                lineClass={network.lineClass[direction.line] || ""}
+                key={direction.directionKey}
+              />
             )) : "Sem tempos"}
           </span>
         </span>
@@ -345,6 +345,22 @@ function FavoriteGroupCard({ group, network, selectedStation, departureStates, o
       />
     ) : null}
   </div>;
+}
+
+function FavoriteDirectionTime({
+  direction,
+  lineClass,
+}: {
+  direction: { destination: string; directionKey: string; wait: string };
+  lineClass: string;
+}) {
+  return (
+    <span className={`favorite-direction-time${lineClass ? ` line-${lineClass}` : ""}`}>
+      <span className={`favorite-direction-time__line ${lineClass}`} aria-hidden="true" />
+      <span className="favorite-direction-time__destination">{direction.destination}</span>
+      <strong>{direction.wait}</strong>
+    </span>
+  );
 }
 
 function AddStationToGroup({ group, station, departureGroups, onAdd }: {

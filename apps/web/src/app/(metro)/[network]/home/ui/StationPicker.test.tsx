@@ -3,10 +3,14 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SaveStationMenu } from "./StationPicker";
+import { StationPicker } from "./StationPicker";
 import { getNetworkById } from "@/app/lib/metro/config";
+import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
+import type { FavoriteDepartureState } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
 
 const network = getNetworkById("lisbon");
 const station = network.stations.find((item) => item.code === "MP")!;
+const multiLineStation = network.stations.find((item) => item.code === "CG")!;
 const otherStation = network.stations.find((item) => item.code !== station.code)!;
 const departureGroups = [
   {
@@ -26,6 +30,16 @@ const departureGroups = [
 ];
 
 afterEach(() => cleanup());
+
+function emptyDepartures(): DeparturesViewState {
+  return {
+    groups: [],
+    loading: false,
+    estimatedFallback: false,
+    updatedAt: null,
+    refresh: vi.fn(async () => undefined),
+  };
+}
 
 describe("SaveStationMenu", () => {
   it("usa o sentido escolhido e mantém IDs únicos quando há dois menus", () => {
@@ -160,5 +174,70 @@ describe("SaveStationMenu", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("tempos nos favoritos", () => {
+  it("aplica a cor da linha aos tempos Amarela e Verde", () => {
+    const favoriteDepartures: FavoriteDepartureState = {
+      loading: false,
+      estimatedFallback: false,
+      groups: [
+        {
+          directionKey: "Amarela toward-start",
+          line: "Amarela",
+          destination: "Odivelas",
+          source: "live",
+          trains: [],
+        },
+        {
+          directionKey: "Verde toward-end",
+          line: "Verde",
+          destination: "Cais do Sodré",
+          source: "live",
+          trains: [],
+        },
+      ],
+    };
+
+    render(
+      <StationPicker
+        network={network}
+        selectedStation={null}
+        search=""
+        suggestions={[]}
+        locationMessage="Usar estação mais próxima"
+        departures={emptyDepartures()}
+        lineDisruptions={[]}
+        favoriteStations={[multiLineStation]}
+        favoriteGroups={[{
+          id: "commute",
+          name: "Deslocação",
+          stationCodes: [multiLineStation.code],
+        }]}
+        ungroupedStationCodes={[]}
+        ungroupedStationDirections={{}}
+        favoriteDepartures={{ [multiLineStation.code]: favoriteDepartures }}
+        storageError={false}
+        isFavorite={() => true}
+        onSearchChange={vi.fn()}
+        onSearchSubmit={vi.fn()}
+        onSelectCode={vi.fn()}
+        onSelectStation={vi.fn()}
+        onFindNearest={vi.fn()}
+        onToggleFavorite={vi.fn()}
+        onAddGroup={vi.fn(() => null)}
+        onAddGroupAndSave={vi.fn(() => null)}
+        onSaveStation={vi.fn()}
+        onToggleUngroupedStation={vi.fn()}
+        onRenameGroup={vi.fn()}
+        onRemoveGroup={vi.fn()}
+        onToggleGroupStation={vi.fn()}
+      />,
+    );
+
+    const timeCards = document.querySelectorAll(".favorite-direction-time");
+    expect(timeCards[0]?.className).toContain("line-yellow");
+    expect(timeCards[1]?.className).toContain("line-green");
   });
 });
