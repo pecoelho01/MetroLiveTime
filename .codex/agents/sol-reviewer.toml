@@ -1,6 +1,6 @@
 name = "sol_reviewer"
 description = "Agente read-only para revisão final de correção, segurança, testes e manutenção."
-model = "gpt-5.6-sol"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
