@@ -1,6 +1,6 @@
 name = "sol_planner"
 description = "Agente supervisor para decompor tarefas não triviais e definir um plano de execução."
-model = "gpt-5.6-sol"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 
