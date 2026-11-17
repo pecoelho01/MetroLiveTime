@@ -5,12 +5,12 @@
 
 .journey-field input,
 .journey-field select {
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  border: 1px solid var(--line);
   color: var(--ink);
   height: 48px;
   outline: 0;
-  padding: 0 13px;
+  padding: 0 12px;
   width: 100%;
 }
 
@@ -29,13 +29,21 @@
     5px 5px,
     5px 5px,
     100% 100%;
-  padding-right: 34px;
+  padding-right: 36px;
+}
+
+.journey-field select {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%),
+    linear-gradient(var(--surface), var(--surface));
 }
 
 .journey-field input:focus,
 .journey-field select:focus {
-  background: var(--surface);
-  border-color: var(--active);
+  background-color: var(--surface);
+  border-color: var(--line-strong);
 }
 
 .journey-field input:disabled {
@@ -51,23 +59,22 @@
 .journey-transit-card a {
   align-items: center;
   background: var(--active);
+  border-radius: var(--radius);
   color: var(--on-active);
   display: inline-flex;
-  font-size: 11px;
-  font-weight: 800;
-  min-height: 38px;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 40px;
   padding: 0 12px;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .journey-access article a {
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-transform: uppercase;
 }
 
 .journey-panel,
@@ -82,22 +89,20 @@
 
 .journey-fields {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .journey-field {
   display: grid;
-  gap: 7px;
+  gap: 8px;
 }
 
 .journey-field > label,
 .journey-field > span {
   color: var(--subtle);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-destination-search {
@@ -105,9 +110,9 @@
 }
 
 .journey-destination-options {
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 12px 28px rgba(18, 24, 31, 0.16);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(16, 24, 32, 0.12);
   left: 0;
   max-height: 360px;
   overflow-y: auto;
@@ -129,9 +134,9 @@
   color: var(--ink);
   cursor: pointer;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   grid-template-columns: 30px minmax(0, 1fr);
-  padding: 11px 13px;
+  padding: 12px 12px;
   text-align: left;
   width: 100%;
 }
@@ -158,7 +163,7 @@
 
 .journey-destination-option small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
   overflow: hidden;
@@ -168,10 +173,8 @@
 
 .journey-destination-option__copy > span {
   color: var(--subtle);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .journey-destination-option__icon {
@@ -181,8 +184,8 @@
   border-radius: 50%;
   color: var(--ink);
   display: inline-flex;
-  font-size: 10px;
-  font-weight: 900;
+  font-size: 13px;
+  font-weight: 500;
   height: 28px;
   justify-content: center;
   letter-spacing: 0;
@@ -194,10 +197,10 @@
 .journey-google-attribution {
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.45;
-  padding: 9px 12px;
+  padding: 8px 12px;
 }
 
 .journey-destination-status.loading {
@@ -217,7 +220,7 @@
 
 .journey-google-attribution strong {
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .journey-submit {
@@ -225,11 +228,10 @@
   border: 1px solid var(--active);
   color: var(--on-active);
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 500;
   min-height: 44px;
-  padding: 0 14px;
-  text-transform: uppercase;
+  padding: 0 16px;
 }
 
 .journey-submit:disabled {
@@ -241,28 +243,28 @@
   background: var(--notice-bg);
   border-left: 3px solid var(--notice-border);
   color: var(--notice-ink);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.45;
-  margin: 10px 0 0;
-  padding: 8px 10px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
 }
 
 .journey-attribution {
   color: var(--subtle);
-  font-size: 10px;
-  font-weight: 700;
-  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 12px 0 0;
 }
 
 .journey-error {
   background: var(--notice-bg);
   border: 1px solid var(--notice-border);
   color: var(--notice-ink);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 500;
   margin-top: 12px;
-  padding: 11px;
+  padding: 12px;
 }
 
 .journey-results[hidden] {
@@ -273,7 +275,7 @@
   color: var(--muted);
   display: grid;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   min-height: 180px;
   place-content: center;
   text-align: center;
@@ -285,12 +287,12 @@
   display: flex;
   gap: 16px;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   padding-bottom: 16px;
 }
 
 .journey-summary h2 {
-  font-size: 26px;
+  font-size: 24px;
 }
 
 .journey-summary__meta {
@@ -302,14 +304,13 @@
 
 .journey-summary__meta strong {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .journey-summary__meta span {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-timeline {
@@ -320,8 +321,8 @@
   background: var(--panel);
   border: 1px solid var(--line);
   display: grid;
-  gap: 5px;
-  padding: 14px;
+  gap: 4px;
+  padding: 16px;
 }
 
 .journey-walk-only strong {
@@ -330,8 +331,8 @@
 
 .journey-walk-only span {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-transit-card {
@@ -339,13 +340,14 @@
   background: var(--panel);
   border: 1px solid var(--line);
   display: flex;
-  gap: 14px;
+  gap: 12px;
   padding: 16px;
 }
 
 .journey-transit-card__icon {
   align-items: center;
   background: var(--active);
+  border-radius: var(--radius);
   color: var(--on-active);
   display: inline-flex;
   flex: 0 0 auto;
@@ -357,21 +359,21 @@
 
 .journey-transit-card strong {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .journey-transit-card p {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
-  margin: 6px 0 12px;
+  margin: 8px 0 12px;
 }
 
 .journey-leg + .journey-leg {
   border-top: 1px solid var(--line);
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
 }
 
 .journey-node {
@@ -382,15 +384,16 @@
 }
 
 .journey-node time {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 500;
   padding-top: 1px;
 }
 
 .journey-node__marker {
   border: 3px solid var(--surface);
-  border-radius: 999px;
+  border-radius: 50%;
   box-shadow: 0 0 0 2px var(--ink);
   height: 11px;
   margin-top: 2px;
@@ -404,41 +407,39 @@
 
 .journey-node strong {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .journey-node div > span {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   margin-top: 3px;
 }
 
 .journey-upcoming-trains {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   margin-top: 8px;
 }
 
 .journey-upcoming-trains > span,
 .journey-upcoming-trains small {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .journey-upcoming-trains > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 
 .journey-upcoming-trains strong {
   background: var(--panel);
   border: 1px solid currentColor;
-  font-size: 10px;
-  padding: 4px 6px;
+  font-size: 13px;
+  padding: 4px 8px;
 }
 
 .journey-upcoming-trains.live {
@@ -453,7 +454,7 @@
   border-left: 3px solid var(--line-strong);
   display: grid;
   gap: 4px;
-  margin: 4px 0 4px 53px;
+  margin: 4px 0 4px 52px;
   min-height: 64px;
   padding: 8px 0 8px 20px;
 }
@@ -503,30 +504,30 @@
 }
 
 .journey-ride strong {
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-ride > span:last-child {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-access {
   border-top: 1px solid var(--line);
   margin-top: 20px;
-  padding-top: 18px;
+  padding-top: 20px;
 }
 
 .journey-access h3 {
   font-size: 16px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 
 .journey-access__grid {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -538,16 +539,14 @@
   background: var(--panel);
   border: 1px solid var(--line);
   display: grid;
-  gap: 7px;
+  gap: 8px;
   padding: 12px;
 }
 
 .journey-access article > span {
   color: var(--subtle);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .journey-access article strong {
@@ -557,8 +556,8 @@
 
 .journey-access article p {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   margin: 0;
 }
 }
@@ -595,7 +594,7 @@
 .journey-field input,
 .journey-field select {
   border-radius: var(--radius);
-  height: 50px;
+  height: 48px;
 }
 
 .journey-field input,
@@ -628,7 +627,7 @@
   display: inline-flex;
   justify-content: center;
   line-height: 1.15;
-  min-height: 42px;
+  min-height: 44px;
   text-align: center;
 }
 
@@ -637,7 +636,7 @@
 .journey-walk-only,
 .journey-transit-card,
 .journey-access article {
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 .journey-access article {
@@ -655,7 +654,7 @@
 }
 
 .journey-form {
-  gap: 14px;
+  gap: 12px;
 }
 
 .journey-fields {
@@ -679,7 +678,7 @@
 @media (max-width: 860px) {
 
   .journey-summary h2 {
-    font-size: 26px;
+    font-size: 24px;
   }
 }
 

@@ -4,7 +4,7 @@
 
 .about-copy a {
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 4px;
@@ -17,9 +17,9 @@
 .about-copy {
   color: var(--muted);
   display: grid;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -32,8 +32,8 @@
   border: 1px solid var(--line);
   display: grid;
   gap: 8px;
-  margin-top: 6px;
-  padding: 14px;
+  margin-top: 8px;
+  padding: 16px;
 }
 
 .feedback-link {
@@ -42,13 +42,12 @@
   border: 1px solid var(--active);
   color: var(--on-active) !important;
   display: inline-flex;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 500;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 16px;
   text-decoration: none !important;
-  text-transform: uppercase;
   width: fit-content;
 }
 
@@ -76,16 +75,15 @@
   display: inline-flex;
   justify-content: center;
   line-height: 1.15;
-  min-height: 42px;
+  min-height: 44px;
   text-align: center;
 }
 
 .feedback-box {
-  border-radius: var(--radius);
-}
-
-.feedback-box {
   background: var(--surface);
+  border-radius: var(--radius-lg);
+  margin-top: 16px;
+  padding: 20px;
 }
 
 .about-copy {

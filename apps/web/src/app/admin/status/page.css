@@ -7,11 +7,11 @@
 
   .admin-shell {
     display: grid;
-    gap: 18px;
+    gap: 16px;
     margin: 0 auto;
     max-width: 1120px;
     min-height: 100vh;
-    padding: 34px 20px 56px;
+    padding: 36px 20px 56px;
   }
 
   .admin-header,
@@ -22,7 +22,7 @@
   .admin-config-list > div {
     align-items: center;
     display: flex;
-    gap: 14px;
+    gap: 12px;
     justify-content: space-between;
   }
 
@@ -35,7 +35,7 @@
 
   .admin-panel {
     box-shadow: var(--shadow-soft);
-    padding: 22px;
+    padding: 24px;
   }
 
   .admin-dashboard {
@@ -53,7 +53,7 @@
   }
 
   .admin-muted {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
   }
 
   .admin-secondary,
@@ -61,14 +61,13 @@
     align-items: center;
     cursor: pointer;
     display: inline-flex;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 500;
     justify-content: center;
     line-height: 1;
     min-height: 44px;
-    padding: 0 17px;
+    padding: 0 16px;
     text-align: center;
-    text-transform: uppercase;
   }
 
   .admin-secondary {
@@ -95,10 +94,9 @@
     color: var(--muted);
     display: inline-flex;
     flex: 0 0 auto;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 7px 9px;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 8px;
   }
 
   .admin-status-badge[data-status="available"],
@@ -121,18 +119,18 @@
 
   .admin-metrics {
     display: grid;
-    gap: 10px;
+    gap: 8px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .admin-metric {
     --health-accent: var(--subtle);
-    background: color-mix(in srgb, var(--health-accent) 7%, var(--panel));
-    border: 1px solid color-mix(in srgb, var(--health-accent) 30%, var(--line));
+    background: var(--panel);
+    border: 1px solid var(--line);
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 14px 16px;
+    gap: 4px;
+    padding: 16px 16px;
   }
 
   .admin-metric[data-status="available"],
@@ -152,14 +150,13 @@
 
   .admin-metric span {
     color: var(--muted);
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
   }
 
   .admin-metric strong {
     color: var(--health-accent);
-    font-size: 25px;
+    font-size: 24px;
   }
 
   .admin-refresh-bar {
@@ -177,9 +174,8 @@
   .admin-service-row__diagnostic span,
   .admin-service-row__latency span {
     color: var(--subtle);
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
   }
 
   .admin-refresh-bar strong,
@@ -191,13 +187,13 @@
     background: color-mix(in srgb, var(--red) 7%, var(--chrome));
     border: 1px solid color-mix(in srgb, var(--red) 34%, var(--line));
     color: var(--red);
-    font-size: 12px;
+    font-size: 13px;
     margin: 0;
-    padding: 12px 14px;
+    padding: 12px 16px;
   }
 
   .admin-section-heading {
-    margin-bottom: 18px;
+    margin-bottom: 20px;
   }
 
   .admin-section-count {
@@ -206,8 +202,8 @@
     border-radius: 999px;
     color: var(--surface);
     display: inline-flex;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 500;
     height: 28px;
     justify-content: center;
     min-width: 28px;
@@ -227,7 +223,7 @@
     display: grid;
     gap: 12px;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: 13px 0;
+    padding: 12px 0;
   }
 
   .admin-attention-item[data-status="degraded"] {
@@ -244,15 +240,14 @@
   }
 
   .admin-attention-item p {
-    font-size: 12px;
+    font-size: 13px;
     margin-top: 2px;
   }
 
   .admin-attention-item > span:last-child {
     color: var(--health-accent);
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 500;
   }
 
   .admin-health-card__indicator {
@@ -268,7 +263,7 @@
     align-items: center;
     border-bottom: 1px solid var(--line);
     display: flex;
-    font-size: 12px;
+    font-size: 13px;
     gap: 16px;
     justify-content: space-between;
     min-height: 44px;
@@ -277,7 +272,7 @@
   .admin-line-check strong {
     align-items: center;
     display: inline-flex;
-    gap: 9px;
+    gap: 8px;
     white-space: nowrap;
   }
 
@@ -296,10 +291,10 @@
   .admin-operation-summary {
     align-items: center;
     display: flex;
-    font-size: 12px;
+    font-size: 13px;
     gap: 16px;
     justify-content: space-between;
-    padding-top: 14px;
+    padding-top: 16px;
   }
 
   .admin-operation-summary strong {
@@ -317,12 +312,12 @@
   }
 
   .admin-services__heading {
-    margin: 6px 2px 0;
+    margin: 8px 2px 0;
   }
 
   .admin-service-list {
     display: grid;
-    gap: 9px;
+    gap: 8px;
   }
 
   .admin-service-row {
@@ -330,10 +325,10 @@
     align-items: center;
     box-shadow: var(--shadow-tight);
     display: grid;
-    gap: 14px;
+    gap: 12px;
     grid-template-columns: minmax(280px, 1fr) 130px 90px auto;
     overflow: hidden;
-    padding: 17px 18px 17px 22px;
+    padding: 16px 20px 16px 24px;
     position: relative;
   }
 
@@ -360,12 +355,12 @@
   .admin-service-row__identity {
     align-items: flex-start;
     display: flex;
-    gap: 11px;
+    gap: 12px;
     min-width: 0;
   }
 
   .admin-service-row__identity .admin-health-card__indicator {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   .admin-service-row h3,
@@ -378,7 +373,7 @@
   }
 
   .admin-service-row p {
-    font-size: 12px;
+    font-size: 13px;
     margin-top: 3px;
   }
 
@@ -390,15 +385,15 @@
 
   .admin-service-row__diagnostic strong,
   .admin-service-row__latency strong {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .admin-service-row__action {
-    background: color-mix(in srgb, var(--health-accent) 7%, var(--panel));
+    background: var(--panel);
     border-top: 1px solid var(--line);
     grid-column: 1 / -1;
-    margin: 2px -18px -17px -22px !important;
-    padding: 10px 22px;
+    margin: 2px -20px -16px -24px !important;
+    padding: 12px 24px;
   }
 
   .admin-config-list > div {
@@ -434,20 +429,18 @@
   }
 
   .admin-pin-form label {
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
   }
 
   .admin-pin-row input {
     background: var(--surface);
     border: 1px solid var(--line-strong);
     color: var(--ink);
-    font-size: 26px;
+    font-size: 24px;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.34em;
     min-width: 0;
-    padding: 11px 14px;
+    padding: 12px 16px;
     width: 100%;
   }
 
@@ -484,7 +477,7 @@
 
   @media (max-width: 640px) {
     .admin-shell {
-      padding: 20px 14px 40px;
+      padding: 20px 16px 40px;
     }
 
     .admin-header,
@@ -494,19 +487,19 @@
     }
 
     .admin-header h1 {
-      font-size: 30px;
+      font-size: 32px;
     }
 
     .admin-panel {
-      padding: 18px;
+      padding: 20px;
     }
 
     .admin-metrics {
-      gap: 7px;
+      gap: 8px;
     }
 
     .admin-metric {
-      padding: 11px 10px;
+      padding: 12px 12px;
     }
 
     .admin-refresh-bar {
@@ -530,9 +523,9 @@
     .admin-operation-summary {
       align-items: flex-start;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       justify-content: center;
-      padding: 10px 0;
+      padding: 12px 0;
     }
 
     .admin-line-check > span,
@@ -542,12 +535,12 @@
 
     .admin-service-row {
       grid-template-columns: 1fr auto;
-      padding: 16px 14px 16px 19px;
+      padding: 16px 16px 16px 20px;
     }
 
     .admin-service-row__action {
-      margin: 2px -14px -16px -19px !important;
-      padding: 10px 19px;
+      margin: 2px -16px -16px -20px !important;
+      padding: 12px 20px;
     }
 
     .admin-pin-row {

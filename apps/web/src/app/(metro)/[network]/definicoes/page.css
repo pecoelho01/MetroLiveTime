@@ -8,6 +8,7 @@
   .settings-card {
     background: var(--surface);
     border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-tight);
     display: grid;
     gap: 20px;
@@ -23,33 +24,34 @@
 
   .settings-switch {
     align-items: center;
-    background: var(--panel);
-    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     color: var(--muted);
     cursor: pointer;
     display: inline-flex;
-    font-size: 12px;
-    font-weight: 800;
-    gap: 9px;
-    min-height: 42px;
-    padding: 0 13px;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
   }
 
   .settings-switch > span {
     background: var(--subtle);
-    border-radius: 999px;
-    height: 9px;
-    width: 9px;
+    border-radius: 50%;
+    height: 8px;
+    width: 8px;
   }
 
   .settings-switch.active {
-    border-color: var(--ok);
+    border-color: var(--line-strong);
     color: var(--live-ink);
   }
 
   .settings-switch.active > span {
     background: var(--ok);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 14%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
   }
 
   .settings-switch:disabled,
@@ -69,7 +71,7 @@
 
   .settings-status {
     display: grid;
-    gap: 1px;
+    gap: 8px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 0;
   }
@@ -77,23 +79,23 @@
   .settings-status > div {
     background: var(--panel);
     border: 1px solid var(--line);
+    border-radius: var(--radius);
     display: grid;
-    gap: 6px;
-    padding: 14px;
+    gap: 4px;
+    padding: 16px;
   }
 
   .settings-status dt,
   .settings-lines legend {
-    color: var(--subtle);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+    padding: 0;
   }
 
   .settings-status dd {
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 500;
     margin: 0;
   }
 
@@ -102,10 +104,11 @@
   .settings-loading {
     background: var(--panel);
     border: 1px solid var(--line);
+    border-radius: var(--radius);
     color: var(--muted);
     line-height: 1.55;
     margin: 0;
-    padding: 13px 14px;
+    padding: 12px 16px;
   }
 
   .settings-message--warning,
@@ -131,23 +134,24 @@
 
   .settings-line {
     align-items: center;
-    background: var(--panel);
+    background: var(--surface);
     border: 1px solid var(--line);
+    border-radius: var(--radius);
     color: var(--ink);
     cursor: pointer;
     display: grid;
-    gap: 10px;
+    gap: 8px;
     grid-template-columns: auto 1fr auto;
     min-height: 48px;
-    padding: 0 13px;
+    padding: 0 12px;
     text-align: left;
   }
 
   .settings-line > span {
     background: var(--line-strong);
-    border-radius: 999px;
-    height: 11px;
-    width: 11px;
+    border-radius: 2px;
+    height: 16px;
+    width: 4px;
   }
 
   .settings-line > span.blue { background: var(--blue); }
@@ -157,12 +161,12 @@
 
   .settings-line strong {
     color: var(--subtle);
-    font-size: 10px;
-    text-transform: uppercase;
+    font-size: 13px;
   }
 
   .settings-line.selected {
-    border-color: var(--ok);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-tight);
   }
 
   .settings-line.selected strong {
@@ -182,12 +186,12 @@
     color: var(--ink);
     cursor: pointer;
     justify-self: start;
-    min-height: 42px;
-    padding: 0 13px;
+    min-height: 44px;
+    padding: 0 12px;
   }
 
   .settings-danger p {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 

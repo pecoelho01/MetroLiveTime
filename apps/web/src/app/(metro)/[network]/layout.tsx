@@ -46,6 +46,7 @@ export default async function MetroLayout({
                 height={38}
                 priority
               />
+              <span className="mobile-app-header__wordmark" aria-hidden="true">MetroLiveTime</span>
             </Link>
             <div>
               <NetworkSwitchLink network={network} />

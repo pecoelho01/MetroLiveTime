@@ -1,530 +1,302 @@
 /* Listas, cartões e tempos das próximas partidas. */
 
 @layer components {
-
-
-
-.trains {
-  display: grid;
-  gap: 8px;
-}
-
-.trains.empty {
-  align-items: center;
-  background: var(--panel);
-  border: 1px dashed var(--line-strong);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  min-height: 150px;
-  padding: 18px;
-}
-
-.direction {
-  --direction-color: var(--line-strong);
-  --direction-ink: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.direction.line-blue {
-  --direction-color: var(--blue);
-  --direction-ink: #ffffff;
-}
-
-.direction.line-yellow {
-  --direction-color: var(--yellow);
-  --direction-ink: #101416;
-}
-
-.direction.line-green {
-  --direction-color: var(--green);
-  --direction-ink: #ffffff;
-}
-
-.direction.line-red {
-  --direction-color: var(--red);
-  --direction-ink: #ffffff;
-}
-
-.direction.line-porto-a {
-  --direction-color: #199fda;
-  --direction-ink: #ffffff;
-}
-
-.direction.line-porto-b {
-  --direction-color: #c63920;
-  --direction-ink: #ffffff;
-}
-
-.direction.line-porto-c {
-  --direction-color: #a3be31;
-  --direction-ink: #101416;
-}
-
-.direction.line-porto-d {
-  --direction-color: #ebbc14;
-  --direction-ink: #101416;
-}
-
-.direction.line-porto-e {
-  --direction-color: #736eb0;
-  --direction-ink: #ffffff;
-}
-
-.direction.line-porto-f {
-  --direction-color: #ee731c;
-  --direction-ink: #101416;
-}
-
-.direction[class*="line-"] {
-  border-color: var(--direction-color);
-}
-
-.direction.estimated {
-  border-color: var(--notice-border);
-}
-
-.direction.estimated[class*="line-"] {
-  border-color: var(--direction-color);
-}
-
-.direction-header {
-  align-items: center;
-  background: var(--direction-color);
-  border-bottom: 1px solid var(--direction-color);
-  color: var(--direction-ink);
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 12px;
-}
-
-.direction-header strong {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.direction-title {
-  align-items: center;
-  display: inline-flex;
-  gap: 9px;
-}
-
-.direction-header > span {
-  color: var(--direction-ink);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.source-badge {
-  border: 1px solid var(--line-strong);
-  color: var(--muted);
-  flex-shrink: 0;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  padding: 5px 7px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.source-badge.live {
-  background: rgba(0, 163, 122, 0.08);
-  border-color: rgba(0, 163, 122, 0.28);
-  color: var(--live-ink);
-}
-
-.source-badge.estimated {
-  background: var(--notice-bg);
-  border-color: var(--notice-border);
-  color: var(--notice-ink);
-}
-
-.direction[class*="line-"] .direction-header .source-badge {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: var(--direction-ink);
-}
-
-.train-times {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.train-times--1 {
-  grid-template-columns: 1fr;
-}
-
-.train-times--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.train-time {
-  align-content: start;
-  border-left: 1px solid var(--line);
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  padding: 12px;
-}
-
-.train-time:first-child {
-  border-left: 0;
-}
-
-.follow-train-button {
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 10px;
-  font-weight: 800;
-  gap: 5px;
-  justify-content: center;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 7px 8px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.follow-train-button:hover {
-  border-color: var(--active);
-}
-
-.train-label {
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.train-meta {
-  border-top: 1px solid var(--line);
-  color: var(--subtle);
-  font-size: 11px;
-  font-weight: 700;
-  margin: 0;
-  padding: 8px 12px;
-  text-transform: uppercase;
-}
-
-.time {
-  color: var(--ink);
-  font-feature-settings: "tnum";
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.time.soon {
-  color: var(--warn);
-}
-
-.time.now {
-  color: var(--ok);
-}
-
-.departure-card-skeleton {
-  pointer-events: none;
-}
-
-.departure-card-skeleton .direction-header {
-  background: var(--panel);
-  border-bottom-color: var(--line);
-}
-
-.skeleton-block {
-  animation: skeleton-pulse 1.1s ease-in-out infinite alternate;
-  background: var(--line-strong);
-  border-radius: 999px;
-  display: block;
-}
-
-.skeleton-block--direction {
-  height: 14px;
-  width: min(180px, 46%);
-}
-
-.skeleton-block--badge {
-  height: 22px;
-  width: 76px;
-}
-
-.skeleton-block--label {
-  height: 14px;
-  width: min(160px, 54%);
-}
-
-.skeleton-block--time {
-  height: 24px;
-  justify-self: end;
-  width: 54px;
-}
-
-@keyframes skeleton-pulse {
-  from {
-    opacity: 0.45;
-  }
-
-  to {
-    opacity: 0.9;
-  }
-}
-}
-
-@layer responsive {
-
-
-
-@media (max-width: 520px) {
-
-  .train-time {
-    padding: 10px 8px;
-  }
-
-}
-}
-
-@layer refinements {
-
-.direction::before {
-  background:
-    linear-gradient(
-      90deg,
-      var(--direction-color) 0 72%,
-      color-mix(in srgb, var(--direction-color) 36%, transparent) 100%
-    );
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--direction-color) 18%, transparent);
-  content: "";
-  display: block;
-  height: 5px;
-  width: 100%;
-}
-
-.direction-header {
-  background: transparent;
-  border-bottom-color: color-mix(
-    in srgb,
-    var(--direction-color) 42%,
-    var(--line)
-  );
-  color: var(--ink);
-}
-
-.direction-title {
-  color: var(--ink);
-}
-
-
-
-.follow-train-button {
-  border-radius: var(--radius);
-}
-
-.trains.empty,
-.direction {
-  border-radius: var(--radius);
-}
-
-.trains {
-  gap: 10px;
-}
-
-.direction {
-  box-shadow: 0 1px 0 rgba(21, 33, 39, 0.03);
-  overflow: hidden;
-}
-
-.direction-header {
-  min-height: 50px;
-  padding: 12px 14px;
-}
-
-.direction-header strong {
-  font-size: 14px;
-}
-
-.train-time {
-  min-height: 104px;
-  padding: 14px;
-}
-
-.train-label {
-  font-size: 14px;
-}
-
-.time {
-  font-size: 24px;
-  letter-spacing: 0;
-}
-
-.follow-train-button {
-  background: var(--surface);
-  border-color: var(--line);
-  border-radius: calc(var(--radius) - 2px);
-  box-shadow: 0 1px 0 rgba(21, 33, 39, 0.04);
-  min-height: 32px;
-  padding: 0 10px;
-}
-
-.follow-train-button:hover {
-  background: var(--active);
-  border-color: var(--active);
-  color: var(--on-active);
-  transform: translateY(-1px);
-}
-
-@media (max-width: 520px) {
-  .train-time {
-    min-height: 96px;
-    padding: 12px 8px;
-  }
-
-  .time {
-    font-size: 20px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-block {
-    animation: none;
-  }
-}
-}
-
-/* Apresentação dos tempos usada no layout original da branch 20. */
-@layer refinements {
-  #homeView .trains {
+  .trains {
     align-items: start;
     display: grid;
-    gap: 16px;
+    gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  #homeView .direction {
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+  .trains.empty {
+    align-items: center;
+    background: var(--panel);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-lg);
+    color: var(--muted);
+    display: grid;
+    font-size: 14px;
+    grid-template-columns: 1fr;
+    min-height: 152px;
+    padding: 24px;
+  }
+
+  .direction {
+    --direction-color: var(--line-strong);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
     min-width: 0;
-    overflow: visible;
+    overflow: hidden;
     position: relative;
   }
 
-  #homeView .direction[class*="line-"],
-  #homeView .direction.estimated,
-  #homeView .direction.estimated[class*="line-"] {
-    border: 0;
+  /* Assinatura: o traço da cor da linha, igual ao dos cartões de estado. */
+  .direction::before {
+    background: var(--direction-color);
+    border-radius: 0 2px 2px 0;
+    bottom: 16px;
+    content: "";
+    left: 0;
+    position: absolute;
+    top: 16px;
+    width: 4px;
   }
 
-  #homeView .direction-header {
-    background: transparent;
-    border-bottom: 1px solid color-mix(
-      in srgb,
-      var(--direction-color) 42%,
-      var(--line)
-    );
-    color: var(--ink);
+  .direction.line-blue {
+    --direction-color: var(--blue);
+  }
+
+  .direction.line-yellow {
+    --direction-color: var(--yellow);
+  }
+
+  .direction.line-green {
+    --direction-color: var(--green);
+  }
+
+  .direction.line-red {
+    --direction-color: var(--red);
+  }
+
+  .direction.line-porto-a {
+    --direction-color: #199fda;
+  }
+
+  .direction.line-porto-b {
+    --direction-color: #c63920;
+  }
+
+  .direction.line-porto-c {
+    --direction-color: #a3be31;
+  }
+
+  .direction.line-porto-d {
+    --direction-color: #ebbc14;
+  }
+
+  .direction.line-porto-e {
+    --direction-color: #736eb0;
+  }
+
+  .direction.line-porto-f {
+    --direction-color: #ee731c;
+  }
+
+  .direction-header {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
     min-height: 52px;
-    padding: 12px 2px;
+    padding: 16px 20px 8px 24px;
   }
 
-  #homeView .direction-header strong {
+  .direction-title {
+    align-items: center;
     color: var(--ink);
-    font-size: 13px;
-  }
-
-  #homeView .direction-header > span,
-  #homeView .direction[class*="line-"] .direction-header .source-badge {
-    background: transparent;
-    border: 0;
-    color: var(--live-ink);
-  }
-
-  #homeView .source-badge {
-    padding: 0;
-  }
-
-  #homeView .train-times {
-    border-bottom: 1px solid var(--line);
-  }
-
-  #homeView .train-time {
-    border-left-color: var(--line);
-    min-height: 118px;
+    display: inline-flex;
+    gap: 8px;
     min-width: 0;
-    padding: 14px 12px;
   }
 
-  #homeView .train-label {
+  .direction-header strong {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .source-badge {
+    align-items: center;
     color: var(--muted);
-    font-size: 11px;
-    text-transform: uppercase;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 12px;
+    gap: 6px;
+    line-height: 1;
+    white-space: nowrap;
   }
 
-  #homeView .time {
-    font-family: inherit;
+  .source-badge::before {
+    background: currentColor;
+    border-radius: 50%;
+    content: "";
+    height: 6px;
+    width: 6px;
+  }
+
+  .source-badge.live {
+    color: var(--live-ink);
+  }
+
+  .source-badge.estimated {
+    color: var(--warn);
+  }
+
+  .train-times {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 8px 8px 12px;
+  }
+
+  .train-times--1 {
+    grid-template-columns: 1fr;
+  }
+
+  .train-times--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .train-time {
+    align-content: start;
+    display: grid;
+    gap: 4px;
+    min-height: 96px;
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .train-time + .train-time {
+    border-left: 1px solid var(--line);
+  }
+
+  .train-label {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* Momento principal: o tempo de espera, como num painel de plataforma. */
+  .time {
+    color: var(--ink);
+    font-family: var(--font-mono);
     font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
   }
 
-  #homeView .follow-train-button {
+  .time.soon {
+    color: var(--warn);
+  }
+
+  .time.now {
+    color: var(--live-ink);
+  }
+
+  .follow-train-button {
+    align-items: center;
     background: transparent;
     border: 0;
-    box-shadow: none;
-    color: var(--live-ink);
-    min-height: auto;
-    padding: 0;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 4px;
+    justify-self: start;
+    line-height: 1;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+    white-space: nowrap;
   }
 
-  #homeView .follow-train-button:hover {
-    background: transparent;
+  .follow-train-button:hover {
     color: var(--ink);
-    transform: none;
+    text-decoration-color: currentColor;
   }
 
+  .train-meta {
+    border-top: 1px solid var(--line);
+    color: var(--subtle);
+    font-size: 13px;
+    margin: 0;
+    padding: 8px 20px 8px 24px;
+  }
+
+  .departure-card-skeleton {
+    pointer-events: none;
+  }
+
+  .departure-card-skeleton::before {
+    background: var(--line);
+  }
+
+  .departure-card-skeleton .train-row {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 20px 12px 24px;
+  }
+
+  .skeleton-block {
+    animation: skeleton-pulse 1.1s ease-in-out infinite alternate;
+    background: var(--panel);
+    border-radius: var(--radius-sm);
+    display: block;
+  }
+
+  .skeleton-block--direction {
+    height: 16px;
+    width: min(180px, 46%);
+  }
+
+  .skeleton-block--badge {
+    height: 12px;
+    width: 72px;
+  }
+
+  .skeleton-block--label {
+    height: 12px;
+    width: min(160px, 54%);
+  }
+
+  .skeleton-block--time {
+    height: 24px;
+    width: 56px;
+  }
+
+  @keyframes skeleton-pulse {
+    from {
+      opacity: 0.5;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer responsive {
   @media (max-width: 760px) {
-    #homeView .trains {
+    .trains {
       grid-template-columns: 1fr;
     }
+  }
 
-    #homeView .direction + .direction {
-      margin-top: 16px;
+  @media (max-width: 520px) {
+    .train-times {
+      padding: 0 4px 4px 8px;
     }
 
-    #homeView .train-time {
-      min-height: 104px;
+    .train-time {
+      min-height: 88px;
       padding: 12px 8px;
     }
 
-    #homeView .train-label {
-      font-size: 10px;
-    }
-
-    #homeView .time {
+    .time {
       font-size: 20px;
     }
   }
 
-  @media (max-width: 480px) {
-    #homeView .direction-header {
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    #homeView .direction-header strong {
-      line-height: 1.35;
-    }
-
-    #homeView .time {
-      font-size: 24px;
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-block {
+      animation: none;
     }
   }
 }

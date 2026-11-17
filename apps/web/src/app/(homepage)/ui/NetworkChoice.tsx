@@ -13,7 +13,7 @@ export function NetworkChoice() {
           </Link>
           <button className="network-option" type="button" disabled>
             <strong>Metro do Porto</strong>
-            <span>(Em manutenção, volta em breve)</span>
+            <span>Em manutenção, volta em breve</span>
           </button>
         </div>
       </div>

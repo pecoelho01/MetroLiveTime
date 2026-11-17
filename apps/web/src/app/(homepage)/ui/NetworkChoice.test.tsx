@@ -9,6 +9,6 @@ describe("NetworkChoice", () => {
     expect(markup).toContain('href="/lisboa"');
     expect(markup).not.toContain('href="/porto"');
     expect(markup).toContain("disabled");
-    expect(markup).toContain("(Em manutenção, volta em breve)");
+    expect(markup).toContain("Em manutenção, volta em breve");
   });
 });
