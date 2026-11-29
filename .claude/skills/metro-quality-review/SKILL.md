@@ -1,22 +1,11 @@
 ---
 name: metro-quality-review
-description: Rever alterações do MetroLiveTime com agentes Codex especializados em regressões, testes e integrações externas. Usar quando o utilizador invocar `$metro-quality-review` ou quando o `AGENTS.md` instruir o Codex Code Review no GitHub a aplicar esta skill. Não usar implicitamente noutros casos nem aplicar correções.
+description: Rever alterações do MetroLiveTime com três agentes especializados em regressões, testes e integrações externas. Usar quando o utilizador invocar `/metro-quality-review` ou pedir explicitamente uma revisão de qualidade. Não usar implicitamente noutros casos nem aplicar correções.
 ---
 
 # Revisão de qualidade do MetroLiveTime
 
 Executar uma revisão read-only da alteração pedida e consolidar apenas findings sustentados por código ou validações executadas.
-
-## Code Review no GitHub
-
-Quando esta skill for carregada pelo Codex Code Review através do `AGENTS.md`:
-
-- considerar o pedido de review, manual ou automático, uma invocação válida da skill;
-- aplicar o fluxo, os critérios e a consolidação definidos abaixo, adaptando os passos às capacidades disponíveis nesse ambiente;
-- usar os agentes especializados quando essa capacidade estiver disponível, sem impedir a review quando não estiver;
-- respeitar as prioridades que a plataforma permite publicar;
-- publicar o relatório apenas no Pull Request que originou a review;
-- não aplicar a proibição final de publicar comentários ou reviews, que se destina apenas à execução manual da skill fora do GitHub.
 
 ## Interpretar o pedido
 
@@ -42,13 +31,13 @@ Não criar branches temporárias, commits, stashes, patches aplicados ou outros 
 
 ## Delegar em paralelo
 
-Lançar exatamente estes três agentes personalizados em paralelo, passando a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
+Lançar exatamente estes três agentes de `.claude/agents/` em paralelo, passando a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
 
-- `regression_reviewer`: correção funcional, contratos e diferenças Lisboa/Porto.
+- `reviewer`: correção funcional, contratos, segurança e diferenças Lisboa/Porto.
 - `test_auditor`: cobertura, `npm test` e `npm run check`.
 - `integration_guardian`: dados externos, falhas, cache e segredos.
 
-Iniciar cada agente personalizado com `fork_turns="none"`; um fork de histórico completo não é compatível com a seleção de um tipo de agente específico. Não substituir o modelo ou o nível de raciocínio definidos no ficheiro do agente. Incluir no prompt independente de cada agente todas as instruções de tarefa necessárias, a referência base, o âmbito, a lista de ficheiros e o contexto mínimo do diff.
+Iniciar cada agente com o respetivo `subagent_type` e sem fork do histórico. Não substituir o modelo nem o esforço definidos no ficheiro do agente. Incluir no prompt independente de cada agente todas as instruções de tarefa necessárias, a referência base, o âmbito, a lista de ficheiros e o contexto mínimo do diff.
 
 Pedir explicitamente a cada agente que não aplique correções. Esperar pela conclusão dos três antes de consolidar. Se um agente falhar ou não estiver disponível, continuar com os restantes e registar a falha em `Limitações`; não substituir silenciosamente o papel em falta.
 
@@ -95,4 +84,4 @@ Quando existirem findings:
 
 Consolidar findings duplicados antes de construir a tabela e usar a mesma descrição curta na tabela e no detalhe correspondente.
 
-Se não houver findings válidos, começar por `Sem findings` e incluir apenas `Validação` e `Limitações` quando tiverem conteúdo relevante. Não incluir secções vazias, não alterar código, não criar commits nem fazer push. Fora do Code Review no GitHub, não publicar comentários ou reviews.
+Se não houver findings válidos, começar por `Sem findings` e incluir apenas `Validação` e `Limitações` quando tiverem conteúdo relevante. Não incluir secções vazias, não alterar código, não criar commits, não fazer push e não publicar comentários ou reviews.

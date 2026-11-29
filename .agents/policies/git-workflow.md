@@ -2,14 +2,14 @@
 
 ## Convenção de branches
 
-As branches criadas por agentes nunca devem começar com o nome do agente que as criou, seja como nome completo ou como prefixo de caminho. Por exemplo, um agente chamado `codex` não pode criar branches chamadas `codex` ou com o prefixo `codex/`.
+As branches criadas por agentes nunca devem começar com o nome do agente que as criou, seja como nome completo ou como prefixo de caminho. Por exemplo, um agente chamado `claude` não pode criar branches chamadas `claude` ou com o prefixo `claude/`.
 
 Os nomes das branches devem ser diretamente descritivos, por exemplo `fix/station-params` ou `refactor-repository-structure`.
 
 
 ## Git worktrees
 
-Quando o Codex fornecer ou criar automaticamente um worktree isolado para uma tarefa, o agente deve utilizá-lo e limitar todas as alterações a esse worktree.
+Quando o ambiente de execução, como o T3 Code, fornecer ou criar automaticamente um worktree isolado para uma tarefa, o agente deve utilizá-lo e limitar todas as alterações a esse worktree.
 
 Antes de alterar ficheiros, o agente deve confirmar:
 
