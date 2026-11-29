@@ -4,8 +4,7 @@
 
 ### Fluxo de revisão do MetroLiveTime
 
-- Em reviews de Pull Requests efetuadas pelo Codex, ler e aplicar `.agents/skills/metro-quality-review/SKILL.md` antes de avaliar o diff.
-- Aplicar o modo específico para Code Review no GitHub definido nessa skill; a invocação da review autoriza a publicação do relatório no próprio Pull Request.
+- Quando for pedida uma revisão de qualidade completa, aplicar `.claude/skills/metro-quality-review/SKILL.md`.
 - Manter a revisão read-only e reportar apenas findings com localização e evidência verificável.
 
 ### Correção e regressões
