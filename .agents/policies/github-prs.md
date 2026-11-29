@@ -70,15 +70,7 @@ Uma refatoração necessária para suportar a funcionalidade pode ser incluída,
 
 ### Descrição
 
-A descrição do Pull Request deve explicar claramente:
-
-* o problema ou necessidade;
-* a solução implementada;
-* as principais alterações;
-* como a alteração foi validada;
-* riscos ou limitações;
-* possíveis breaking changes;
-* trabalho que ficou deliberadamente fora do âmbito.
+A descrição deve ser curta e estruturada. Evitar texto corrido: começar com uma pequena descrição e apresentar o resto em tabelas e listas curtas.
 
 A descrição não deve limitar-se a repetir o título.
 
@@ -87,25 +79,24 @@ A descrição não deve limitar-se a repetir o título.
 ```markdown
 ## Resumo
 
-Descrever brevemente o objetivo do Pull Request e o resultado principal.
+Uma a três frases: qual era o problema, o que foi feito e qual o resultado esperado.
 
 ## Alterações
 
-- Indicar as principais alterações realizadas.
-- Identificar componentes, módulos ou comportamentos afetados.
-- Mencionar decisões técnicas relevantes.
+| Área | Alteração | Ficheiros |
+| --- | --- | --- |
+| Área afetada | O que mudou, numa frase curta | `caminho/ficheiro.ts` |
 
 ## Validação
 
-- Indicar os testes executados.
-- Indicar o resultado do linter, formatter ou type checker.
-- Descrever validações manuais relevantes.
+| Verificação | Resultado |
+| --- | --- |
+| `npm test` | ✅ Passou / ❌ Falhou / ⏭️ Não executado (motivo) |
+| `npm run check` | ✅ Passou |
 
 ## Riscos e limitações
 
-- Indicar possíveis riscos.
-- Indicar casos que não foram testados.
-- Indicar limitações conhecidas.
+- Indicar riscos, casos não testados ou limitações conhecidas, ou escrever `Nenhum`.
 
 ## Breaking changes
 
@@ -114,66 +105,65 @@ Indicar alterações incompatíveis ou escrever `Nenhum`.
 ## Issues relacionadas
 
 - Closes #123
-- Relates to #456
 ```
 
-As secções sem conteúdo relevante podem ser removidas, exceto quando o repositório exigir um modelo fixo.
+As secções `Riscos e limitações`, `Breaking changes` e `Issues relacionadas` podem ser removidas quando não tiverem conteúdo relevante. `Resumo`, `Alterações` e `Validação` são obrigatórias.
 
 ### Resumo
 
-O resumo deve explicar o objetivo da alteração de forma compreensível para alguém que não acompanhou a implementação.
-
-Deve responder, de forma breve, às seguintes questões:
-
-* Qual era o problema?
-* O que foi alterado?
-* Qual é o resultado esperado?
+O resumo deve ser compreensível para alguém que não acompanhou a implementação e ter no máximo três frases.
 
 Exemplo:
 
 ```markdown
 ## Resumo
 
-Adiciona validação da data de expiração dos tokens de autenticação para impedir que tokens expirados continuem a ser aceites pela API.
+Os tokens expirados continuavam a ser aceites pela API. Passa a validar-se a data de expiração e a devolver um erro específico.
 ```
 
-### Lista de alterações
+### Tabela de alterações
 
-A lista de alterações deve destacar as modificações relevantes sem descrever cada linha de código.
+Cada linha da tabela corresponde a uma alteração relevante e indica:
+
+* **Área**: módulo, funcionalidade ou camada afetada (por exemplo, `API`, `UI`, `Lisboa`, `Porto`, `Testes`, `Docs`, `Agentes`);
+* **Alteração**: o que mudou, numa frase curta;
+* **Ficheiros**: os ficheiros principais afetados, em `code`, separados por `<br>` quando forem vários.
 
 Exemplo:
 
 ```markdown
 ## Alterações
 
-- Adicionada validação explícita da data de expiração do token.
-- Criado um erro específico para tokens expirados.
-- Adicionados testes para tokens válidos, expirados e inválidos.
-- Atualizada a documentação da autenticação.
+| Área | Alteração | Ficheiros |
+| --- | --- | --- |
+| Auth | Validar a data de expiração do token | `src/auth/token.ts` |
+| Auth | Criar erro específico para tokens expirados | `src/auth/errors.ts` |
+| Testes | Cobrir tokens válidos, expirados e inválidos | `src/auth/token.test.ts` |
+| Docs | Atualizar documentação da autenticação | `docs/auth.md` |
 ```
 
-A lista não deve incluir afirmações vagas como:
+A tabela não deve incluir afirmações vagas como:
 
 ```text
-- Código atualizado
-- Melhorias gerais
-- Correções diversas
-- Alterações necessárias
+| Geral | Código atualizado | ... |
+| Geral | Melhorias gerais | ... |
+| Geral | Correções diversas | ... |
 ```
 
 ### Testes e validação
 
-A descrição deve indicar exatamente o que foi executado.
+A secção de validação deve indicar exatamente o que foi executado e o respetivo resultado, em tabela.
 
 Exemplo:
 
 ```markdown
 ## Validação
 
-- `npm test`
-- `npm run lint`
-- `npm run typecheck`
-- Teste manual do fluxo de login com token válido e expirado
+| Verificação | Resultado |
+| --- | --- |
+| `npm test` | ✅ Passou |
+| `npm run check` | ✅ Passou |
+| Teste manual do fluxo de login com token válido e expirado | ✅ Comportamento esperado |
 ```
 
 O agente nunca deve afirmar que os testes passaram sem os ter executado.
@@ -181,10 +171,7 @@ O agente nunca deve afirmar que os testes passaram sem os ter executado.
 Quando não for possível executar uma verificação, deve indicar isso claramente:
 
 ```markdown
-## Validação
-
-- `npm run lint` — concluído com sucesso.
-- `npm test` — não executado porque o ambiente não possui a base de dados necessária.
+| `npm test` | ⏭️ Não executado: o ambiente não possui a base de dados necessária |
 ```
 
 Não utilizar expressões ambíguas como:
