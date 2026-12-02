@@ -27,6 +27,6 @@
     "worktrees:audit:install": "node scripts/install-worktree-audit.mjs"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.22.2"
   }
 }
