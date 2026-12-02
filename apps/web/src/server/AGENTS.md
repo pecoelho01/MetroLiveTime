@@ -1,0 +1,37 @@
+# Servidor e integrações externas
+
+Regras para `apps/web/src/server/`. Complementam `apps/web/AGENTS.md`.
+Código desta pasta corre apenas no servidor e é o único sítio onde podem existir segredos e chamadas a fornecedores externos.
+
+## Estrutura
+
+- `features/<feature>/`: uma pasta por funcionalidade, com `*.controller.ts` → `*.service.ts` → `*.gateway.ts` e, quando necessário, `*.mapper.ts` e `*.types.ts`.
+  - O controller recebe o `Request`, valida parâmetros e constrói a `Response`.
+  - O service contém a lógica de negócio.
+  - O gateway fala com o fornecedor externo.
+  - O mapper converte a resposta externa em tipos da aplicação.
+- `shared/`: clientes partilhados de fornecedores, como `metro-api` (autenticação e token da API do Metro de Lisboa).
+- Ficheiros na raiz da pasta: utilitários transversais (`http.ts`, `admin-auth.ts`, `request-rate-limit.ts`, web push, interrupções).
+- Ao criar uma funcionalidade nova, seguir a estrutura de `features/` em vez de acrescentar ficheiros soltos.
+
+## Pedidos a fornecedores externos
+
+- Usar `requestText` e `fetchJson` de `http.ts`, ou os clientes de `shared/`, em vez de `fetch` ou clientes novos.
+- Definir sempre um timeout adequado e tratar timeouts, erros HTTP, JSON inválido, HTML inesperado e campos ausentes.
+- Validar e mapear a resposta antes de a usar ou devolver; não reenviar ao cliente payloads externos sem filtrar.
+- Lançar erros com `createHttpError`, com uma mensagem útil e o estado HTTP adequado.
+- A exceção de TLS para a API do Metro (`rejectUnauthorized: false`) está limitada a esse host; não a reutilizar noutros fornecedores.
+- Nos testes, simular os fornecedores; os testes não podem fazer pedidos de rede reais.
+
+## Respostas e cache
+
+- Construir respostas com `jsonResponse` e `errorResponse` de `http.ts`.
+- `errorResponse` e `jsonResponse` usam `no-store` por defeito; manter esse valor em erros, endpoints administrativos e respostas com dados de utilizadores.
+- Aplicar `cacheControl` público apenas a dados públicos e com tempos curtos, alinhados com a frequência de atualização dos dados.
+
+## Segredos e dados sensíveis
+
+- Ler segredos apenas de variáveis de ambiente (`METRO_*`, `SUPABASE_*`, chaves VAPID, configuração admin).
+- Nunca incluir segredos, tokens, cookies, PINs, subscrições push ou payloads sensíveis em logs, mensagens de erro ou respostas.
+- Variáveis `NEXT_PUBLIC_*` são enviadas para o browser; nunca usar este prefixo para segredos.
+- Manter validação de origem, rate limit e limites de tamanho de pedido (`request-rate-limit.ts`, `requestJsonRecord`) nos endpoints que escrevem dados.

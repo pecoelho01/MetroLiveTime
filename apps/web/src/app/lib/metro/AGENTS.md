@@ -1,0 +1,19 @@
+# Configuração e dados das redes
+
+Regras para `apps/web/src/app/lib/metro/`. Complementam `apps/web/AGENTS.md`.
+Ler `.agents/domain/metro-networks.md` antes de alterar esta pasta.
+
+## Ficheiros
+
+- `config.ts`: configuração de cada rede e funções de acesso (`getNetworkById`, `getNetworkBySlug`, `getNetworks`).
+- `types.ts`: `NetworkConfig`, `NetworkId`, `NetworkSlug` e `Station`.
+- `lisbon/data.ts` e `porto/data.ts`: dados estáticos de estações, linhas, coordenadas, rotas, terminais e intervalos.
+- `routing.ts`: conversão entre estações e slugs de URL (`stationSlug`, `stationFromSlug`).
+
+## Regras
+
+- Manter `config.ts` como a única fonte das diferenças entre redes; não duplicar estas diferenças noutras pastas.
+- Ao acrescentar um campo a `NetworkConfig`, preenchê-lo para as duas redes.
+- Os dados estáticos devem manter-se consistentes entre si: cada código de estação usado em `lineRoutes`, `lineTerminals` e `coordinates` tem de existir em `stations`, e cada linha tem de existir em `lineClass`.
+- Não alterar códigos de estação nem slugs sem verificar URLs, favoritos guardados e chamadas à API que dependam deles.
+- Esta pasta é usada por componentes cliente: não importar código de `@/server` nem colocar aqui segredos ou chamadas a fornecedores externos.
