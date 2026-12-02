@@ -2,8 +2,6 @@
 
 Este ficheiro contém as regras globais do repositório. Cada área pode ter o seu próprio `AGENTS.md` com regras específicas, que prevalecem dentro dessa área.
 
-O agente principal decide se executa a tarefa diretamente ou se delega. Não existe routing obrigatório.
-
 ## Mapa do repositório
 
 | Área | Pasta | Regras específicas |
@@ -27,21 +25,33 @@ Ler a política aplicável antes de executar a tarefa:
 
 - Implementação e qualidade do código: `.agents/policies/code-quality.md`
 - Code review: `.agents/policies/code-review.md`
+- Delegação em agentes e routing de reviewers: `.agents/policies/delegation.md`
 - Branches, worktrees e commits: `.agents/policies/git-workflow.md`
 - Pull Requests: `.agents/policies/github-prs.md` (modelo em `.github/pull_request_template.md`)
 - Issues: `.agents/policies/github-issues.md` (modelos em `.github/ISSUE_TEMPLATE/`)
 
 As políticas referenciadas são obrigatórias quando aplicáveis. Em caso de conflito, prevalecem as regras mais específicas do diretório da alteração, como `apps/web/AGENTS.md`.
 
+## Routing
+
+Por defeito, o agente principal executa a tarefa diretamente. Quando a tarefa cumprir os critérios de `.agents/policies/delegation.md` (várias áreas, contratos de API, lógica partilhada entre redes, integrações externas, Supabase, segredos ou requisitos ambíguos), sugerir ao utilizador o fluxo `/metro-implement`, sem o iniciar por iniciativa própria.
+
+Os reviewers a acionar dependem das áreas tocadas e estão definidos na mesma política.
+
 ## Agentes especializados
 
-Os agentes abaixo guardam conhecimento específico do MetroLiveTime. Usá-los quando acrescentarem valor:
+Os agentes abaixo guardam conhecimento específico do MetroLiveTime:
 
+- `planner`: planeamento read-only; devolve um plano no formato de `delegation.md`.
+- `implementer`: executa um plano aprovado e corre as validações, sem criar commits.
 - `reviewer`: revisão read-only de correção, contratos, regressões, segurança e diferenças entre Lisboa e Porto.
 - `integration_guardian`: revisão read-only de integrações externas, cache e segredos. Usar quando a alteração tocar em `apps/web/src/app/api`, `apps/web/src/server`, Supabase ou fornecedores externos.
 - `test_auditor`: executa `npm test` e `npm run check` e identifica lacunas de cobertura, sem alterar código.
 
-Para uma revisão completa das alterações, usar a skill `/metro-quality-review`, que lança os três agentes em paralelo e consolida os findings.
+Skills:
+
+- `/metro-implement`: fluxo planner → aprovação do utilizador → implementer → reviewers.
+- `/metro-quality-review`: revisão completa com os três reviewers em paralelo e consolidação dos findings.
 
 Quando houver delegação, dar a cada agente uma tarefa delimitada, contexto suficiente e resultado esperado, e nunca permitir que agentes diferentes editem simultaneamente os mesmos ficheiros.
 
