@@ -12,6 +12,7 @@ Executar uma revisão read-only da alteração pedida e consolidar apenas findin
 - Usar `main` como referência base por defeito.
 - Em `comparar com <branch>`, usar a referência indicada em vez de `main`.
 - Em `rever apenas <ficheiro ou área>`, limitar o diff, a análise e os prompts dos agentes a esse âmbito.
+- Em `agentes: <lista>`, lançar apenas os agentes indicados. Este argumento é usado pela skill `metro-implement` com a lista escolhida pelo routing de `.agents/policies/delegation.md`.
 - Tratar referências e caminhos recebidos como argumentos isolados e devidamente citados; nunca interpolar input do utilizador como código shell.
 
 ## Preparar a revisão
@@ -31,7 +32,7 @@ Não criar branches temporárias, commits, stashes, patches aplicados ou outros 
 
 ## Delegar em paralelo
 
-Lançar exatamente estes três agentes de `.claude/agents/` em paralelo, passando a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
+Por defeito, lançar estes três agentes de `.claude/agents/` em paralelo. Com `agentes: <lista>`, lançar apenas os indicados. Passar a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
 
 - `reviewer`: correção funcional, contratos, segurança e diferenças Lisboa/Porto.
 - `test_auditor`: cobertura, `npm test` e `npm run check`.
@@ -39,7 +40,7 @@ Lançar exatamente estes três agentes de `.claude/agents/` em paralelo, passand
 
 Iniciar cada agente com o respetivo `subagent_type` e sem fork do histórico. Não substituir o modelo nem o esforço definidos no ficheiro do agente. Incluir no prompt independente de cada agente todas as instruções de tarefa necessárias, a referência base, o âmbito, a lista de ficheiros e o contexto mínimo do diff.
 
-Pedir explicitamente a cada agente que não aplique correções. Esperar pela conclusão dos três antes de consolidar. Se um agente falhar ou não estiver disponível, continuar com os restantes e registar a falha em `Limitações`; não substituir silenciosamente o papel em falta.
+Pedir explicitamente a cada agente que não aplique correções. Esperar pela conclusão de todos os agentes lançados antes de consolidar. Se um agente falhar ou não estiver disponível, continuar com os restantes e registar a falha em `Limitações`; não substituir silenciosamente o papel em falta.
 
 ## Validar e consolidar
 
