@@ -1,43 +1,6 @@
 # Política de código e qualidade
 
-## Code Review Rules
-
-### Fluxo de revisão do MetroLiveTime
-
-- Quando for pedida uma revisão de qualidade completa, aplicar `.claude/skills/metro-quality-review/SKILL.md`.
-- Manter a revisão read-only e reportar apenas findings com localização e evidência verificável.
-
-### Correção e regressões
-
-- Preservar `apps/web/src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
-- Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
-
-### Cobertura de comportamento
-
-- Exigir testes para alterações de comportamento, incluindo o fluxo principal e os casos limite ou de erro relevantes.
-- Não pedir testes para alterações exclusivamente documentais, de configuração interna ou já cobertas por testes equivalentes.
-
-### Integrações externas e segredos
-
-- Nunca expor credenciais, sessões administrativas ou chaves Supabase em componentes cliente ou respostas públicas.
-- Manter integrações externas em `apps/web/src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
-- Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
-
-### Idioma
-
-- Escrever todos os findings, resumos e recomendações em português europeu.
-- Manter nomes de ficheiros, símbolos, comandos e mensagens técnicas no idioma original.
-
-### Formato da review
-
-- Começar com um resumo curto e evitar parágrafos longos.
-- Quando existirem vários findings, apresentar primeiro uma tabela com `Prioridade`, `Área`, `Localização` e `Problema`.
-- Detalhar depois cada finding com prioridade, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada.
-- Ordenar por prioridade, consolidar duplicados e terminar com as validações executadas e limitações relevantes.
-- Quando não existirem problemas e for publicada uma resposta textual, escrever apenas `Sem findings`.
-
-Estas regras orientam o julgamento da revisão. A formatação, o TypeScript e o lint continuam a ser validados pelos comandos determinísticos do projeto.
-
+Estas obrigações aplicam-se a quem implementa alterações. As regras de revisão estão em `.agents/policies/code-review.md` e as regras globais de segurança e o formato da resposta final estão no `AGENTS.md` da raiz.
 
 ## Obrigações
 
@@ -147,15 +110,13 @@ Quando uma refatoração for necessária para implementar corretamente a tarefa,
 
 ### Segurança
 
-O agente nunca deve:
+Complementa as regras globais de segurança do `AGENTS.md` da raiz. O agente nunca deve:
 
-* expor palavras-passe, tokens, chaves de API ou outros segredos;
 * escrever segredos diretamente no código;
 * adicionar credenciais a ficheiros de configuração versionados;
 * remover validações de segurança sem autorização explícita;
 * desativar autenticação, autorização, proteção CSRF, validação de certificados ou mecanismos equivalentes;
 * executar código ou comandos externos sem avaliar o seu impacto;
-* confiar diretamente em input externo;
 * construir queries, comandos ou caminhos através de concatenação insegura;
 * introduzir deliberadamente dependências vulneráveis;
 * registar dados pessoais, credenciais ou informação sensível em logs.
@@ -166,7 +127,7 @@ Segredos devem ser obtidos através do mecanismo de configuração já utilizado
 
 Antes de executar comandos, o agente deve avaliar o seu impacto.
 
-O agente não deve executar sem autorização explícita:
+Concretizando a regra global do `AGENTS.md` da raiz, o agente não deve executar sem autorização explícita:
 
 * comandos destrutivos;
 * eliminações em massa;
@@ -197,18 +158,3 @@ A documentação deve:
 * evitar detalhes internos irrelevantes para o leitor.
 
 Comentários no código não substituem documentação quando a informação for relevante para utilizadores ou programadores do projeto.
-
-### Comunicação
-
-No final de cada tarefa, o agente deve indicar:
-
-* o que foi alterado;
-* quais os ficheiros principais modificados;
-* que testes ou verificações foram executados;
-* se os testes passaram ou falharam;
-* o que não foi possível testar;
-* eventuais riscos, limitações ou decisões importantes.
-
-O agente não deve afirmar que algo foi testado, validado ou corrigido sem o ter confirmado.
-
-Quando não for possível concluir uma parte da tarefa, deve indicar claramente o motivo, sem esconder a limitação.

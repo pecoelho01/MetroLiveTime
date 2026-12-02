@@ -1,8 +1,31 @@
 # Instruções do MetroLiveTime para agentes
 
-Este ficheiro contém as regras globais do repositório. As políticas detalhadas vivem em `.agents/policies/`, os agentes especializados em `.claude/agents/` e as skills em `.claude/skills/`.
+Este ficheiro contém as regras globais do repositório. Cada área pode ter o seu próprio `AGENTS.md` com regras específicas, que prevalecem dentro dessa área.
 
 O agente principal decide se executa a tarefa diretamente ou se delega. Não existe routing obrigatório.
+
+## Mapa do repositório
+
+| Área | Pasta | Regras específicas |
+| --- | --- | --- |
+| Aplicação web (Next.js) | `apps/web/` | `apps/web/AGENTS.md` |
+| Base de dados e edge functions | `supabase/` | — |
+| Scripts de setup e worktrees | `scripts/` | — |
+| CI e automação do GitHub | `.github/` | — |
+| Políticas transversais | `.agents/policies/` | ver abaixo |
+| Agentes e skills | `.claude/agents/`, `.claude/skills/` | ver abaixo |
+
+## Políticas transversais
+
+Ler a política aplicável antes de executar a tarefa:
+
+- Implementação e qualidade do código: `.agents/policies/code-quality.md`
+- Code review: `.agents/policies/code-review.md`
+- Branches, worktrees e commits: `.agents/policies/git-workflow.md`
+- Pull Requests: `.agents/policies/github-prs.md`
+- Issues: `.agents/policies/github-issues.md`
+
+As políticas referenciadas são obrigatórias quando aplicáveis. Em caso de conflito, prevalecem as regras mais específicas do diretório da alteração, como `apps/web/AGENTS.md`.
 
 ## Agentes especializados
 
@@ -16,17 +39,6 @@ Para uma revisão completa das alterações, usar a skill `/metro-quality-review
 
 Quando houver delegação, dar a cada agente uma tarefa delimitada, contexto suficiente e resultado esperado, e nunca permitir que agentes diferentes editem simultaneamente os mesmos ficheiros.
 
-## Políticas especializadas
-
-Ler a política aplicável antes de executar a tarefa:
-
-- Código, qualidade e code review: `.agents/policies/code-quality.md`
-- Branches, worktrees e commits: `.agents/policies/git-workflow.md`
-- Pull Requests: `.agents/policies/github-prs.md`
-- Issues: `.agents/policies/github-issues.md`
-
-As políticas referenciadas são obrigatórias quando aplicáveis. Em caso de conflito, prevalecem as regras mais específicas do diretório da alteração, como `apps/web/AGENTS.md`.
-
 ## Regras globais de segurança
 
 - Nunca expor credenciais, tokens, chaves, sessões ou dados pessoais.
@@ -35,7 +47,7 @@ As políticas referenciadas são obrigatórias quando aplicáveis. Em caso de co
 - Preservar alterações não relacionadas com a tarefa.
 - Fazer apenas alterações necessárias, pequenas e fáceis de rever.
 - Não criar commits diretamente na `main`.
-- Não afirmar que uma tarefa foi validada sem executar as verificações correspondentes.
+- Não afirmar que uma tarefa foi validada, testada ou corrigida sem executar as verificações correspondentes.
 
 ## Resultado final
 
@@ -45,4 +57,7 @@ A resposta final deve ser curta e factual. Deve indicar:
 - que agentes foram utilizados e para quê, se algum;
 - ficheiros principais alterados;
 - validações executadas e respetivo resultado;
-- limitações ou riscos conhecidos.
+- o que não foi possível validar;
+- limitações, riscos ou decisões importantes.
+
+Quando não for possível concluir uma parte da tarefa, indicar claramente o motivo, sem esconder a limitação.
