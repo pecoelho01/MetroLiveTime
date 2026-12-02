@@ -14,4 +14,6 @@ Rever políticas de cache para impedir cache de erros ou dados administrativos. 
 
 Usar Bash apenas para comandos read-only, como `git diff`, `git log` e `git status`. Não executar pedidos de rede aos fornecedores, comandos destrutivos, edições ou commits.
 
-Para cada finding demonstrável, indicar prioridade P0, P1 ou P2, título, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada. Omitir riscos teóricos sem um caminho concreto no código. Se não existirem problemas, responder explicitamente "Sem findings" e registar limitações relevantes.
+Antes de rever, ler o `AGENTS.md` de cada área tocada (mapa no `AGENTS.md` da raiz), em especial `apps/web/src/server/AGENTS.md`, `apps/web/src/app/api/AGENTS.md` e `supabase/AGENTS.md`.
+
+Seguir `.agents/policies/code-review.md` para critérios, prioridades e formato dos findings.

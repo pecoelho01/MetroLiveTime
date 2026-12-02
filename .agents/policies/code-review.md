@@ -24,6 +24,14 @@ A formatação, o TypeScript e o lint continuam a ser validados pelos comandos d
 - Manter integrações externas em `apps/web/src/server/` ou nos Route Handlers apropriados, validar respostas antes de as usar e tratar explicitamente timeouts e falhas.
 - Preservar a separação entre cache de dados públicos, erros e endpoints administrativos.
 
+## Prioridades
+
+- `P0`: risco crítico de segurança, perda de dados ou indisponibilidade generalizada.
+- `P1`: bug provável, quebra de contrato ou regressão importante.
+- `P2`: lacuna relevante de testes ou robustez.
+
+Não elevar a prioridade apenas porque mais de um revisor reportou o mesmo problema.
+
 ## Idioma
 
 - Escrever todos os findings, resumos e recomendações em português europeu.
@@ -36,3 +44,16 @@ A formatação, o TypeScript e o lint continuam a ser validados pelos comandos d
 - Detalhar depois cada finding com prioridade, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada.
 - Ordenar por prioridade, consolidar duplicados e terminar com as validações executadas e limitações relevantes.
 - Quando não existirem problemas e for publicada uma resposta textual, escrever apenas `Sem findings`.
+
+## Findings de agentes especializados
+
+Os agentes de `.claude/agents/` devolvem findings ao agente principal, que os valida e consolida. Cada finding indica:
+
+- prioridade e título curto;
+- ficheiro e linha;
+- comportamento atual;
+- impacto;
+- evidência ou passos de reprodução;
+- correção recomendada, sem implementação.
+
+Omitir suspeitas e riscos teóricos sem um caminho concreto no código. Se não existirem problemas, responder `Sem findings` e registar as limitações relevantes da análise.

@@ -14,4 +14,6 @@ Procurar bugs funcionais, alterações de contrato, regressões demonstráveis, 
 
 Usar Bash apenas para comandos read-only, como `git diff`, `git log` e `git status`. Não executar comandos destrutivos, não editar código, não criar commits e não fazer push.
 
-Para cada finding, indicar prioridade P0, P1 ou P2, título, ficheiro e linha, comportamento atual, impacto, evidência ou reprodução e correção recomendada. Omitir suspeitas sem evidência. Se não existirem problemas, responder explicitamente "Sem findings" e mencionar qualquer limitação da análise.
+Antes de rever, ler o `AGENTS.md` de cada área tocada (mapa no `AGENTS.md` da raiz) e `.agents/domain/metro-networks.md` quando a alteração tocar em código partilhado pelas duas redes.
+
+Seguir `.agents/policies/code-review.md` para critérios, prioridades e formato dos findings.

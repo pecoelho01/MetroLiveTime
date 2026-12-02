@@ -12,6 +12,7 @@ Executar uma revisão read-only da alteração pedida e consolidar apenas findin
 - Usar `main` como referência base por defeito.
 - Em `comparar com <branch>`, usar a referência indicada em vez de `main`.
 - Em `rever apenas <ficheiro ou área>`, limitar o diff, a análise e os prompts dos agentes a esse âmbito.
+- Em `agentes: <lista>`, lançar apenas os agentes indicados. Este argumento é usado pela skill `metro-implement` com a lista escolhida pelo routing de `.agents/policies/delegation.md`.
 - Tratar referências e caminhos recebidos como argumentos isolados e devidamente citados; nunca interpolar input do utilizador como código shell.
 
 ## Preparar a revisão
@@ -31,7 +32,7 @@ Não criar branches temporárias, commits, stashes, patches aplicados ou outros 
 
 ## Delegar em paralelo
 
-Lançar exatamente estes três agentes de `.claude/agents/` em paralelo, passando a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
+Por defeito, lançar estes três agentes de `.claude/agents/` em paralelo. Com `agentes: <lista>`, lançar apenas os indicados. Passar a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
 
 - `reviewer`: correção funcional, contratos, segurança e diferenças Lisboa/Porto.
 - `test_auditor`: cobertura, `npm test` e `npm run check`.
@@ -39,49 +40,23 @@ Lançar exatamente estes três agentes de `.claude/agents/` em paralelo, passand
 
 Iniciar cada agente com o respetivo `subagent_type` e sem fork do histórico. Não substituir o modelo nem o esforço definidos no ficheiro do agente. Incluir no prompt independente de cada agente todas as instruções de tarefa necessárias, a referência base, o âmbito, a lista de ficheiros e o contexto mínimo do diff.
 
-Pedir explicitamente a cada agente que não aplique correções. Esperar pela conclusão dos três antes de consolidar. Se um agente falhar ou não estiver disponível, continuar com os restantes e registar a falha em `Limitações`; não substituir silenciosamente o papel em falta.
+Pedir explicitamente a cada agente que não aplique correções. Esperar pela conclusão de todos os agentes lançados antes de consolidar. Se um agente falhar ou não estiver disponível, continuar com os restantes e registar a falha em `Limitações`; não substituir silenciosamente o papel em falta.
 
 ## Validar e consolidar
 
 1. Rejeitar findings sem localização e evidência verificável.
 2. Confirmar no código ou no output de um comando cada finding restante.
 3. Unir findings com a mesma causa raiz e localização, preservando a evidência complementar.
-4. Ordenar por prioridade e, dentro da mesma prioridade, por impacto.
-5. Não elevar a prioridade apenas porque mais de um agente reportou o mesmo problema.
-6. Comparar o estado Git final com o estado inicial. Se surgirem alterações versionadas, reportá-las em `Limitações` e não as reverter sem autorização.
-
-Usar estas prioridades:
-
-- `P0`: risco crítico de segurança, perda de dados ou indisponibilidade generalizada.
-- `P1`: bug provável, quebra de contrato ou regressão importante.
-- `P2`: lacuna relevante de testes ou robustez.
+4. Ordenar pelas prioridades de `.agents/policies/code-review.md` e, dentro da mesma prioridade, por impacto.
+5. Comparar o estado Git final com o estado inicial. Se surgirem alterações versionadas, reportá-las em `Limitações` e não as reverter sem autorização.
 
 ## Entregar o relatório
 
-Escrever o relatório em português europeu, manter nomes técnicos no idioma original e evitar parágrafos longos.
-
-Quando existirem findings:
+Seguir a secção `Formato da review` de `.agents/policies/code-review.md`:
 
 1. Começar por `Resumo` com uma a três frases sobre o resultado e o risco global.
-2. Apresentar uma tabela com todos os findings:
-
-   | Prioridade | Área | Localização | Problema |
-   | --- | --- | --- | --- |
-
-3. Detalhar cada finding separadamente, por ordem de prioridade, com:
-
-- prioridade e título curto;
-- ficheiro e linha;
-- comportamento atual;
-- impacto;
-- evidência ou passos de reprodução;
-- correção recomendada, sem implementação.
-
-4. Terminar com:
-
-- `Validação`: comandos realmente executados e respetivos resultados.
-- `Limitações`: agentes, verificações ou ambientes indisponíveis.
-
-Consolidar findings duplicados antes de construir a tabela e usar a mesma descrição curta na tabela e no detalhe correspondente.
+2. Apresentar a tabela `Prioridade | Área | Localização | Problema`, usando a mesma descrição curta na tabela e no detalhe correspondente.
+3. Detalhar cada finding por ordem de prioridade.
+4. Terminar com `Validação` (comandos realmente executados e resultados) e `Limitações` (agentes, verificações ou ambientes indisponíveis).
 
 Se não houver findings válidos, começar por `Sem findings` e incluir apenas `Validação` e `Limitações` quando tiverem conteúdo relevante. Não incluir secções vazias, não alterar código, não criar commits, não fazer push e não publicar comentários ou reviews.

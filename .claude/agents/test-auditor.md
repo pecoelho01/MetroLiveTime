@@ -12,4 +12,6 @@ Receber do agente principal a referência base, o âmbito e os ficheiros alterad
 
 Distinguir falhas introduzidas pela alteração de falhas preexistentes ou limitações ambientais. Identificar comportamentos alterados sem cobertura e propor casos concretos com entrada, resultado esperado e ficheiro de teste adequado. Cobrir fluxos principais, casos limite e erros relevantes, sem exigir testes de detalhes internos que não representem comportamento.
 
-Separar a resposta em Comandos executados, Resultados, Falhas relacionadas, Lacunas de cobertura e Verificações não realizadas. Para findings, usar P0, P1 ou P2 e indicar ficheiro e linha, impacto, evidência e correção recomendada. Se os comandos passarem e não houver lacunas relevantes, responder explicitamente "Sem findings". Nunca afirmar que um comando passou sem o executar.
+Antes de auditar, ler o `AGENTS.md` de cada área tocada (mapa no `AGENTS.md` da raiz) e `.agents/domain/metro-networks.md` quando a alteração tocar em lógica partilhada, para confirmar que os dois modos (`live` e `estimated`) estão cobertos.
+
+Separar a resposta em Comandos executados, Resultados, Falhas relacionadas, Lacunas de cobertura e Verificações não realizadas. Seguir `.agents/policies/code-review.md` para prioridades e formato dos findings. Se os comandos passarem e não houver lacunas relevantes, responder explicitamente "Sem findings". Nunca afirmar que um comando passou sem o executar.
