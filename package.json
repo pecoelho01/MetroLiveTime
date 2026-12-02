@@ -21,6 +21,7 @@
     "check": "npm run typecheck && npm run lint",
     "test": "npm run test:web",
     "test:web": "npm --workspace @metrolivetime/web run test --",
+    "test:coverage": "npm --workspace @metrolivetime/web run test:coverage --",
     "test:watch": "npm --workspace @metrolivetime/web run test:watch --",
     "test:worktree-cleanup": "node --test scripts/worktree-cleanup.test.mjs",
     "worktrees:audit": "node scripts/worktree-cleanup.mjs",
