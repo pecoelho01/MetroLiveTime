@@ -106,6 +106,27 @@ o ESLint. Os testes cobrem dados das redes, rotas de estação, sentidos dos
 comboios, planeamento de viagens, sessões administrativas e normalização das
 integrações.
 
+`npm run test:coverage` mostra a cobertura dos testes localmente.
+
+### Checks dos pull requests
+
+Alguns checks funcionam em duas partes: a parte 1 corre a análise e a parte 2,
+criada pelo GitHub com esses resultados, indica se o PR introduz problemas
+novos. A parte 2 só aparece depois de a parte 1 terminar.
+
+| Check | Parte | O que indica | Obrigatório |
+| --- | --- | --- | --- |
+| `Correção / Tipos, lint, testes e build` | — | Erros de TypeScript, lint, testes e build | Sim |
+| `Segurança / Dependências` | — | Vulnerabilidades altas ou críticas em dependências de produção | Sim |
+| `Segurança / CodeQL (análise)` | 1 | A análise CodeQL correu; passa mesmo que encontre vulnerabilidades | Não |
+| `CodeQL` | 2 | Vulnerabilidades novas no código alterado | Não, por agora |
+| `SonarCloud Code Analysis` | 1 | Quality gate do SonarQube Cloud: duplicação, manutenibilidade e fiabilidade | Não, por agora |
+| `SonarCloud` | 2 | Alertas de segurança novos encontrados pelo Sonar | Não |
+
+Os nomes `CodeQL`, `SonarCloud Code Analysis` e `SonarCloud` são definidos pelo
+GitHub e pelo SonarQube Cloud e não podem ser alterados. O SonarQube Cloud usa
+Automatic Analysis, por isso não tem workflow nem configuração no repositório.
+
 ## Variáveis de ambiente
 
 ### Metro de Lisboa
