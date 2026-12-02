@@ -9,11 +9,17 @@ O agente principal decide se executa a tarefa diretamente ou se delega. Não exi
 | Área | Pasta | Regras específicas |
 | --- | --- | --- |
 | Aplicação web (Next.js) | `apps/web/` | `apps/web/AGENTS.md` |
-| Base de dados e edge functions | `supabase/` | — |
+| Servidor e integrações externas | `apps/web/src/server/` | `apps/web/src/server/AGENTS.md` |
+| Route Handlers | `apps/web/src/app/api/` | `apps/web/src/app/api/AGENTS.md` |
+| Configuração e dados das redes | `apps/web/src/app/lib/metro/` | `apps/web/src/app/lib/metro/AGENTS.md` |
+| Base de dados e edge functions | `supabase/` | `supabase/AGENTS.md` |
 | Scripts de setup e worktrees | `scripts/` | — |
 | CI e automação do GitHub | `.github/` | — |
+| Conhecimento de domínio | `.agents/domain/` | `.agents/domain/metro-networks.md` (Lisboa vs Porto) |
 | Políticas transversais | `.agents/policies/` | ver abaixo |
 | Agentes e skills | `.claude/agents/`, `.claude/skills/` | ver abaixo |
+
+Cada `AGENTS.md` de área tem um `CLAUDE.md` ao lado com `@AGENTS.md`, para ser carregado também pelo Claude Code.
 
 ## Políticas transversais
 
