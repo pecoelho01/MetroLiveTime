@@ -28,8 +28,8 @@ Ler a política aplicável antes de executar a tarefa:
 - Implementação e qualidade do código: `.agents/policies/code-quality.md`
 - Code review: `.agents/policies/code-review.md`
 - Branches, worktrees e commits: `.agents/policies/git-workflow.md`
-- Pull Requests: `.agents/policies/github-prs.md`
-- Issues: `.agents/policies/github-issues.md`
+- Pull Requests: `.agents/policies/github-prs.md` (modelo em `.github/pull_request_template.md`)
+- Issues: `.agents/policies/github-issues.md` (modelos em `.github/ISSUE_TEMPLATE/`)
 
 As políticas referenciadas são obrigatórias quando aplicáveis. Em caso de conflito, prevalecem as regras mais específicas do diretório da alteração, como `apps/web/AGENTS.md`.
 
