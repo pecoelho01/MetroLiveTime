@@ -13,6 +13,10 @@ A formatação, o TypeScript e o lint continuam a ser validados pelos comandos d
 - Preservar `apps/web/src/app/lib/metro/config.ts` como fonte das diferenças entre Lisboa e Porto.
 - Não tratar os tempos estimados do Porto como dados em tempo real; verificar alterações comuns nas duas redes ou restringi-las explicitamente a uma delas.
 
+## Desktop e mobile
+
+- Em alterações de interface, verificar as regras e os breakpoints de `.agents/policies/responsive-ui.md` e confirmar que a validação nos viewports obrigatórios foi reportada.
+
 ## Cobertura de comportamento
 
 - Exigir testes para alterações de comportamento, incluindo o fluxo principal e os casos limite ou de erro relevantes.
