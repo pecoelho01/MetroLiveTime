@@ -24,6 +24,7 @@ Remover as secções opcionais que não tiverem conteúdo relevante.
 | --- | --- |
 | `pnpm test` |  |
 | `pnpm check` |  |
+| Desktop (1280 px) e mobile (320 e 390 px), se tocar na interface |  |
 
 ## Riscos e limitações
 
