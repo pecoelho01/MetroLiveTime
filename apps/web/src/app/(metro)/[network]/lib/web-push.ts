@@ -1,4 +1,5 @@
 import type { NetworkConfig, NetworkSlug } from "@/app/lib/metro/types";
+import { isRecord } from "@/app/lib/records";
 
 export const WEB_PUSH_STORAGE_KEY = "metrolivetime.web-push.preferences.v1";
 
@@ -337,18 +338,17 @@ async function requireSuccessfulNotificationResponse(response: Response): Promis
 }
 
 function isStoredWebPushPreferences(preferences: unknown): preferences is StoredWebPushPreferences {
-  if (typeof preferences !== "object" || preferences === null || Array.isArray(preferences)) {
+  if (!isRecord(preferences)) {
     return false;
   }
 
-  const stored = preferences as Record<string, unknown>;
-  const storedNetwork = stored.network === "lisboa" || stored.network === "porto";
-  return typeof stored.installationId === "string"
-    && INSTALLATION_ID_PATTERN.test(stored.installationId)
-    && typeof stored.enabled === "boolean"
-    && storedNetwork
-    && Array.isArray(stored.lines)
-    && stored.lines.every((line) => typeof line === "string");
+  const hasKnownNetwork = preferences.network === "lisboa" || preferences.network === "porto";
+  return typeof preferences.installationId === "string"
+    && INSTALLATION_ID_PATTERN.test(preferences.installationId)
+    && typeof preferences.enabled === "boolean"
+    && hasKnownNetwork
+    && Array.isArray(preferences.lines)
+    && preferences.lines.every((line) => typeof line === "string");
 }
 
 function isIosLike(navigatorValue: Navigator): boolean {
@@ -361,7 +361,8 @@ function isStandalone(
   navigatorValue: Navigator,
   matchMedia?: (query: string) => MediaQueryList,
 ): boolean {
-  const standaloneNavigator = navigatorValue as Navigator & { standalone?: boolean };
-  return standaloneNavigator.standalone === true
+  // `navigator.standalone` só existe no Safari para iOS, por isso não está nos tipos do DOM.
+  const isIosStandalone = "standalone" in navigatorValue && navigatorValue.standalone === true;
+  return isIosStandalone
     || matchMedia?.("(display-mode: standalone)").matches === true;
 }

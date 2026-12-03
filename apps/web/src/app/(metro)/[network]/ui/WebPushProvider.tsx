@@ -44,6 +44,15 @@ interface WebPushContextValue {
 
 const WebPushContext = createContext<WebPushContextValue | null>(null);
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY || "";
+const MISSING_SUBSCRIPTION_MESSAGE =
+  "A subscrição deste browser deixou de existir. Volta a ativar as notificações.";
+const REVOKED_PERMISSION_MESSAGE =
+  "A permissão deixou de estar ativa. As notificações foram desativadas.";
+
+interface PreferencesReconciliation {
+  preferences: StoredWebPushPreferences;
+  reason: string;
+}
 
 export function WebPushProvider({
   children,
@@ -63,11 +72,11 @@ export function WebPushProvider({
   const supportsNetworkNotifications = network.dataMode === "live";
 
   useEffect(() => {
-    let active = true;
+    let isActive = true;
 
     async function initialize() {
       const support = browserWebPushSupport();
-      if (!active) return;
+      if (!isActive) return;
 
       setAvailable(support.supported && supportsNetworkNotifications);
       setRequiresHomeScreenInstallation(support.requiresHomeScreenInstallation);
@@ -75,59 +84,31 @@ export function WebPushProvider({
 
       try {
         const storedPreferences = loadWebPushPreferences(localStorage, network);
-        if (!active) return;
+        if (!isActive) return;
 
         setPreferences(storedPreferences);
         setEnabledState(Boolean(storedPreferences?.enabled));
+        if (!storedPreferences?.enabled) return;
 
-        if (storedPreferences?.enabled && currentWebPushPermission() !== "granted") {
-          const registration = await readyServiceWorkerIfAvailable();
-          const disabledPreferences = registration
-            ? await disableWebPush(storedPreferences, registration)
-            : { ...storedPreferences, enabled: false };
-          if (!registration) {
-            await deleteWebPushSubscription(storedPreferences.installationId);
-          }
-          saveWebPushPreferences(localStorage, disabledPreferences);
-          if (!active) return;
+        const reconciliation = await reconcileEnabledPreferences(
+          storedPreferences,
+          support.supported && supportsNetworkNotifications,
+        );
+        if (!isActive || !reconciliation) return;
 
-          setPreferences(disabledPreferences);
-          setEnabledState(false);
-          setError("A permissão deixou de estar ativa. As notificações foram desativadas.");
-          return;
-        }
-
-        if (
-          support.supported
-          && supportsNetworkNotifications
-          && storedPreferences?.enabled
-          && Notification.permission === "granted"
-        ) {
-          const registration = await waitForReadyServiceWorker(navigator.serviceWorker);
-          const subscription = await registration.pushManager.getSubscription();
-          if (!active) return;
-
-          if (subscription) {
-            await synchronizeWebPushPreferences(storedPreferences, subscription);
-          } else {
-            const disabledPreferences = { ...storedPreferences, enabled: false };
-            await deleteWebPushSubscription(storedPreferences.installationId);
-            saveWebPushPreferences(localStorage, disabledPreferences);
-            setPreferences(disabledPreferences);
-            setEnabledState(false);
-            setError("A subscrição deste browser deixou de existir. Volta a ativar as notificações.");
-          }
-        }
+        setPreferences(reconciliation.preferences);
+        setEnabledState(false);
+        setError(reconciliation.reason);
       } catch (initializationError) {
-        if (active) setError(errorMessage(initializationError));
+        if (isActive) setError(errorMessage(initializationError));
       } finally {
-        if (active) setBusy(false);
+        if (isActive) setBusy(false);
       }
     }
 
     void initialize();
     return () => {
-      active = false;
+      isActive = false;
     };
   }, [network, supportsNetworkNotifications]);
 
@@ -173,14 +154,8 @@ export function WebPushProvider({
     setBusy(true);
     setError("");
     try {
-      const registration = await readyServiceWorkerIfAvailable();
-
       if (preferences) {
-        const disabledPreferences = registration
-          ? await disableWebPush(preferences, registration)
-          : { ...preferences, enabled: false };
-        if (!registration) await deleteWebPushSubscription(preferences.installationId);
-        saveWebPushPreferences(localStorage, disabledPreferences);
+        const disabledPreferences = await disableStoredPreferences(preferences);
         setPreferences(disabledPreferences);
       }
       setEnabledState(false);
@@ -211,7 +186,7 @@ export function WebPushProvider({
       const registration = await waitForReadyServiceWorker(navigator.serviceWorker);
       const subscription = await registration.pushManager.getSubscription();
       if (!subscription) {
-        throw new Error("A subscrição deste browser deixou de existir. Volta a ativar as notificações.");
+        throw new Error(MISSING_SUBSCRIPTION_MESSAGE);
       }
 
       const lines = preferences.lines.includes(line)
@@ -291,6 +266,52 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
     : "Não foi possível concluir a operação de notificações.";
+}
+
+/**
+ * Confirma que preferências ativas guardadas ainda correspondem a uma permissão e
+ * a uma subscrição reais. Devolve as preferências desativadas e o motivo quando não
+ * correspondem, ou `null` quando está tudo coerente.
+ */
+async function reconcileEnabledPreferences(
+  storedPreferences: StoredWebPushPreferences,
+  canUseNetworkPush: boolean,
+): Promise<PreferencesReconciliation | null> {
+  if (currentWebPushPermission() !== "granted") {
+    const disabledPreferences = await disableStoredPreferences(storedPreferences);
+    return { preferences: disabledPreferences, reason: REVOKED_PERMISSION_MESSAGE };
+  }
+  if (!canUseNetworkPush || Notification.permission !== "granted") {
+    return null;
+  }
+
+  const registration = await waitForReadyServiceWorker(navigator.serviceWorker);
+  const subscription = await registration.pushManager.getSubscription();
+  if (subscription) {
+    await synchronizeWebPushPreferences(storedPreferences, subscription);
+    return null;
+  }
+
+  const disabledPreferences = { ...storedPreferences, enabled: false };
+  await deleteWebPushSubscription(storedPreferences.installationId);
+  saveWebPushPreferences(localStorage, disabledPreferences);
+  return { preferences: disabledPreferences, reason: MISSING_SUBSCRIPTION_MESSAGE };
+}
+
+/** Desativa as notificações no browser quando possível e, em alternativa, apenas no servidor. */
+async function disableStoredPreferences(
+  preferences: StoredWebPushPreferences,
+): Promise<StoredWebPushPreferences> {
+  const registration = await readyServiceWorkerIfAvailable();
+  let disabledPreferences: StoredWebPushPreferences;
+  if (registration) {
+    disabledPreferences = await disableWebPush(preferences, registration);
+  } else {
+    await deleteWebPushSubscription(preferences.installationId);
+    disabledPreferences = { ...preferences, enabled: false };
+  }
+  saveWebPushPreferences(localStorage, disabledPreferences);
+  return disabledPreferences;
 }
 
 async function readyServiceWorkerIfAvailable(): Promise<ServiceWorkerRegistration | null> {
