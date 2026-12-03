@@ -5,6 +5,7 @@ import {
   destinationNames,
 } from "@/app/lib/metro/lisbon/data";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+import { isRecord } from "@/app/lib/records";
 
 const SERVICE_START_MINUTES = 6 * 60 + 30;
 const SERVICE_END_MINUTES = 25 * 60 + 5;
@@ -16,6 +17,23 @@ const LISBON_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   second: "2-digit",
   hourCycle: "h23",
 });
+
+const LISBON_LINE_ALIASES: Record<string, string> = {
+  am: "Amarela",
+  amarela: "Amarela",
+  yellow: "Amarela",
+  az: "Azul",
+  azul: "Azul",
+  blue: "Azul",
+  vd: "Verde",
+  vr: "Verde",
+  verde: "Verde",
+  green: "Verde",
+  vm: "Vermelha",
+  vermelha: "Vermelha",
+  red: "Vermelha",
+};
+const PORTO_LINE_CODES = ["a", "b", "bx", "c", "d", "e", "f"];
 
 type DataRecord = Record<string, unknown>;
 
@@ -40,38 +58,36 @@ export interface DepartureGroup {
 }
 
 export function payloadRecords(payload: unknown): DataRecord[] {
-  if (Array.isArray(payload)) return payload.filter(isDataRecord);
-  if (!isDataRecord(payload)) return [];
+  if (Array.isArray(payload)) return payload.filter(isRecord);
+  if (!isRecord(payload)) return [];
 
-  if (Array.isArray(payload.resposta)) return payload.resposta.filter(isDataRecord);
-  if (Array.isArray(payload.response)) return payload.response.filter(isDataRecord);
-  if (isDataRecord(payload.resposta)) return flattenRecords(payload.resposta);
+  if (Array.isArray(payload.resposta)) return payload.resposta.filter(isRecord);
+  if (Array.isArray(payload.response)) return payload.response.filter(isRecord);
+  if (isRecord(payload.resposta)) return flattenRecords(payload.resposta);
   return [payload];
-}
-
-function isDataRecord(value: unknown): value is DataRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function flattenRecords(value: unknown, inherited: DataRecord = {}): DataRecord[] {
   if (Array.isArray(value)) {
-    return value.flatMap((item) => flattenRecords(item, inherited));
+    return value.flatMap((nestedValue) => flattenRecords(nestedValue, inherited));
   }
-  if (!isDataRecord(value)) return [];
+  if (!isRecord(value)) return [];
 
   const entries = Object.entries(value);
-  const hasNestedCollections = entries.some(([, item]) => Array.isArray(item) || isDataRecord(item));
+  const hasNestedCollections = entries.some(
+    ([, nestedValue]) => Array.isArray(nestedValue) || isRecord(nestedValue),
+  );
   if (!hasNestedCollections) return [{ ...inherited, ...value }];
 
-  return entries.flatMap(([key, item]) => {
+  return entries.flatMap(([key, nestedValue]) => {
     const nextInherited = { ...inherited };
     if (!nextInherited.destino && key.length > 2) nextInherited.destino = key;
-    return flattenRecords(item, nextInherited);
+    return flattenRecords(nestedValue, nextInherited);
   });
 }
 
-function getField(item: DataRecord, names: string[]): unknown {
-  return Object.entries(item).find(([key]) => names.includes(normalizeText(key)))?.[1];
+function getField(record: DataRecord, names: string[]): unknown {
+  return Object.entries(record).find(([key]) => names.includes(normalizeText(key)))?.[1];
 }
 
 function parseMinutes(value: unknown): number | null {
@@ -96,7 +112,7 @@ function formatApiTimestamp(value: unknown): string | null {
 function destinationLabel(value: unknown, network: NetworkConfig): string {
   const key = String(value ?? "");
   const stationName = network.stations.find((station) => station.code === key)?.name;
-  return (destinationNames as Record<string, string>)[key] || stationName || (key ? `Destino ${key}` : "Destino");
+  return destinationNames[key] || stationName || (key ? `Destino ${key}` : "Destino");
 }
 
 function resolveDestinationCode(value: unknown, network: NetworkConfig): string {
@@ -110,24 +126,9 @@ function resolveDestinationCode(value: unknown, network: NetworkConfig): string 
 
 function normalizeLine(value: unknown, network: NetworkConfig): string {
   const text = normalizeText(value);
-  const lisbonLines: Record<string, string> = {
-    am: "Amarela",
-    amarela: "Amarela",
-    yellow: "Amarela",
-    az: "Azul",
-    azul: "Azul",
-    blue: "Azul",
-    vd: "Verde",
-    vr: "Verde",
-    verde: "Verde",
-    green: "Verde",
-    vm: "Vermelha",
-    vermelha: "Vermelha",
-    red: "Vermelha",
-  };
 
-  if (lisbonLines[text]) return lisbonLines[text];
-  if (["a", "b", "bx", "c", "d", "e", "f"].includes(text)) {
+  if (LISBON_LINE_ALIASES[text]) return LISBON_LINE_ALIASES[text];
+  if (PORTO_LINE_CODES.includes(text)) {
     return text === "bx" ? "Bx" : text.toUpperCase();
   }
   return Object.keys(network.lineClass).find((line) => normalizeText(line) === text) || "";
@@ -190,102 +191,84 @@ function canonicalDestination(
 }
 
 function expandDeparture(
-  item: DataRecord,
+  record: DataRecord,
   station: Station,
   network: NetworkConfig,
 ): Departure[] {
-  const rawDestination = getField(
-    item,
-    ["destino", "destination", "sentido", "direcao", "direccao"],
-  );
-  const line = lineFromDestination(
-    rawDestination,
-    station,
-    getField(item, ["linha", "line"]),
-    network,
-  );
-  const predictions = getArrivalPredictions(item);
+  const rawDestination = getField(record, ["destino", "destination", "sentido", "direcao", "direccao"]);
+  const line = lineFromDestination(rawDestination, station, getField(record, ["linha", "line"]), network);
+  const predictions = getArrivalPredictions(record);
 
   if (predictions.length > 0) {
     return predictions.flatMap((prediction) => {
-      const destinationValue = prediction.destination || rawDestination;
-      const destinationCode = resolveDestinationCode(destinationValue, network);
       const seconds = parseArrivalSeconds(prediction.arrival);
       if (seconds == null) return [];
 
       return [{
-        destination: destinationLabel(destinationValue, network),
-        destinationCode,
-        directionDestinationCode: canonicalDestination(
-          line,
-          station.code,
-          destinationCode,
-          network,
-        ),
+        ...describeDestination(prediction.destination || rawDestination, line, station, network),
         line,
         vehicleId: String(prediction.vehicleId ?? ""),
         seconds,
         minutes: null,
-        time: formatApiTimestamp(getField(item, ["hora"])),
+        time: formatApiTimestamp(getField(record, ["hora"])),
         source: "live" as const,
       }];
     });
   }
 
-  const destinationCode = resolveDestinationCode(rawDestination, network);
+  // Formato antigo da API: um único comboio por registo, com o tempo em minutos.
+  const waitingTime = getField(record, ["tempoespera", "tempo", "minutos", "minutes", "temporestante"]);
+  const arrivalTime = getField(record, ["hora", "horachegada", "previsao", "previsto", "arrival"]);
   return [{
-    destination: destinationLabel(rawDestination, network),
-    destinationCode,
-    directionDestinationCode: canonicalDestination(
-      line,
-      station.code,
-      destinationCode,
-      network,
-    ),
+    ...describeDestination(rawDestination, line, station, network),
     line,
-    vehicleId: String(
-      getField(item, ["comboio", "train", "vehicle", "vehicleid"]) ?? "",
-    ),
+    vehicleId: String(getField(record, ["comboio", "train", "vehicle", "vehicleid"]) ?? ""),
     seconds: null,
-    minutes: parseMinutes(getField(
-      item,
-      ["tempoespera", "tempo", "minutos", "minutes", "temporestante"],
-    )),
-    time: String(
-      getField(
-        item,
-        ["hora", "horachegada", "previsao", "previsto", "arrival"],
-      ) ?? "",
-    ) || null,
+    minutes: parseMinutes(waitingTime),
+    time: String(arrivalTime ?? "") || null,
     source: "live",
   }];
 }
 
-function getArrivalPredictions(item: DataRecord) {
+function describeDestination(
+  destinationValue: unknown,
+  line: string,
+  station: Station,
+  network: NetworkConfig,
+): Pick<Departure, "destination" | "destinationCode" | "directionDestinationCode"> {
+  const destinationCode = resolveDestinationCode(destinationValue, network);
+  return {
+    destination: destinationLabel(destinationValue, network),
+    destinationCode,
+    directionDestinationCode: canonicalDestination(line, station.code, destinationCode, network),
+  };
+}
+
+function getArrivalPredictions(record: DataRecord) {
   return [
     {
-      arrival: getField(item, ["tempochegada1"]),
+      arrival: getField(record, ["tempochegada1"]),
       vehicleId: getField(
-        item,
+        record,
         ["comboio", "train", "vehicle", "vehicleid"],
       ),
-      destination: getField(item, ["destino1", "destination1"]),
+      destination: getField(record, ["destino1", "destination1"]),
     },
     {
-      arrival: getField(item, ["tempochegada2"]),
+      arrival: getField(record, ["tempochegada2"]),
       vehicleId: getField(
-        item,
+        record,
         ["comboio2", "train2", "vehicle2", "vehicleid2"],
       ),
-      destination: getField(item, ["destino2", "destination2"]),
+      destination: getField(record, ["destino2", "destination2"]),
     },
     {
-      arrival: getField(item, ["tempochegada3"]),
+      arrival: getField(record, ["tempochegada3"]),
       vehicleId: getField(
-        item,
+        record,
         ["comboio3", "train3", "vehicle3", "vehicleid3"],
       ),
-      destination: getField(item, ["destino3", "destination3"]),
+      destination: getField(record, ["destino3", "destination3"]),
     },
   ].filter((prediction) => prediction.arrival != null);
 }
@@ -407,13 +390,16 @@ function directionKey(departure: Departure, station: Station, network: NetworkCo
   return side ? `${departure.line} ${side}` : `${departure.line} ${normalizeText(departure.destination)}`;
 }
 
+const UNKNOWN_WAIT_SORT_VALUE = 99_999;
+const MAXIMUM_TRAINS_PER_GROUP = 3;
+
 export function createDepartureGroups(
   payload: unknown,
   station: Station,
   network: NetworkConfig,
   now = new Date(),
 ): DepartureGroup[] {
-  const groups = new Map<string, Departure[]>();
+  const departuresByDirection = new Map<string, Departure[]>();
   const liveDepartures = payloadRecords(payload)
     .flatMap((record) => expandDeparture(record, station, network))
     .filter((departure) => isReachableDirection(
@@ -425,33 +411,53 @@ export function createDepartureGroups(
 
   for (const departure of liveDepartures) {
     const key = directionKey(departure, station, network);
-    groups.set(key, [...(groups.get(key) || []), departure]);
+    departuresByDirection.set(key, [...(departuresByDirection.get(key) || []), departure]);
   }
 
+  addMissingEstimatedDirections(departuresByDirection, station, network, now);
+
+  return [...departuresByDirection.entries()].map(
+    ([groupDirectionKey, departures]) => createDepartureGroup(groupDirectionKey, departures),
+  );
+}
+
+/** Completa com horários estimados as direções que não receberam tempos em tempo real. */
+function addMissingEstimatedDirections(
+  departuresByDirection: Map<string, Departure[]>,
+  station: Station,
+  network: NetworkConfig,
+  now: Date,
+) {
   for (const line of station.lines) {
     for (const destinationCode of network.lineTerminals[line] || []) {
       if (!isReachableDirection(line, station.code, destinationCode, network)) continue;
-      const estimated = estimateArrivals(line, station, destinationCode, network, now);
-      if (estimated.length === 0) continue;
-      const key = directionKey(estimated[0], station, network);
-      if (!groups.has(key)) groups.set(key, estimated);
+
+      const estimatedArrivals = estimateArrivals(line, station, destinationCode, network, now);
+      if (estimatedArrivals.length === 0) continue;
+
+      const key = directionKey(estimatedArrivals[0], station, network);
+      if (!departuresByDirection.has(key)) departuresByDirection.set(key, estimatedArrivals);
     }
   }
+}
 
-  return [...groups.entries()].map(([directionKey, departures]) => {
-    const sorted = departures
-      .sort((left, right) => (left.seconds ?? left.minutes ?? 99_999) - (right.seconds ?? right.minutes ?? 99_999))
-      .slice(0, 3);
-    const destinations = [...new Set(sorted.map((departure) => departure.destination).filter(Boolean))];
+function createDepartureGroup(groupDirectionKey: string, departures: Departure[]): DepartureGroup {
+  const nextTrains = departures
+    .sort((left, right) => waitSortValue(left) - waitSortValue(right))
+    .slice(0, MAXIMUM_TRAINS_PER_GROUP);
+  const destinations = [...new Set(nextTrains.map((departure) => departure.destination).filter(Boolean))];
 
-    return {
-      directionKey,
-      line: sorted[0]?.line || "",
-      destination: destinations.join(" / ") || "Destino",
-      source: sorted.some((departure) => departure.source === "live") ? "live" : "estimated",
-      trains: sorted,
-    };
-  });
+  return {
+    directionKey: groupDirectionKey,
+    line: nextTrains[0]?.line || "",
+    destination: destinations.join(" / ") || "Destino",
+    source: nextTrains.some((departure) => departure.source === "live") ? "live" : "estimated",
+    trains: nextTrains,
+  };
+}
+
+function waitSortValue(departure: Departure): number {
+  return departure.seconds ?? departure.minutes ?? UNKNOWN_WAIT_SORT_VALUE;
 }
 
 export function formatWait(departure: Departure): string {

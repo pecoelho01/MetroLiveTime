@@ -1,3 +1,5 @@
+import { isRecord } from "@/app/lib/records";
+
 export interface WaitingPayload {
   resposta: Array<Record<string, unknown>>;
   [key: string]: unknown;
@@ -22,9 +24,5 @@ export function waitingPayloadForStation(
 }
 
 export function isWaitingPayload(value: unknown): value is WaitingPayload {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-
-  return Array.isArray((value as Partial<WaitingPayload>).resposta);
+  return isRecord(value) && Array.isArray(value.resposta);
 }

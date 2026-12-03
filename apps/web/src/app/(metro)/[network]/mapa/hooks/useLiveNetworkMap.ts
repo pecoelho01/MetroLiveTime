@@ -8,6 +8,8 @@ import {
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const LIVE_REFRESH_INTERVAL_MS = 10_000;
+// Atualiza o relógio várias vezes por segundo para animar a posição estimada dos comboios.
+const ANIMATION_CLOCK_INTERVAL_MS = 250;
 
 export function useLiveNetworkMap(
   network: NetworkConfig,
@@ -28,9 +30,7 @@ export function useLiveNetworkMap(
       return;
     }
 
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, 250);
+    const timer = window.setInterval(() => setNow(Date.now()), ANIMATION_CLOCK_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
   }, [supportsLiveMap]);
@@ -40,19 +40,12 @@ export function useLiveNetworkMap(
       return;
     }
 
-    let cancelled = false;
+    let isCancelled = false;
 
     async function refresh() {
       try {
-        const response = await fetch(
-          "/api/waiting/ALL",
-          { cache: "no-store" },
-        );
-        const payload: unknown = await response.json();
-        if (!response.ok) {
-          throw new Error("Tempo real indisponível");
-        }
-        if (cancelled) {
+        const payload = await fetchNetworkWaitingTimes();
+        if (isCancelled) {
           return;
         }
 
@@ -77,25 +70,25 @@ export function useLiveNetworkMap(
           setLineFilter(followedTrain.line);
         }
       } catch {
-        if (!cancelled) {
+        if (!isCancelled) {
           setError(true);
         }
       } finally {
-        if (!cancelled) {
+        if (!isCancelled) {
           setLoading(false);
         }
       }
     }
 
+    function refreshWhenVisible() {
+      if (!document.hidden) void refresh();
+    }
+
     void refresh();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) {
-        void refresh();
-      }
-    }, LIVE_REFRESH_INTERVAL_MS);
+    const timer = window.setInterval(refreshWhenVisible, LIVE_REFRESH_INTERVAL_MS);
 
     return () => {
-      cancelled = true;
+      isCancelled = true;
       window.clearInterval(timer);
     };
   }, [
@@ -116,6 +109,15 @@ export function useLiveNetworkMap(
     selectedTrain,
     setSelectedTrain,
   };
+}
+
+async function fetchNetworkWaitingTimes(): Promise<unknown> {
+  const response = await fetch("/api/waiting/ALL", { cache: "no-store" });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    throw new Error("Tempo real indisponível");
+  }
+  return payload;
 }
 
 function findFollowedTrain(

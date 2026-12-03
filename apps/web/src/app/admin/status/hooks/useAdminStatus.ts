@@ -6,16 +6,12 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import type { HealthPayload } from "@/app/admin/status/lib/types";
+import { healthStatusLabels, type HealthPayload } from "@/app/admin/status/lib/types";
+import { isRecord } from "@/app/lib/records";
 
 const HEALTH_REFRESH_INTERVAL_MS = 60_000;
-
-interface LoginResponse {
-  authenticated?: boolean;
-  remainingAttempts?: number;
-  retryAfter?: number;
-  error?: string;
-}
+const HEALTH_ERROR_MESSAGE = "Não foi possível executar o diagnóstico.";
+const LOGIN_ERROR_MESSAGE = "Não foi possível iniciar sessão.";
 
 export function useAdminStatus() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -29,69 +25,39 @@ export function useAdminStatus() {
     setMessage("");
 
     try {
-      const response = await fetch(
-        "/api/admin-health",
-        { cache: "no-store" },
-      );
-      const payload = await response.json() as HealthPayload & {
-        error?: string;
-      };
-
-      if (response.status === 401) {
+      const healthPayload = await fetchHealth();
+      if (healthPayload === "unauthorized") {
         setAuthenticated(false);
         setHealth(null);
         return;
       }
-      if (!response.ok) {
-        throw new Error(
-          payload.error || "Não foi possível executar o diagnóstico.",
-        );
-      }
-
-      setHealth(payload);
+      setHealth(healthPayload);
     } catch (error) {
-      setMessage(errorMessage(
-        error,
-        "Não foi possível executar o diagnóstico.",
-      ));
+      setMessage(errorMessage(error, HEALTH_ERROR_MESSAGE));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    let isCancelled = false;
 
     async function restoreSession() {
       try {
-        const response = await fetch(
-          "/api/admin-auth",
-          { cache: "no-store" },
-        );
-        const payload = await response.json() as {
-          authenticated?: boolean;
-        };
-        if (cancelled) {
-          return;
-        }
+        const isSessionActive = await fetchIsSessionActive();
+        if (isCancelled) return;
 
-        const sessionIsActive = (
-          response.ok && payload.authenticated === true
-        );
-        setAuthenticated(sessionIsActive);
-        if (sessionIsActive) {
-          void loadHealth();
-        }
+        setAuthenticated(isSessionActive);
+        if (isSessionActive) void loadHealth();
       } catch {
-        if (!cancelled) {
-          setAuthenticated(false);
-        }
+        // Sem resposta válida, o painel pede novamente o PIN.
+        if (!isCancelled) setAuthenticated(false);
       }
     }
 
     void restoreSession();
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, [loadHealth]);
 
@@ -100,17 +66,16 @@ export function useAdminStatus() {
       return;
     }
 
-    const timer = window.setInterval(() => {
-      if (!document.hidden) {
-        void loadHealth();
-      }
-    }, HEALTH_REFRESH_INTERVAL_MS);
+    function refreshVisibleHealth() {
+      if (!document.hidden) void loadHealth();
+    }
 
+    const timer = window.setInterval(refreshVisibleHealth, HEALTH_REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [authenticated, loadHealth]);
 
-  function setPin(value: string) {
-    setPinValue(value.replace(/\D/g, "").slice(0, 4));
+  function setPin(pinInput: string) {
+    setPinValue(pinInput.replace(/\D/g, "").slice(0, 4));
   }
 
   async function login(event: FormEvent) {
@@ -119,27 +84,12 @@ export function useAdminStatus() {
     setMessage("");
 
     try {
-      const response = await fetch("/api/admin-auth", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ pin }),
-      });
-      const payload = await response.json() as LoginResponse;
-
-      if (!response.ok) {
-        throw new Error(loginErrorMessage(payload));
-      }
-
+      await requestLogin(pin);
       setAuthenticated(true);
       setPinValue("");
       await loadHealth();
     } catch (error) {
-      setMessage(errorMessage(
-        error,
-        "Não foi possível iniciar sessão.",
-      ));
+      setMessage(errorMessage(error, LOGIN_ERROR_MESSAGE));
     } finally {
       setLoading(false);
     }
@@ -164,21 +114,70 @@ export function useAdminStatus() {
   };
 }
 
-function loginErrorMessage(payload: LoginResponse): string {
+async function fetchHealth(): Promise<HealthPayload | "unauthorized"> {
+  const response = await fetch("/api/admin-health", { cache: "no-store" });
+  const payload: unknown = await response.json();
+
+  if (response.status === 401) {
+    return "unauthorized";
+  }
+  if (!response.ok) {
+    const errorCode = isRecord(payload) && typeof payload.error === "string" ? payload.error : "";
+    throw new Error(errorCode || HEALTH_ERROR_MESSAGE);
+  }
+  if (!isHealthPayload(payload)) {
+    throw new Error(HEALTH_ERROR_MESSAGE);
+  }
+  return payload;
+}
+
+async function fetchIsSessionActive(): Promise<boolean> {
+  const response = await fetch("/api/admin-auth", { cache: "no-store" });
+  const payload: unknown = await response.json();
+  return response.ok && isRecord(payload) && payload.authenticated === true;
+}
+
+async function requestLogin(pin: string): Promise<void> {
+  const response = await fetch("/api/admin-auth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ pin }),
+  });
+  const payload: unknown = await response.json();
+
+  if (!response.ok) {
+    throw new Error(loginErrorMessage(payload));
+  }
+}
+
+/** Validação superficial: o painel só precisa da estrutura de topo para renderizar. */
+function isHealthPayload(payload: unknown): payload is HealthPayload {
+  return isRecord(payload)
+    && typeof payload.status === "string"
+    && Object.hasOwn(healthStatusLabels, payload.status)
+    && typeof payload.checkedAt === "string"
+    && Array.isArray(payload.checks)
+    && isRecord(payload.configuration);
+}
+
+function loginErrorMessage(payload: unknown): string {
+  if (!isRecord(payload)) {
+    return LOGIN_ERROR_MESSAGE;
+  }
   if (payload.error === "invalid_pin") {
-    return (
-      `PIN incorreto. ${payload.remainingAttempts ?? 0} `
-      + "tentativas disponíveis."
-    );
+    return `PIN incorreto. ${numberOrZero(payload.remainingAttempts)} tentativas disponíveis.`;
   }
   if (payload.error === "too_many_attempts") {
-    return (
-      "Demasiadas tentativas. Tenta novamente dentro de "
-      + `${payload.retryAfter ?? 0} segundos.`
-    );
+    return `Demasiadas tentativas. Tenta novamente dentro de ${numberOrZero(payload.retryAfter)} segundos.`;
   }
 
-  return "Não foi possível iniciar sessão.";
+  return LOGIN_ERROR_MESSAGE;
+}
+
+function numberOrZero(count: unknown): number {
+  return typeof count === "number" ? count : 0;
 }
 
 function errorMessage(error: unknown, fallback: string): string {

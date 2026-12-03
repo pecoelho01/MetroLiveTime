@@ -11,49 +11,87 @@ interface JourneyState {
   line: string;
 }
 
+/** Estado da pesquisa de Dijkstra; cada nó é a combinação estação + linha. */
+interface PathSearch {
+  distances: Map<string, number>;
+  previous: Map<string, string>;
+  unvisited: Set<string>;
+}
+
+// O custo de mudar de linha equivale a três paragens, para preferir percursos diretos.
+const COST_PER_STOP = 1;
+const COST_PER_TRANSFER = 3;
+
 export function findJourneyPath(
   origin: Station,
   destination: Station,
   network: NetworkConfig,
 ): JourneySegment[] | null {
-  const distances = new Map<string, number>();
-  const previous = new Map<string, string>();
-  const unvisited = new Set<string>();
-
-  for (const line of origin.lines) {
-    const key = stateKey(origin.code, line);
-    distances.set(key, 0);
-    unvisited.add(key);
-  }
-
-  while (unvisited.size > 0) {
-    const currentKey = [...unvisited].sort((left, right) => {
-      return (distances.get(left) ?? Infinity) - (distances.get(right) ?? Infinity);
-    })[0];
-    if (!currentKey) break;
-
-    unvisited.delete(currentKey);
-    const [stationCode, line] = currentKey.split("|");
-    const currentDistance = distances.get(currentKey) ?? Infinity;
-    const station = network.stations.find((candidate) => candidate.code === stationCode);
-    const route = network.lineRoutes[line] || [];
-    const stationIndex = route.indexOf(stationCode);
-
-    for (const nextCode of [route[stationIndex - 1], route[stationIndex + 1]].filter(Boolean)) {
-      visitState(stateKey(nextCode, line), currentKey, currentDistance + 1, distances, previous, unvisited);
-    }
-
-    for (const nextLine of station?.lines.filter((candidate) => candidate !== line) || []) {
-      visitState(stateKey(stationCode, nextLine), currentKey, currentDistance + 3, distances, previous, unvisited);
-    }
-  }
+  const search = searchShortestPaths(origin, network);
 
   const destinationKey = destination.lines
     .map((line) => stateKey(destination.code, line))
-    .filter((key) => distances.has(key))
-    .sort((left, right) => (distances.get(left) ?? Infinity) - (distances.get(right) ?? Infinity))[0];
+    .filter((key) => search.distances.has(key))
+    .sort((left, right) => distanceTo(search, left) - distanceTo(search, right))[0];
   if (!destinationKey) return null;
 
+  const segments = groupStatesIntoSegments(rebuildPath(search.previous, destinationKey));
+  return segments.length > 0 ? segments : null;
+}
+
+function searchShortestPaths(origin: Station, network: NetworkConfig): PathSearch {
+  const search: PathSearch = {
+    distances: new Map(),
+    previous: new Map(),
+    unvisited: new Set(),
+  };
+
+  for (const line of origin.lines) {
+    const key = stateKey(origin.code, line);
+    search.distances.set(key, 0);
+    search.unvisited.add(key);
+  }
+
+  while (search.unvisited.size > 0) {
+    const currentKey = [...search.unvisited]
+      .sort((left, right) => distanceTo(search, left) - distanceTo(search, right))[0];
+    search.unvisited.delete(currentKey);
+    visitNeighbours(search, currentKey, network);
+  }
+
+  return search;
+}
+
+function visitNeighbours(search: PathSearch, currentKey: string, network: NetworkConfig) {
+  const [stationCode, line] = currentKey.split("|");
+  const currentDistance = distanceTo(search, currentKey);
+  const station = network.stations.find((candidate) => candidate.code === stationCode);
+  const route = network.lineRoutes[line] || [];
+  const stationIndex = route.indexOf(stationCode);
+
+  const adjacentStationCodes = [route[stationIndex - 1], route[stationIndex + 1]].filter(Boolean);
+  for (const nextCode of adjacentStationCodes) {
+    visitState(search, stateKey(nextCode, line), currentKey, currentDistance + COST_PER_STOP);
+  }
+
+  const transferLines = station?.lines.filter((candidate) => candidate !== line) || [];
+  for (const nextLine of transferLines) {
+    visitState(search, stateKey(stationCode, nextLine), currentKey, currentDistance + COST_PER_TRANSFER);
+  }
+}
+
+function visitState(search: PathSearch, nextKey: string, currentKey: string, distance: number) {
+  if (distance >= distanceTo(search, nextKey)) return;
+  search.distances.set(nextKey, distance);
+  search.previous.set(nextKey, currentKey);
+  search.unvisited.add(nextKey);
+}
+
+function distanceTo(search: PathSearch, key: string): number {
+  return search.distances.get(key) ?? Infinity;
+}
+
+function rebuildPath(previous: Map<string, string>, destinationKey: string): JourneyState[] {
   const states: JourneyState[] = [];
   let cursor: string | undefined = destinationKey;
   while (cursor) {
@@ -61,7 +99,11 @@ export function findJourneyPath(
     states.unshift({ code, line });
     cursor = previous.get(cursor);
   }
+  return states;
+}
 
+/** Junta estados consecutivos na mesma linha; uma mudança de linha abre um novo segmento. */
+function groupStatesIntoSegments(states: JourneyState[]): JourneySegment[] {
   const segments: JourneySegment[] = [];
   let segment: JourneySegment = { line: states[0].line, codes: [states[0].code] };
 
@@ -75,25 +117,11 @@ export function findJourneyPath(
     }
   }
   if (segment.codes.length > 1) segments.push(segment);
-  return segments.length > 0 ? segments : null;
+  return segments;
 }
 
 function stateKey(stationCode: string, line: string): string {
   return `${stationCode}|${line}`;
-}
-
-function visitState(
-  nextKey: string,
-  currentKey: string,
-  distance: number,
-  distances: Map<string, number>,
-  previous: Map<string, string>,
-  unvisited: Set<string>,
-) {
-  if (distance >= (distances.get(nextKey) ?? Infinity)) return;
-  distances.set(nextKey, distance);
-  previous.set(nextKey, currentKey);
-  unvisited.add(nextKey);
 }
 
 export function journeyDirection(segment: JourneySegment, network: NetworkConfig): Station | null {

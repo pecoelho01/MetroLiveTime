@@ -2,6 +2,7 @@ import type {
   DestinationSuggestion,
   ResolvedDestinationSuggestion,
 } from "@/app/(metro)/[network]/viagem/lib/types";
+import { isRecord } from "@/app/lib/records";
 import { normalizeText } from "@/app/lib/text";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
@@ -18,11 +19,6 @@ interface PlaceDetails {
   placeType: string;
   latitude: number;
   longitude: number;
-}
-
-interface PlaceApiError {
-  error?: string;
-  message?: string;
 }
 
 export type PlaceSearchErrorCode =
@@ -52,13 +48,13 @@ export async function searchPlacePredictions(
     }),
     signal,
   });
-  const payload = await response.json() as GeocodePlace[] | PlaceApiError;
+  const payload: unknown = await response.json();
 
   if (!response.ok) {
     throw placeSearchError(payload);
   }
 
-  return Array.isArray(payload) ? payload.map(placeToSuggestion) : [];
+  return Array.isArray(payload) ? payload.filter(isGeocodePlace).map(placeToSuggestion) : [];
 }
 
 export async function resolvePlacePrediction(
@@ -82,9 +78,9 @@ export async function resolvePlacePrediction(
       network: network.id,
     }),
   });
-  const payload = await response.json() as PlaceDetails | PlaceApiError;
+  const payload: unknown = await response.json();
 
-  if (!response.ok || !("latitude" in payload) || !("longitude" in payload)) {
+  if (!response.ok || !isPlaceDetails(payload)) {
     throw placeSearchError(payload);
   }
 
@@ -149,13 +145,27 @@ function placeToSuggestion(place: GeocodePlace): DestinationSuggestion {
   };
 }
 
+function isGeocodePlace(value: unknown): value is GeocodePlace {
+  return isRecord(value)
+    && typeof value.placeId === "string"
+    && typeof value.name === "string"
+    && typeof value.address === "string"
+    && typeof value.placeType === "string";
+}
+
+function isPlaceDetails(value: unknown): value is PlaceDetails {
+  return isRecord(value)
+    && typeof value.placeId === "string"
+    && typeof value.address === "string"
+    && typeof value.placeType === "string"
+    && typeof value.latitude === "number"
+    && typeof value.longitude === "number"
+    && Number.isFinite(value.latitude)
+    && Number.isFinite(value.longitude);
+}
+
 function placeSearchError(payload: unknown): PlaceSearchError {
-  const errorCode = (
-    typeof payload === "object"
-    && payload !== null
-    && !Array.isArray(payload)
-    && "error" in payload
-  ) ? payload.error : null;
+  const errorCode = isRecord(payload) ? payload.error : null;
 
   if (errorCode === "places_not_configured") {
     return new PlaceSearchError("places_not_configured");

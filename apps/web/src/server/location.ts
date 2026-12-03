@@ -8,9 +8,26 @@ const GEOCODE_CACHE_MS = 24 * 60 * 60 * 1_000;
 const STATION_EXIT_CACHE_MS = 7 * 24 * 60 * 60 * 1_000;
 const MAX_CACHE_ENTRIES = 200;
 
-interface CacheEntry {
+interface CacheEntry<T> {
   createdAt: number;
-  value: unknown;
+  value: T;
+}
+
+interface StationExit {
+  /** Texto no catálogo de sinalética; número do nó no OpenStreetMap. */
+  id: string | number;
+  latitude: number;
+  longitude: number;
+  label: string;
+  ref: string;
+  wheelchair: string;
+  elevator: boolean;
+  source: "station-signage" | "openstreetmap";
+}
+
+interface ExitAddress {
+  road: string;
+  displayName: string;
 }
 
 interface NominatimPlace {
@@ -31,8 +48,8 @@ interface OverpassResponse {
 }
 
 let lastGeocodeRequestAt = 0;
-const geocodeCache = new Map<string, CacheEntry>();
-const stationExitCache = new Map<string, CacheEntry>();
+const geocodeCache = new Map<string, CacheEntry<ExitAddress>>();
+const stationExitCache = new Map<string, CacheEntry<StationExit[]>>();
 
 async function respectNominatimRateLimit() {
   const wait = Math.max(0, 1_000 - (Date.now() - lastGeocodeRequestAt));
@@ -40,15 +57,16 @@ async function respectNominatimRateLimit() {
   lastGeocodeRequestAt = Date.now();
 }
 
-function cachedValue<T>(cache: Map<string, CacheEntry>, key: string, lifetime: number): T | undefined {
+function cachedValue<T>(cache: Map<string, CacheEntry<T>>, key: string, lifetime: number): T | undefined {
   const entry = cache.get(key);
-  return entry && Date.now() - entry.createdAt < lifetime ? entry.value as T : undefined;
+  return entry && Date.now() - entry.createdAt < lifetime ? entry.value : undefined;
 }
 
-function storeValue(cache: Map<string, CacheEntry>, key: string, value: unknown) {
+function storeValue<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T) {
   if (cache.size >= MAX_CACHE_ENTRIES) {
-    const firstKey = cache.keys().next().value as string | undefined;
-    if (firstKey) cache.delete(firstKey);
+    // Os Maps mantêm a ordem de inserção, por isso a primeira chave é a mais antiga.
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
   }
   cache.set(key, { createdAt: Date.now(), value });
 }
@@ -68,7 +86,7 @@ export async function getStationExits(
   }
 
   const cacheKey = `${stationCode}:${lat.toFixed(4)}:${lon.toFixed(4)}`;
-  const cached = cachedValue<unknown[]>(stationExitCache, cacheKey, STATION_EXIT_CACHE_MS);
+  const cached = cachedValue(stationExitCache, cacheKey, STATION_EXIT_CACHE_MS);
   if (cached) return cached;
 
   const catalogExits = await getCatalogStationExits(stationCode);
@@ -79,7 +97,7 @@ export async function getStationExits(
   return exits;
 }
 
-async function getCatalogStationExits(stationCode: string) {
+async function getCatalogStationExits(stationCode: string): Promise<StationExit[]> {
   try {
     const page = await requestText(`https://perturbacoes.pt/stations/pt-ml-${stationCode}`, {
       headers: { accept: "text/html", "user-agent": APP_USER_AGENT },
@@ -89,7 +107,7 @@ async function getCatalogStationExits(stationCode: string) {
     return exitLists.flatMap((list) => {
       return [...list[1].matchAll(
         /<li class="([^"]*)">[\s\S]*?query=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)"[^>]*>([\s\S]*?)<\/a>/gi,
-      )].map((match, index) => ({
+      )].map((match, index): StationExit => ({
         id: `${stationCode}-${index}-${match[2]}-${match[3]}`,
         latitude: Number(match[2]),
         longitude: Number(match[3]),
@@ -99,13 +117,18 @@ async function getCatalogStationExits(stationCode: string) {
         elevator: /\blift\b/i.test(match[1]),
         source: "station-signage",
       }));
-    }).filter((item) => item.label && Number.isFinite(item.latitude) && Number.isFinite(item.longitude));
+    }).filter((exit) => exit.label && Number.isFinite(exit.latitude) && Number.isFinite(exit.longitude));
   } catch {
+    // O catálogo é uma fonte opcional: se falhar, as saídas vêm do OpenStreetMap.
     return [];
   }
 }
 
-async function getOpenStreetMapExits(stationName: string, latitude: number, longitude: number) {
+async function getOpenStreetMapExits(
+  stationName: string,
+  latitude: number,
+  longitude: number,
+): Promise<StationExit[]> {
   const query = `[out:json];node(around:500,${latitude},${longitude})[railway=subway_entrance];out body;`;
   const response = await fetchJson<OverpassResponse>(`${OVERPASS_URL}?data=${encodeURIComponent(query)}`, {
     headers: { accept: "application/json", "user-agent": APP_USER_AGENT },
@@ -113,27 +136,27 @@ async function getOpenStreetMapExits(stationName: string, latitude: number, long
   const stationKey = normalizeText(stationName);
 
   return (response.elements || [])
-    .filter((item) => normalizeText(item.tags?.name) === stationKey)
-    .map((item) => ({
-      id: item.id,
-      latitude: Number(item.lat),
-      longitude: Number(item.lon),
-      ref: item.tags?.ref || "",
-      wheelchair: item.tags?.wheelchair || "",
-      elevator: item.tags?.highway === "elevator",
+    .filter((entrance) => normalizeText(entrance.tags?.name) === stationKey)
+    .map((entrance): StationExit => ({
+      id: entrance.id,
+      latitude: Number(entrance.lat),
+      longitude: Number(entrance.lon),
+      ref: entrance.tags?.ref || "",
+      wheelchair: entrance.tags?.wheelchair || "",
+      elevator: entrance.tags?.highway === "elevator",
       label: "",
       source: "openstreetmap",
     }))
-    .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude));
+    .filter((exit) => Number.isFinite(exit.latitude) && Number.isFinite(exit.longitude));
 }
 
-export async function getExitAddress(latitude: string | null, longitude: string | null) {
+export async function getExitAddress(latitude: string | null, longitude: string | null): Promise<ExitAddress> {
   const lat = Number(latitude);
   const lon = Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw createHttpError("Coordenadas inválidas.", 400);
 
   const cacheKey = `reverse:${lat.toFixed(6)}:${lon.toFixed(6)}`;
-  const cached = cachedValue<Record<string, string>>(geocodeCache, cacheKey, GEOCODE_CACHE_MS);
+  const cached = cachedValue(geocodeCache, cacheKey, GEOCODE_CACHE_MS);
   if (cached) return cached;
 
   await respectNominatimRateLimit();
@@ -145,14 +168,14 @@ export async function getExitAddress(latitude: string | null, longitude: string 
   url.searchParams.set("accept-language", "pt");
   url.searchParams.set("zoom", "18");
 
-  const result = await fetchJson<NominatimPlace>(url, {
+  const place = await fetchJson<NominatimPlace>(url, {
     headers: { accept: "application/json", "user-agent": APP_USER_AGENT },
   });
-  const address = asRecord(result.address) || {};
-  const value = {
+  const address = asRecord(place.address) || {};
+  const exitAddress = {
     road: String(address.road || address.pedestrian || address.square || address.footway || ""),
-    displayName: String(result.display_name || ""),
+    displayName: String(place.display_name || ""),
   };
-  storeValue(geocodeCache, cacheKey, value);
-  return value;
+  storeValue(geocodeCache, cacheKey, exitAddress);
+  return exitAddress;
 }

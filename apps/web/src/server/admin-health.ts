@@ -14,7 +14,7 @@ import { lineStatusService } from "@/server/features/line-status/line-status.ser
 import { isWaitingPayload } from "@/server/features/stations/stations.mapper";
 import { stationsService } from "@/server/features/stations/stations.service";
 import { getInterruptionSummary } from "@/server/interruptions";
-import { asRecord, createHttpError, type HttpError } from "@/server/http";
+import { asRecord, createHttpError, readHttpError } from "@/server/http";
 
 const LISBON_NETWORK = getNetworkById("lisbon");
 const REALTIME_MAX_AGE_MS = 5 * 60_000;
@@ -45,62 +45,10 @@ interface CheckResult {
 
 export async function getAdminHealth() {
   const checks = await Promise.all([
-    runCheck("line-status", "Estado das linhas", async () => {
-      const result = asRecord(await lineStatusService.getStatus());
-      const response = asRecord(result?.resposta);
-      if (!response) throw createHttpError("Resposta inválida.", 502);
-      const lineChecks = LISBON_NETWORK.statusLines.map((name) => {
-        const value = String(response[name.toLowerCase()] || "").trim();
-        return {
-          name,
-          received: Boolean(value),
-          status: lineStatus(value),
-          detail: normalizeText(value) === "ok"
-            ? "Operacional"
-            : value || "Sem informação",
-        } satisfies HealthLineCheck;
-      });
-      const received = lineChecks.filter((line) => line.received).length;
-
-      return {
-        detail: `${received} / ${LISBON_NETWORK.statusLines.length} linhas com estado atualizado`,
-        status: statusFromAvailableCount(
-          received,
-          LISBON_NETWORK.statusLines.length,
-        ),
-        lineChecks,
-      };
-    }),
-    runCheck("waiting-times", "Tempos em tempo real", async () => {
-      const result = await stationsService.getDepartures("ALL");
-      if (!isWaitingPayload(result)) throw createHttpError("Resposta inválida.", 502);
-      const realtimeSummary = summarizeRealtimeStations(result.resposta);
-      const availableLines = realtimeSummary.lineChecks.filter(
-        (line) => line.status === "available",
-      ).length;
-
-      return {
-        detail: `${realtimeSummary.stationCount} estações com tempos em tempo real`,
-        status: statusFromAvailableCount(
-          availableLines,
-          realtimeSummary.lineChecks.length,
-        ),
-        lineChecks: realtimeSummary.lineChecks,
-      };
-    }),
-    runCheck("elevators", "Elevadores", async () => {
-      const result = await elevatorsService.getStatus();
-      const total = result.stations.reduce((sum, station) => sum + station.total, 0);
-      const operational = result.stations.reduce((sum, station) => sum + station.operational, 0);
-      return {
-        detail: `${operational} / ${total} elevadores operacionais em ${result.stations.length} estações`,
-        status: statusFromAvailableCount(operational, total),
-      };
-    }),
-    runCheck("interruptions", "Histórico de interrupções", async () => {
-      const result = await getInterruptionSummary();
-      return `Atualizado ${String(result.updatedAt || "agora")}`;
-    }),
+    runCheck("line-status", "Estado das linhas", checkLineStatus),
+    runCheck("waiting-times", "Tempos em tempo real", checkWaitingTimes),
+    runCheck("elevators", "Elevadores", checkElevators),
+    runCheck("interruptions", "Histórico de interrupções", checkInterruptions),
   ]);
 
   return {
@@ -118,6 +66,63 @@ export async function getAdminHealth() {
       ),
     },
   };
+}
+
+async function checkLineStatus(): Promise<CheckResult> {
+  const statusPayload = asRecord(await lineStatusService.getStatus());
+  const statusByLine = asRecord(statusPayload?.resposta);
+  if (!statusByLine) throw createHttpError("Resposta inválida.", 502);
+
+  const lineChecks = LISBON_NETWORK.statusLines.map((name): HealthLineCheck => {
+    const lineStatusText = String(statusByLine[name.toLowerCase()] || "").trim();
+    return {
+      name,
+      received: Boolean(lineStatusText),
+      status: lineStatus(lineStatusText),
+      detail: normalizeText(lineStatusText) === "ok"
+        ? "Operacional"
+        : lineStatusText || "Sem informação",
+    };
+  });
+  const receivedCount = lineChecks.filter((line) => line.received).length;
+  const totalLines = LISBON_NETWORK.statusLines.length;
+
+  return {
+    detail: `${receivedCount} / ${totalLines} linhas com estado atualizado`,
+    status: statusFromAvailableCount(receivedCount, totalLines),
+    lineChecks,
+  };
+}
+
+async function checkWaitingTimes(): Promise<CheckResult> {
+  const waitingPayload = await stationsService.getDepartures("ALL");
+  if (!isWaitingPayload(waitingPayload)) throw createHttpError("Resposta inválida.", 502);
+
+  const realtimeSummary = summarizeRealtimeStations(waitingPayload.resposta);
+  const availableLines = realtimeSummary.lineChecks.filter(
+    (line) => line.status === "available",
+  ).length;
+
+  return {
+    detail: `${realtimeSummary.stationCount} estações com tempos em tempo real`,
+    status: statusFromAvailableCount(availableLines, realtimeSummary.lineChecks.length),
+    lineChecks: realtimeSummary.lineChecks,
+  };
+}
+
+async function checkElevators(): Promise<CheckResult> {
+  const elevatorStatus = await elevatorsService.getStatus();
+  const total = elevatorStatus.stations.reduce((sum, station) => sum + station.total, 0);
+  const operational = elevatorStatus.stations.reduce((sum, station) => sum + station.operational, 0);
+  return {
+    detail: `${operational} / ${total} elevadores operacionais em ${elevatorStatus.stations.length} estações`,
+    status: statusFromAvailableCount(operational, total),
+  };
+}
+
+async function checkInterruptions(): Promise<string> {
+  const interruptionSummary = await getInterruptionSummary();
+  return `Atualizado ${String(interruptionSummary.updatedAt || "agora")}`;
 }
 
 export function overallHealthStatus(
@@ -215,6 +220,7 @@ function hasFreshTimestamp(
   record: Record<string, unknown>,
   now: Date,
 ): boolean {
+  // A API envia a hora local de Lisboa no formato AAAAMMDDhhmmss, sem fuso horário.
   const timestamp = String(record.hora || "");
   if (!/^\d{14}$/.test(timestamp)) {
     return false;
@@ -228,7 +234,14 @@ function hasFreshTimestamp(
     Number(timestamp.slice(10, 12)),
     Number(timestamp.slice(12, 14)),
   );
-  const lisbonNow = new Intl.DateTimeFormat("en-CA", {
+
+  return Math.abs(lisbonWallClockMilliseconds(now) - timestampMilliseconds)
+    <= REALTIME_MAX_AGE_MS;
+}
+
+/** Converte `now` na hora de parede de Lisboa, representada como se fosse UTC. */
+function lisbonWallClockMilliseconds(now: Date): number {
+  const lisbonDateParts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Lisbon",
     year: "numeric",
     month: "2-digit",
@@ -238,20 +251,19 @@ function hasFreshTimestamp(
     second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
-  const nowPart = (type: Intl.DateTimeFormatPartTypes) => Number(
-    lisbonNow.find((part) => part.type === type)?.value,
-  );
-  const lisbonNowMilliseconds = Date.UTC(
-    nowPart("year"),
-    nowPart("month") - 1,
-    nowPart("day"),
-    nowPart("hour"),
-    nowPart("minute"),
-    nowPart("second"),
-  );
 
-  return Math.abs(lisbonNowMilliseconds - timestampMilliseconds)
-    <= REALTIME_MAX_AGE_MS;
+  function readPart(type: Intl.DateTimeFormatPartTypes) {
+    return Number(lisbonDateParts.find((part) => part.type === type)?.value);
+  }
+
+  return Date.UTC(
+    readPart("year"),
+    readPart("month") - 1,
+    readPart("day"),
+    readPart("hour"),
+    readPart("minute"),
+    readPart("second"),
+  );
 }
 
 function realtimePredictions(record: Record<string, unknown>) {
@@ -341,14 +353,14 @@ async function runCheck(
       ...("lineChecks" in metadata && metadata.lineChecks ? { lineChecks: metadata.lineChecks } : {}),
     };
   } catch (error) {
-    const httpError = error as Partial<HttpError>;
+    const httpError = readHttpError(error);
     return {
       id,
       name,
       status: "unavailable",
       latencyMs: elapsedMilliseconds(startedAt),
       detail: safeErrorMessage(httpError),
-      statusCode: Number(httpError.status) || null,
+      statusCode: httpError.status || null,
     };
   }
 }
@@ -357,7 +369,7 @@ function elapsedMilliseconds(startedAt: bigint): number {
   return Math.round(Number(process.hrtime.bigint() - startedAt) / 1_000_000);
 }
 
-function safeErrorMessage(error: Partial<HttpError>): string {
+function safeErrorMessage(error: ReturnType<typeof readHttpError>): string {
   if (error.status === 401 || error.status === 403) {
     return "A fonte recusou as credenciais configuradas.";
   }

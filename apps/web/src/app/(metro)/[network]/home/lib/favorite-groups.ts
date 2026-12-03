@@ -1,4 +1,5 @@
 import type { NetworkConfig } from "@/app/lib/metro/types";
+import { isRecord } from "@/app/lib/records";
 
 export const DEFAULT_FAVORITE_GROUP_NAME = "Os meus favoritos";
 export const DEFAULT_FAVORITE_GROUP_ID = "my-favorites";
@@ -72,33 +73,30 @@ export function parseFavoriteGroups(
     return null;
   }
 
-  const validCodes = new Set(network.stations.map((station) => station.code));
-  const ungroupedStationCodes = Array.isArray(value.ungroupedStationCodes)
-    ? [...new Set(value.ungroupedStationCodes.filter(
-      (code): code is string => typeof code === "string" && validCodes.has(code),
-    ))]
-    : [];
-  const ungroupedCodes = new Set(ungroupedStationCodes);
-  const ungroupedStationDirections = isRecord(value.ungroupedStationDirections)
-    ? Object.fromEntries(Object.entries(value.ungroupedStationDirections).filter(([code, direction]) => ungroupedCodes.has(code) && typeof direction === "string"))
-    : {};
-  const groups = value.groups.flatMap((group) => {
-    if (!isRecord(group) || typeof group.id !== "string" || typeof group.name !== "string") {
-      return [];
-    }
+  const validCodes = getNetworkStationCodes(network);
+  const ungroupedStationCodes = parseStationCodes(value.ungroupedStationCodes, validCodes);
+  const ungroupedStationDirections = parseStationDirections(
+    value.ungroupedStationDirections,
+    new Set(ungroupedStationCodes),
+  );
+  const groups = value.groups.flatMap((group) => parseFavoriteGroup(group, validCodes));
 
-    const stationCodes = Array.isArray(group.stationCodes)
-      ? [...new Set(group.stationCodes.filter(
-        (code): code is string => typeof code === "string" && validCodes.has(code),
-      ))]
-      : [];
-    const stationDirections = isRecord(group.stationDirections)
-      ? Object.fromEntries(Object.entries(group.stationDirections).filter(([code, direction]) => stationCodes.includes(code) && typeof direction === "string")) as Record<string, string>
-      : {};
-    return [{ id: group.id, name: group.name.trim() || DEFAULT_FAVORITE_GROUP_NAME, stationCodes, stationDirections }];
-  });
+  return withDefaultFavoriteGroup(groups, ungroupedStationCodes, ungroupedStationDirections);
+}
 
-  return withDefaultFavoriteGroup(groups, ungroupedStationCodes, ungroupedStationDirections as Record<string, string>);
+function parseFavoriteGroup(group: unknown, validCodes: Set<string>): FavoriteGroup[] {
+  if (!isRecord(group) || typeof group.id !== "string" || typeof group.name !== "string") {
+    return [];
+  }
+
+  const stationCodes = parseStationCodes(group.stationCodes, validCodes);
+  const stationDirections = parseStationDirections(group.stationDirections, new Set(stationCodes));
+  return [{
+    id: group.id,
+    name: group.name.trim() || DEFAULT_FAVORITE_GROUP_NAME,
+    stationCodes,
+    stationDirections,
+  }];
 }
 
 export function migrateFavoriteGroups(
@@ -109,12 +107,7 @@ export function migrateFavoriteGroups(
   const parsedGroups = parseFavoriteGroups(groupedValue, network);
   if (parsedGroups) return parsedGroups;
 
-  const validCodes = new Set(network.stations.map((station) => station.code));
-  const stationCodes = Array.isArray(flatValue)
-    ? [...new Set(flatValue.filter(
-      (code): code is string => typeof code === "string" && validCodes.has(code),
-    ))]
-    : [];
+  const stationCodes = parseStationCodes(flatValue, getNetworkStationCodes(network));
   return createFavoriteGroupsDocument([{
     id: DEFAULT_FAVORITE_GROUP_ID,
     name: DEFAULT_FAVORITE_GROUP_NAME,
@@ -122,6 +115,28 @@ export function migrateFavoriteGroups(
   }]);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function getNetworkStationCodes(network: NetworkConfig) {
+  return new Set(network.stations.map((station) => station.code));
+}
+
+/** Mantém apenas códigos de estação conhecidos, sem repetições e pela ordem original. */
+function parseStationCodes(value: unknown, validCodes: Set<string>): string[] {
+  if (!Array.isArray(value)) return [];
+
+  const stationCodes = value.filter(
+    (code): code is string => typeof code === "string" && validCodes.has(code),
+  );
+  return [...new Set(stationCodes)];
+}
+
+function parseStationDirections(value: unknown, allowedCodes: Set<string>): Record<string, string> {
+  if (!isRecord(value)) return {};
+
+  const stationDirections: Record<string, string> = {};
+  for (const [code, direction] of Object.entries(value)) {
+    if (allowedCodes.has(code) && typeof direction === "string") {
+      stationDirections[code] = direction;
+    }
+  }
+  return stationDirections;
 }

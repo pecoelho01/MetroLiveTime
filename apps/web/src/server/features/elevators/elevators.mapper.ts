@@ -1,66 +1,72 @@
 import { decodeHtml } from "@/app/lib/text";
 import type {
   ElevatorEquipment,
+  ElevatorStationStatus,
   ElevatorStatus,
 } from "@/server/features/elevators/elevators.types";
 
+const STATION_TITLE_PATTERN = /<div class="accordionElev__title"><div[^>]*>([^<]+)<\/div>/g;
+const TABLE_BODY_END = "</tbody>";
+
 export function parseElevatorStatus(html: string): ElevatorStatus {
-  const stationPattern =
-    /<div class="accordionElev__title"><div[^>]*>([^<]+)<\/div>/g;
-  const stationMarkers = [...html.matchAll(stationPattern)];
+  const stationMarkers = [...html.matchAll(STATION_TITLE_PATTERN)];
   const equipmentByStation = new Map<string, ElevatorEquipment[]>();
 
   stationMarkers.forEach((marker, index) => {
     const stationName = decodeHtml(marker[1]);
-    const markerIndex = marker.index || 0;
-    const nextStationIndex =
-      stationMarkers[index + 1]?.index ?? html.length;
-    const tableEndIndex = html.indexOf("</tbody>", markerIndex);
-    const blockEndIndex =
-      tableEndIndex >= 0 && tableEndIndex < nextStationIndex
-        ? tableEndIndex + 8
-        : nextStationIndex;
-    const stationHtml = html.slice(markerIndex, blockEndIndex);
-    const equipment = parseStationEquipment(stationHtml);
+    const nextMarkerIndex = stationMarkers[index + 1]?.index ?? html.length;
+    const stationHtml = sliceStationBlock(html, marker.index || 0, nextMarkerIndex);
+    const stationEquipment = parseStationEquipment(stationHtml);
 
-    if (equipment.length === 0) {
-      return;
+    if (stationEquipment.length > 0) {
+      const knownEquipment = equipmentByStation.get(stationName) || [];
+      equipmentByStation.set(stationName, addMissingEquipment(knownEquipment, stationEquipment));
     }
-
-    const uniqueEquipment = equipmentByStation.get(stationName) || [];
-
-    for (const item of equipment) {
-      const alreadyAdded = uniqueEquipment.some((existingItem) => (
-        existingItem.number === item.number
-        && existingItem.location === item.location
-      ));
-
-      if (!alreadyAdded) {
-        uniqueEquipment.push(item);
-      }
-    }
-
-    equipmentByStation.set(stationName, uniqueEquipment);
   });
 
   return {
     updatedAt: new Date().toISOString(),
     source: "Metropolitano de Lisboa",
-    stations: [...equipmentByStation].map(([name, equipment]) => {
-      const operational = equipment.filter(
-        (item) => item.operational,
-      ).length;
-      const outOfService = equipment.length - operational;
+    stations: [...equipmentByStation].map(([name, equipment]) => summarizeStation(name, equipment)),
+  };
+}
 
-      return {
-        name,
-        total: equipment.length,
-        operational,
-        outOfService,
-        status: outOfService === 0 ? "operational" : "disrupted",
-        equipment,
-      };
-    }),
+/** O bloco de uma estação termina na sua tabela ou, se não existir, no título seguinte. */
+function sliceStationBlock(html: string, markerIndex: number, nextMarkerIndex: number): string {
+  const tableEndIndex = html.indexOf(TABLE_BODY_END, markerIndex);
+  const blockEndIndex = tableEndIndex >= 0 && tableEndIndex < nextMarkerIndex
+    ? tableEndIndex + TABLE_BODY_END.length
+    : nextMarkerIndex;
+  return html.slice(markerIndex, blockEndIndex);
+}
+
+/** A página pode repetir a mesma estação; cada equipamento só é contado uma vez. */
+function addMissingEquipment(
+  knownEquipment: ElevatorEquipment[],
+  newEquipment: ElevatorEquipment[],
+): ElevatorEquipment[] {
+  const mergedEquipment = [...knownEquipment];
+  for (const elevator of newEquipment) {
+    const isAlreadyKnown = mergedEquipment.some((knownElevator) => (
+      knownElevator.number === elevator.number
+      && knownElevator.location === elevator.location
+    ));
+    if (!isAlreadyKnown) mergedEquipment.push(elevator);
+  }
+  return mergedEquipment;
+}
+
+function summarizeStation(name: string, equipment: ElevatorEquipment[]): ElevatorStationStatus {
+  const operational = equipment.filter((elevator) => elevator.operational).length;
+  const outOfService = equipment.length - operational;
+
+  return {
+    name,
+    total: equipment.length,
+    operational,
+    outOfService,
+    status: outOfService === 0 ? "operational" : "disrupted",
+    equipment,
   };
 }
 
