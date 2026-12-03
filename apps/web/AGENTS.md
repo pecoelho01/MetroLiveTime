@@ -7,9 +7,9 @@ Em caso de conflito, prevalecem as instruções deste ficheiro para este âmbito
 
 - Next.js (App Router), React, TypeScript estrito, Vitest com Testing Library e ESLint.
 - Correr os comandos a partir da raiz do repositório:
-  - `npm test`: testes Vitest;
-  - `npm run check`: `typecheck` e `lint`;
-  - `npm run dev`: servidor de desenvolvimento.
+  - `pnpm test`: testes Vitest;
+  - `pnpm check`: `typecheck` e `lint`;
+  - `pnpm dev`: servidor de desenvolvimento.
 - Os testes ficam junto do código, com o sufixo `.test.ts` ou `.test.tsx`.
 
 ## Organização

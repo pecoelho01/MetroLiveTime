@@ -3,31 +3,29 @@
   "version": "1.0.0",
   "private": true,
   "description": "Tempos, estado da rede e planeamento de viagens nos metros de Lisboa e do Porto.",
-  "workspaces": [
-    "apps/*"
-  ],
   "scripts": {
-    "setup": "npm ci && node scripts/setup-env.mjs",
-    "dev": "npm run dev:web --",
-    "dev:web": "npm --workspace @metrolivetime/web run dev --",
-    "build": "npm run build:web",
-    "build:web": "npm --workspace @metrolivetime/web run build --",
-    "start": "npm run start:web --",
-    "start:web": "npm --workspace @metrolivetime/web run start --",
-    "lint": "npm run lint:web",
-    "lint:web": "npm --workspace @metrolivetime/web run lint --",
-    "typecheck": "npm run typecheck:web",
-    "typecheck:web": "npm --workspace @metrolivetime/web run typecheck --",
-    "check": "npm run typecheck && npm run lint",
-    "test": "npm run test:web",
-    "test:web": "npm --workspace @metrolivetime/web run test --",
-    "test:coverage": "npm --workspace @metrolivetime/web run test:coverage --",
-    "test:watch": "npm --workspace @metrolivetime/web run test:watch --",
+    "setup": "pnpm install --frozen-lockfile && node scripts/setup-env.mjs",
+    "dev": "pnpm run dev:web",
+    "dev:web": "pnpm --filter @metrolivetime/web run dev",
+    "build": "pnpm run build:web",
+    "build:web": "pnpm --filter @metrolivetime/web run build",
+    "start": "pnpm run start:web",
+    "start:web": "pnpm --filter @metrolivetime/web run start",
+    "lint": "pnpm run lint:web",
+    "lint:web": "pnpm --filter @metrolivetime/web run lint",
+    "typecheck": "pnpm run typecheck:web",
+    "typecheck:web": "pnpm --filter @metrolivetime/web run typecheck",
+    "check": "pnpm run typecheck && pnpm run lint",
+    "test": "pnpm run test:web",
+    "test:web": "pnpm --filter @metrolivetime/web run test",
+    "test:coverage": "pnpm --filter @metrolivetime/web run test:coverage",
+    "test:watch": "pnpm --filter @metrolivetime/web run test:watch",
     "test:worktree-cleanup": "node --test scripts/worktree-cleanup.test.mjs",
     "worktrees:audit": "node scripts/worktree-cleanup.mjs",
     "worktrees:audit:install": "node scripts/install-worktree-audit.mjs"
   },
   "engines": {
     "node": ">=22.22.2"
-  }
+  },
+  "packageManager": "pnpm@11.29.0"
 }

@@ -22,8 +22,8 @@ Remover as secções opcionais que não tiverem conteúdo relevante.
 
 | Verificação | Resultado |
 | --- | --- |
-| `npm test` |  |
-| `npm run check` |  |
+| `pnpm test` |  |
+| `pnpm check` |  |
 
 ## Riscos e limitações
 

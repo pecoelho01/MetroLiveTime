@@ -58,7 +58,7 @@ Cada passo tem de ser concreto o suficiente para ser executado sem reinterpretar
 - [ ] <verificável por teste, comando ou inspeção>
 
 ### Validações
-- Automáticas: `npm test`, `npm run check`, ...
+- Automáticas: `pnpm test`, `pnpm check`, ...
 - Manuais ou fora do CI: ...
 
 ### Reviewers
@@ -115,7 +115,7 @@ Escolher os reviewers a partir dos ficheiros realmente alterados, e não apenas 
 | `apps/web/src/app/api/**` ou `apps/web/src/server/**` | ✔ | ✔ | ✔ |
 | `supabase/**` | ✔ | ✔ se tocar em `web-push-dispatch.ts` | ✔ |
 | Só testes | ✔ | ✔ | — |
-| `package.json` ou `package-lock.json` | ✔ | ✔ | ✔ se a dependência for usada no servidor |
+| `package.json`, `pnpm-lock.yaml` ou `pnpm-workspace.yaml` | ✔ | ✔ | ✔ se a dependência for usada no servidor |
 | `.github/workflows/**` | ✔ | — | ✔ |
 | Só documentação ou instruções de agentes | ✔ | — | — |
 

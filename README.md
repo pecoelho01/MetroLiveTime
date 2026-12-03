@@ -37,12 +37,13 @@ segunda fase; nesta versão é preservada a ordem de criação.
 ## Requisitos
 
 - Node.js 22.13 ou superior.
+- pnpm 11 (versão fixada no campo `packageManager` do `package.json`).
 - Credenciais da API do Metropolitano de Lisboa para os tempos reais.
 
 ## Instalação
 
 ```bash
-npm run setup
+pnpm run setup
 ```
 
 Este comando instala as dependências e cria `apps/web/.env.local` a partir do
@@ -53,7 +54,7 @@ Preenche apenas as variáveis necessárias no ficheiro criado.
 ## Desenvolvimento
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 A aplicação fica disponível em `http://localhost:3000`.
@@ -63,7 +64,7 @@ A aplicação fica disponível em `http://localhost:3000`.
 Para identificar worktrees T3 antigas que podem estar a ocupar espaço:
 
 ```bash
-npm run worktrees:audit
+pnpm worktrees:audit
 ```
 
 O comando apenas gera um relatório. Uma worktree só é considerada candidata
@@ -74,7 +75,7 @@ integradas e diretórios com alterações locais são preservados.
 Para instalar no macOS uma auditoria semanal ao domingo às 10:00:
 
 ```bash
-npm run worktrees:audit:install
+pnpm worktrees:audit:install
 ```
 
 O agendamento nunca ativa a remoção. Os relatórios ficam em
@@ -82,7 +83,7 @@ O agendamento nunca ativa a remoção. Os relatórios ficam em
 simulação, a remoção das candidatas pode ser iniciada explicitamente com:
 
 ```bash
-npm run worktrees:audit -- --apply
+pnpm worktrees:audit --apply
 ```
 
 Este comando não usa `--force` nem elimina as branches associadas.
@@ -90,15 +91,15 @@ Este comando não usa `--force` nem elimina as branches associadas.
 ## Produção
 
 ```bash
-npm run build
-npm start
+pnpm build
+pnpm start
 ```
 
 ## Verificação
 
 ```bash
-npm run check
-npm test
+pnpm check
+pnpm test
 ```
 
 `check` gera os tipos das rotas do Next.js, executa a validação TypeScript e
@@ -106,7 +107,7 @@ o ESLint. Os testes cobrem dados das redes, rotas de estação, sentidos dos
 comboios, planeamento de viagens, sessões administrativas e normalização das
 integrações.
 
-`npm run test:coverage` mostra a cobertura dos testes localmente.
+`pnpm test:coverage` mostra a cobertura dos testes localmente.
 
 ### Checks dos pull requests
 
@@ -155,7 +156,7 @@ Gera uma única vez um par VAPID e mantém-no estável enquanto existirem
 subscrições ativas:
 
 ```bash
-npx web-push generate-vapid-keys --json
+pnpm dlx web-push generate-vapid-keys --json
 ```
 
 Configura a chave pública no build do site e os três valores nos segredos da
@@ -269,7 +270,8 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 │       └── vitest.config.ts
 ├── supabase/                       # Migrações e monitor de interrupções
 ├── package.json                    # Coordenação do workspace
-└── package-lock.json               # Dependências do projeto
+├── pnpm-workspace.yaml             # Workspaces e builds permitidos
+└── pnpm-lock.yaml                  # Dependências do projeto
 ```
 
 ### Convenções de organização
@@ -329,19 +331,19 @@ tentativas. A função reutiliza `SUPABASE_URL`, a chave de servidor e
 acima.
 
 ```bash
-npx supabase login
-npx supabase link --project-ref yqjizvzqpzkrxvlowpnq
-npx supabase db push
-npx supabase functions deploy monitor-interruptions
+pnpm dlx --allow-build=supabase supabase login
+pnpm dlx --allow-build=supabase supabase link --project-ref yqjizvzqpzkrxvlowpnq
+pnpm dlx --allow-build=supabase supabase db push
+pnpm dlx --allow-build=supabase supabase functions deploy monitor-interruptions
 ```
 
 ## Deploy
 
-O ficheiro `vercel.json` permite que a Vercel faça o build a partir da raiz do
-repositório e recolha o resultado em `apps/web/.next`. Em alternativa, podes
-configurar `apps/web` como Root Directory do projeto e manter `.next` como
-Output Directory. Configura as variáveis de ambiente no projeto e publica
-através do repositório GitHub ou da Vercel CLI.
+O projeto da Vercel usa `apps/web` como Root Directory, com a configuração em
+`apps/web/vercel.json`. A Vercel instala as dependências do workspace pnpm a
+partir da raiz do repositório, com base no `pnpm-lock.yaml`. Configura as
+variáveis de ambiente no projeto e publica através do repositório GitHub ou da
+Vercel CLI.
 
 ## Nota
 

@@ -46,7 +46,7 @@ Os agentes abaixo guardam conhecimento específico do MetroLiveTime:
 - `implementer`: executa um plano aprovado e corre as validações, sem criar commits.
 - `reviewer`: revisão read-only de correção, contratos, regressões, segurança e diferenças entre Lisboa e Porto.
 - `integration_guardian`: revisão read-only de integrações externas, cache e segredos. Usar quando a alteração tocar em `apps/web/src/app/api`, `apps/web/src/server`, Supabase ou fornecedores externos.
-- `test_auditor`: executa `npm test` e `npm run check` e identifica lacunas de cobertura, sem alterar código.
+- `test_auditor`: executa `pnpm test` e `pnpm check` e identifica lacunas de cobertura, sem alterar código.
 
 Skills:
 

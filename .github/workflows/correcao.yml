@@ -26,23 +26,26 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Configurar Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: package.json
-          cache: npm
+          cache: pnpm
 
       - name: Instalar dependências
-        run: npm ci --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Validar tipos e lint
-        run: npm run check
+        run: pnpm check
 
       - name: Executar testes
-        run: npm test
+        run: pnpm test
 
       - name: Executar testes da limpeza de worktrees
-        run: npm run test:worktree-cleanup
+        run: pnpm test:worktree-cleanup
 
       - name: Build
-        run: npm run build
+        run: pnpm build
