@@ -62,6 +62,8 @@ function parseUser(data: unknown): User {
 - Evitar tipos desnecessários para valores triviais.
 - Preferir unions a `string` quando existir um conjunto conhecido de possibilidades.
 - Usar generics apenas quando preservarem informação de tipos ou proporcionarem reutilização real.
+- Colocar tipos e interfaces partilhados num ficheiro `*.types.ts` próprio, separado dos ficheiros com funções.
+  Um tipo usado apenas dentro de um ficheiro pode ficar nesse ficheiro.
 - Usar utility types como `Partial`, `Required`, `Pick`, `Omit`, `Readonly`, `Record`, `ReturnType` e `Parameters` quando forem apropriados.
 
 ```ts
@@ -76,6 +78,9 @@ type Status = "pending" | "active" | "disabled";
 
 ## Funções e fluxo de controlo
 
+- Declarar funções com nome usando `function nome() {}` e não `const nome = () => {}`.
+- Usar arrow functions apenas em callbacks curtos de uma linha, como `users.filter((user) => user.active)`.
+  Quando um callback tiver lógica com várias linhas, extraí-lo para uma função com nome e passá-la ao callback.
 - Evitar parâmetros booleanos cujo significado não seja claro.
 - Não declarar explicitamente o retorno quando a inferência for clara, exceto em APIs públicas ou quando melhorar a segurança.
 - Preferir `async/await` a cadeias extensas de `.then()` quando melhorar a legibilidade.
