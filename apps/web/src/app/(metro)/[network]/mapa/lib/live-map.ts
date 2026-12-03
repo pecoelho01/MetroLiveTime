@@ -7,12 +7,12 @@ import {
   destinationNames,
 } from "@/app/lib/metro/lisbon/data";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
+import { isRecord } from "@/app/lib/records";
 
 const BETWEEN_STATIONS_SECONDS = 105;
 const STATION_DWELL_SECONDS = 20;
 
 type DataRecord = Record<string, unknown>;
-type TravelDirection = "toward-start" | "toward-end";
 
 interface TrainSample {
   seconds: number;
@@ -128,10 +128,6 @@ function recordsFromPayload(payload: unknown): DataRecord[] {
   return [];
 }
 
-function isRecord(value: unknown): value is DataRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function findRecordStation(
   record: DataRecord,
   network: NetworkConfig,
@@ -183,31 +179,17 @@ function createGroupedTrain(
   network: NetworkConfig,
 ): GroupedTrain | null {
   const destinationValue = prediction.destination;
-  const line = resolveLine(
-    field(record, ["linha", "line"]),
-    destinationValue,
-    station,
-    network,
-  );
+  const line = resolveLine(field(record, ["linha", "line"]), destinationValue, station, network);
   const route = network.lineRoutes[line] || [];
   const stationIndex = route.indexOf(station.code);
-  const destinationStationCode = resolveDestinationStationCode(
-    destinationValue,
-    network,
-  );
-  const side = directionSide(
-    line,
-    station.code,
-    destinationStationCode,
-    network,
-  ) as TravelDirection | "";
+  const destinationStationCode = resolveDestinationStationCode(destinationValue, network);
+  const side = directionSide(line, station.code, destinationStationCode, network);
 
   if (!line || !route.length || stationIndex < 0 || !side) {
     return null;
   }
 
-  const directionSign = side === "toward-end" ? 1 : -1;
-  const terminalCode = directionSign > 0 ? route.at(-1) : route[0];
+  const terminalCode = side === "toward-end" ? route.at(-1) : route[0];
   if (!terminalCode) {
     return null;
   }
@@ -218,7 +200,7 @@ function createGroupedTrain(
     line,
     route,
     direction: destinationLabel(destinationValue, network),
-    directionSign,
+    directionSign: side === "toward-end" ? 1 : -1,
     destinationCode: terminalCode,
     samples: [{
       seconds: prediction.seconds,

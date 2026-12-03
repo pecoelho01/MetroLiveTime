@@ -1,3 +1,5 @@
+import { isRecord } from "@/app/lib/records";
+
 export interface ElevatorStatistics {
   operational: number;
   total: number;
@@ -48,8 +50,4 @@ function isElevatorStationStatus(
     && operational >= 0
     && total >= 0
     && operational <= total;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
