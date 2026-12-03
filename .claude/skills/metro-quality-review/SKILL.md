@@ -35,7 +35,7 @@ Não criar branches temporárias, commits, stashes, patches aplicados ou outros 
 Por defeito, lançar estes três agentes de `.claude/agents/` em paralelo. Com `agentes: <lista>`, lançar apenas os indicados. Passar a todos a mesma referência base, âmbito, lista de ficheiros e contexto mínimo do diff:
 
 - `reviewer`: correção funcional, contratos, segurança e diferenças Lisboa/Porto.
-- `test_auditor`: cobertura, `npm test` e `npm run check`.
+- `test_auditor`: cobertura, `pnpm test` e `pnpm check`.
 - `integration_guardian`: dados externos, falhas, cache e segredos.
 
 Iniciar cada agente com o respetivo `subagent_type` e sem fork do histórico. Não substituir o modelo nem o esforço definidos no ficheiro do agente. Incluir no prompt independente de cada agente todas as instruções de tarefa necessárias, a referência base, o âmbito, a lista de ficheiros e o contexto mínimo do diff.

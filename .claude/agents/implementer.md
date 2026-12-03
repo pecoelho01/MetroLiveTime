@@ -19,7 +19,7 @@ Antes de editar, ler `.agents/policies/code-quality.md`, `.agents/policies/deleg
 ## Validações
 
 - Correr as validações do plano.
-- Quando houver código alterado, correr sempre `npm test` e `npm run check` a partir da raiz do repositório.
+- Quando houver código alterado, correr sempre `pnpm test` e `pnpm check` a partir da raiz do repositório.
 - Corrigir falhas causadas pela alteração em no máximo duas tentativas. Se continuarem, devolver `bloqueado` com o output relevante.
 - Não corrigir falhas preexistentes; reportá-las.
 - Não alterar testes apenas para os fazer passar e nunca afirmar que um comando passou sem o executar.
