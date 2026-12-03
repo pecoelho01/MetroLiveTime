@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+
+allowBuilds:
+  unrs-resolver: false
+  fsevents: false
+
+verifyDepsBeforeRun: warn
