@@ -64,6 +64,10 @@ export function getNetworks(): NetworkConfig[] {
 }
 
 export function getNetworkBySlug(slug: string): NetworkConfig | null {
-  const networkId = networkIdsBySlug[slug as NetworkSlug];
-  return networkId ? networks[networkId] : null;
+  return isNetworkSlug(slug) ? networks[networkIdsBySlug[slug]] : null;
+}
+
+// `Object.hasOwn` evita aceitar chaves herdadas, como "toString", vindas do URL.
+function isNetworkSlug(slug: string): slug is NetworkSlug {
+  return Object.hasOwn(networkIdsBySlug, slug);
 }

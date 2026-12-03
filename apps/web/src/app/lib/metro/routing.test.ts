@@ -21,6 +21,7 @@ describe("rotas das redes", () => {
     expect(getNetworkBySlug("lisboa")?.id).toBe("lisbon");
     expect(getNetworkBySlug("porto")?.id).toBe("porto");
     expect(getNetworkBySlug("invalida")).toBeNull();
+    expect(getNetworkBySlug("toString")).toBeNull();
   });
 
   it("converte uma estação para slug e volta a encontrá-la", () => {
