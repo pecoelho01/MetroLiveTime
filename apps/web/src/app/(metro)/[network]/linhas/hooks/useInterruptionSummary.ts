@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { NetworkConfig } from "@/app/lib/metro/types";
+import { isRecord } from "@/app/lib/records";
 
 export interface InterruptionMetrics {
   last24Hours: number;
@@ -38,19 +39,19 @@ export function useInterruptionSummary(
       return;
     }
 
-    let cancelled = false;
+    let isCancelled = false;
 
     async function loadSummary() {
       try {
         const response = await fetch("/api/interruptions");
-        const payload = await response.json() as InterruptionSummary;
-        if (response.ok && !cancelled) {
+        const payload: unknown = await response.json();
+        if (response.ok && !isCancelled && isInterruptionSummary(payload)) {
           setSummary(payload);
         }
       } catch {
         // O estado atual continua disponível sem o histórico.
       } finally {
-        if (!cancelled) {
+        if (!isCancelled) {
           setLoading(false);
         }
       }
@@ -58,9 +59,23 @@ export function useInterruptionSummary(
 
     void loadSummary();
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, [network.id]);
 
   return { summary, loading };
+}
+
+function isInterruptionMetrics(value: unknown): value is InterruptionMetrics {
+  return isRecord(value)
+    && typeof value.last24Hours === "number"
+    && typeof value.last7Days === "number"
+    && typeof value.last30Days === "number";
+}
+
+function isInterruptionSummary(value: unknown): value is InterruptionSummary {
+  return isRecord(value)
+    && isInterruptionMetrics(value)
+    && isRecord(value.lines)
+    && Object.values(value.lines).every(isInterruptionMetrics);
 }
