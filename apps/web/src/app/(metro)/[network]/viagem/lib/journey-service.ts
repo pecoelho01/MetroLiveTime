@@ -12,6 +12,7 @@ import {
   type TransportInterface,
 } from "@/app/(metro)/[network]/viagem/lib/data";
 import { distanceInMeters } from "@/app/lib/geo";
+import { isRecord } from "@/app/lib/records";
 import type {
   Coordinates,
   DestinationSuggestion,
@@ -202,9 +203,10 @@ async function findRecommendedExit(
       lon: String(coordinates[1]),
     });
     const response = await fetch(`/api/station-exits?${searchParams}`);
-    const exits = await response.json() as RecommendedExit[];
+    const payload: unknown = await response.json();
+    const exits = Array.isArray(payload) ? payload.filter(isRecommendedExit) : [];
 
-    if (!response.ok || !Array.isArray(exits) || exits.length === 0) {
+    if (!response.ok || exits.length === 0) {
       return null;
     }
 
@@ -220,6 +222,16 @@ async function findRecommendedExit(
   } catch {
     return null;
   }
+}
+
+function isRecommendedExit(value: unknown): value is RecommendedExit {
+  return isRecord(value)
+    && typeof value.label === "string"
+    && typeof value.latitude === "number"
+    && typeof value.longitude === "number"
+    && Number.isFinite(value.latitude)
+    && Number.isFinite(value.longitude)
+    && (value.elevator === undefined || typeof value.elevator === "boolean");
 }
 
 function distanceFromExit(

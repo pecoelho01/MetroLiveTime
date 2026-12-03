@@ -13,6 +13,8 @@ import type { NetworkConfig } from "@/app/lib/metro/types";
 const MINIMUM_LOCAL_QUERY_LENGTH = 2;
 const MINIMUM_REMOTE_QUERY_LENGTH = 3;
 const REMOTE_SEARCH_DELAY_MS = 450;
+const MAXIMUM_LOCAL_SUGGESTIONS = 5;
+const MAXIMUM_SUGGESTIONS = 6;
 
 export type DestinationSearchStatus =
   | "idle"
@@ -46,16 +48,12 @@ export function useDestinationSuggestions(
 
   useEffect(() => {
     const query = input.trim();
-    const selectedCurrentValue = selection?.label === query;
+    const isCurrentSelection = selection?.label === query;
     // Repõe imediatamente as sugestões locais antes de iniciar a pesquisa remota.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSuggestions(localSuggestions);
 
-    if (!query) {
-      setStatus("idle");
-      return;
-    }
-    if (selectedCurrentValue) {
+    if (!query || isCurrentSelection) {
       setStatus("idle");
       return;
     }
@@ -74,32 +72,27 @@ export function useDestinationSuggestions(
       controller,
       timer: null,
     };
-    searchRequest.timer = window.setTimeout(async () => {
+
+    async function runRemoteSearch() {
       searchRequest.timer = null;
       try {
-        const remoteSuggestions = await searchPlacePredictions(
-          query,
-          network,
-          sessionToken,
-          controller.signal,
-        );
-        const combinedSuggestions = mergeSuggestions(
-          localSuggestions,
-          remoteSuggestions,
-        );
-
+        const remoteSuggestions = await searchPlacePredictions(query, network, sessionToken, controller.signal);
         if (controller.signal.aborted) {
           return;
         }
+
+        const combinedSuggestions = mergeSuggestions(localSuggestions, remoteSuggestions);
         setSuggestions(combinedSuggestions);
         setStatus(combinedSuggestions.length > 0 ? "results" : "empty");
       } catch (error) {
-        if (controller.signal.aborted) {
-          return;
+        if (!controller.signal.aborted) {
+          setStatus(searchErrorStatus(error));
         }
-        setStatus(searchErrorStatus(error));
       }
-    }, REMOTE_SEARCH_DELAY_MS);
+    }
+
+    // Espera que o utilizador pare de escrever para não gastar pedidos à Google Places.
+    searchRequest.timer = window.setTimeout(runRemoteSearch, REMOTE_SEARCH_DELAY_MS);
     activeSearch.current = searchRequest;
 
     return () => {
@@ -110,16 +103,14 @@ export function useDestinationSuggestions(
     };
   }, [input, localSuggestions, network, selection?.label, sessionToken]);
 
-  return {
-    suggestions,
-    status,
-    clearSuggestions: () => {
-      cancelDestinationSearch(activeSearch.current);
-      activeSearch.current = null;
-      setSuggestions([]);
-      setStatus("idle");
-    },
-  };
+  function clearSuggestions() {
+    cancelDestinationSearch(activeSearch.current);
+    activeSearch.current = null;
+    setSuggestions([]);
+    setStatus("idle");
+  }
+
+  return { suggestions, status, clearSuggestions };
 }
 
 export function cancelDestinationSearch(
@@ -146,7 +137,7 @@ export function mergeSuggestions(
     (suggestion) => !localNames.has(normalizeText(suggestion.name)),
   );
 
-  return [...localSuggestions, ...uniqueRemoteSuggestions].slice(0, 6);
+  return [...localSuggestions, ...uniqueRemoteSuggestions].slice(0, MAXIMUM_SUGGESTIONS);
 }
 
 function findLocalSuggestions(
@@ -166,7 +157,7 @@ function findLocalSuggestions(
       const suggestion = createStationSuggestion(station, network);
       return suggestion ? [suggestion] : [];
     })
-    .slice(0, 5);
+    .slice(0, MAXIMUM_LOCAL_SUGGESTIONS);
 }
 
 function searchErrorStatus(error: unknown): DestinationSearchStatus {
