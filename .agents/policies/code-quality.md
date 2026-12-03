@@ -20,11 +20,13 @@ Todo o código produzido ou alterado deve respeitar as seguintes regras:
 * Não reestruturar partes do projeto que não estejam relacionadas com a tarefa.
 * Não alterar código funcional sem uma justificação clara.
 * Fazer apenas as alterações necessárias para concluir corretamente o pedido.
-* Evitar duplicação relevante de código, sem criar abstrações prematuras.
+* Evitar código repetido: quando a mesma lógica aparecer duas ou mais vezes, extraí-la para uma função com um nome claro, sem criar abstrações prematuras.
 * Usar nomes claros e descritivos para variáveis, funções, classes, tipos e ficheiros.
 * Evitar abreviações pouco evidentes.
 * Evitar nomes genéricos como `data`, `value`, `item`, `temp`, `obj` ou `result` quando for possível usar um nome mais específico.
-* Manter funções pequenas e focadas numa única responsabilidade.
+* Manter funções pequenas e focadas numa única responsabilidade, com um máximo de 40 a 50 linhas.
+* Dividir uma função quando precisar de comentários para separar "secções" internas.
+* Limitar as funções a um máximo de 5 parâmetros. Acima disso, agrupar os parâmetros num objeto com um tipo nomeado.
 * Dividir funções extensas quando isso melhorar claramente a compreensão do código.
 * Evitar funções demasiado fragmentadas que obriguem o leitor a navegar constantemente entre vários ficheiros.
 * Reduzir níveis excessivos de indentação.
