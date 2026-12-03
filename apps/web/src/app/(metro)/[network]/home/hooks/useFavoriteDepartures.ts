@@ -20,84 +20,100 @@ export function useFavoriteDepartures(
   const [departures, setDepartures] = useState<Record<string, FavoriteDepartureState>>({});
 
   useEffect(() => {
-    let cancelled = false;
+    let isCancelled = false;
     const activeControllers = new Map<string, AbortController>();
 
-    const setStationState = (station: Station, state: FavoriteDepartureState) => {
-      if (!cancelled) {
+    function setStationState(station: Station, state: FavoriteDepartureState) {
+      if (!isCancelled) {
         setDepartures((current) => ({ ...current, [station.code]: state }));
       }
-    };
+    }
 
-    const loadStation = async (station: Station): Promise<void> => {
+    async function loadStation(station: Station) {
       activeControllers.get(station.code)?.abort();
 
       if (network.dataMode === "estimated") {
-        setStationState(station, {
-          groups: createDepartureGroups([], station, network),
-          loading: false,
-          estimatedFallback: true,
-        });
+        setStationState(station, createEstimatedState(station, network));
         return;
       }
 
       const controller = new AbortController();
       activeControllers.set(station.code, controller);
-      const timeout = window.setTimeout(
-        () => controller.abort(),
-        FAVORITE_DEPARTURES_TIMEOUT_MS,
-      );
+      const timeout = window.setTimeout(() => controller.abort(), FAVORITE_DEPARTURES_TIMEOUT_MS);
 
       try {
-        const response = await fetch(
-          `/api/waiting/${encodeURIComponent(station.code)}`,
-          { cache: "no-store", signal: controller.signal },
-        );
-        const payload: unknown = await response.json();
-        if (!response.ok) throw new Error("Falha nos tempos");
-        const groups = createDepartureGroups(payload, station, network);
+        const groups = await fetchLiveDepartureGroups(station, network, controller.signal);
         setStationState(station, {
           groups,
           loading: false,
           estimatedFallback: !groups.some((group) => group.source === "live"),
         });
       } catch {
+        // Um pedido substituído por outro mais recente não deve sobrepor o seu resultado.
         if (activeControllers.get(station.code) !== controller) return;
-        setStationState(station, {
-          groups: createDepartureGroups([], station, network),
-          loading: false,
-          estimatedFallback: true,
-        });
+        setStationState(station, createEstimatedState(station, network));
       } finally {
         window.clearTimeout(timeout);
         if (activeControllers.get(station.code) === controller) {
           activeControllers.delete(station.code);
         }
       }
-    };
+    }
 
-    const refresh = (force = false) => {
-      if (!force && document.hidden) return;
+    function refreshAllStations() {
       stations.forEach((station) => { void loadStation(station); });
-    };
+    }
 
-    const initial = Object.fromEntries(stations.map((station) => [station.code, {
-      groups: [],
-      loading: true,
-      estimatedFallback: network.dataMode === "estimated",
-    }]));
+    function refreshVisibleStations() {
+      if (!document.hidden) refreshAllStations();
+    }
+
     // Os cartões são independentes: cada resposta atualiza apenas a sua estação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDepartures(initial);
-    refresh(true);
+    setDepartures(createLoadingStates(stations, network));
+    refreshAllStations();
 
-    const timer = window.setInterval(refresh, FAVORITE_DEPARTURES_REFRESH_MS);
+    const timer = window.setInterval(refreshVisibleStations, FAVORITE_DEPARTURES_REFRESH_MS);
     return () => {
-      cancelled = true;
+      isCancelled = true;
       window.clearInterval(timer);
       activeControllers.forEach((controller) => controller.abort());
     };
   }, [network, stations]);
 
   return departures;
+}
+
+async function fetchLiveDepartureGroups(
+  station: Station,
+  network: NetworkConfig,
+  signal: AbortSignal,
+) {
+  const response = await fetch(
+    `/api/waiting/${encodeURIComponent(station.code)}`,
+    { cache: "no-store", signal },
+  );
+  const payload: unknown = await response.json();
+  if (!response.ok) throw new Error("Falha nos tempos");
+  return createDepartureGroups(payload, station, network);
+}
+
+function createEstimatedState(station: Station, network: NetworkConfig): FavoriteDepartureState {
+  return {
+    groups: createDepartureGroups([], station, network),
+    loading: false,
+    estimatedFallback: true,
+  };
+}
+
+function createLoadingStates(
+  stations: Station[],
+  network: NetworkConfig,
+): Record<string, FavoriteDepartureState> {
+  const loadingState: FavoriteDepartureState = {
+    groups: [],
+    loading: true,
+    estimatedFallback: network.dataMode === "estimated",
+  };
+  return Object.fromEntries(stations.map((station) => [station.code, loadingState]));
 }
