@@ -1,6 +1,7 @@
 import { getNetworkBySlug } from "@/app/lib/metro/config";
 import type { NetworkSlug } from "@/app/lib/metro/types";
 import {
+  asRecord,
   createHttpError,
   requestText,
   type ExternalRequestOptions,
@@ -17,6 +18,11 @@ type RequestFunction = (
   url: string,
   options?: ExternalRequestOptions,
 ) => ReturnType<typeof requestText>;
+
+interface WebPushRpcDependencies {
+  environment?: NodeJS.ProcessEnv;
+  request?: RequestFunction;
+}
 
 export interface WebPushNotificationPreferences {
   installationId: string;
@@ -55,10 +61,10 @@ export function parseWebPushNotificationPreferences(
       message: "Esta rede não suporta alertas de estado em tempo real.",
     });
   }
-  if (
-    lines.length > networkConfig.statusLines.length
-    || !lines.every((line) => typeof line === "string" && networkConfig.statusLines.includes(line))
-  ) {
+  const selectedLines = lines.filter(
+    (line): line is string => typeof line === "string" && networkConfig.statusLines.includes(line),
+  );
+  if (lines.length > networkConfig.statusLines.length || selectedLines.length !== lines.length) {
     throw createHttpError("A seleção de linhas é inválida.", 400, {
       error: "invalid_notification_lines",
       message: "A seleção de linhas é inválida.",
@@ -70,7 +76,7 @@ export function parseWebPushNotificationPreferences(
     installationId,
     enabled,
     network: networkConfig.slug,
-    lines: [...new Set(lines as string[])],
+    lines: [...new Set(selectedLines)],
     subscription: parsedSubscription,
   };
 }
@@ -88,10 +94,7 @@ export function parseWebPushSubscriptionRemoval(
 
 export async function saveWebPushNotificationPreferences(
   preferences: WebPushNotificationPreferences,
-  dependencies: {
-    environment?: NodeJS.ProcessEnv;
-    request?: RequestFunction;
-  } = {},
+  dependencies: WebPushRpcDependencies = {},
 ): Promise<void> {
   await callWebPushRpc(
     SET_WEB_PUSH_PREFERENCES_RPC,
@@ -113,10 +116,7 @@ export async function saveWebPushNotificationPreferences(
 
 export async function removeWebPushNotificationSubscription(
   installationId: string,
-  dependencies: {
-    environment?: NodeJS.ProcessEnv;
-    request?: RequestFunction;
-  } = {},
+  dependencies: WebPushRpcDependencies = {},
 ): Promise<void> {
   await callWebPushRpc(
     DELETE_WEB_PUSH_SUBSCRIPTION_RPC,
@@ -126,10 +126,10 @@ export async function removeWebPushNotificationSubscription(
 }
 
 function parseSubscription(subscription: unknown): WebPushNotificationPreferences["subscription"] {
-  if (typeof subscription !== "object" || subscription === null || Array.isArray(subscription)) {
+  const subscriptionRecord = asRecord(subscription);
+  if (!subscriptionRecord) {
     throw invalidPreferencesError();
   }
-  const subscriptionRecord = subscription as Record<string, unknown>;
   requireOnlyKeys(subscriptionRecord, ["endpoint", "expirationTime", "keys"]);
 
   const { endpoint, expirationTime, keys } = subscriptionRecord;
@@ -143,9 +143,6 @@ function parseSubscription(subscription: unknown): WebPushNotificationPreference
       || expirationTime < 0
       || expirationTime > 8_640_000_000_000_000
     ))
-    || typeof keys !== "object"
-    || keys === null
-    || Array.isArray(keys)
   ) {
     throw invalidPreferencesError();
   }
@@ -160,7 +157,10 @@ function parseSubscription(subscription: unknown): WebPushNotificationPreference
     throw invalidPreferencesError();
   }
 
-  const keyRecord = keys as Record<string, unknown>;
+  const keyRecord = asRecord(keys);
+  if (!keyRecord) {
+    throw invalidPreferencesError();
+  }
   requireOnlyKeys(keyRecord, ["auth", "p256dh"]);
   const { auth, p256dh } = keyRecord;
   if (!isSubscriptionKey(auth, 16) || !isSubscriptionKey(p256dh, 64)) {
@@ -241,10 +241,7 @@ async function callWebPushRpc(
   {
     environment = process.env,
     request = requestText,
-  }: {
-    environment?: NodeJS.ProcessEnv;
-    request?: RequestFunction;
-  },
+  }: WebPushRpcDependencies,
 ): Promise<void> {
   const { key, url } = webPushSupabaseConfiguration(environment);
   const response = await request(`${url}/rest/v1/rpc/${rpcName}`, {

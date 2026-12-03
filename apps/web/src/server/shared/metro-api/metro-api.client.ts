@@ -5,6 +5,7 @@ const METRO_API_BASE_URL =
   "https://api.metrolisboa.pt:8243/estadoServicoML/1.0.1";
 const METRO_TOKEN_URL = "https://api.metrolisboa.pt:8243/token";
 const TOKEN_EXPIRY_MARGIN_MS = 30_000;
+const DEFAULT_TOKEN_LIFETIME_SECONDS = 3_600;
 // A API do Metro não envia a cadeia completa; mantém esta exceção limitada a este host.
 const metroHttpsAgent = new https.Agent({
   rejectUnauthorized: false,
@@ -52,57 +53,59 @@ export class MetroApiClient {
       return process.env.METRO_API_TOKEN;
     }
 
-    if (
-      !process.env.METRO_CONSUMER_KEY
-      || !process.env.METRO_CONSUMER_SECRET
-    ) {
-      throw createHttpError(
-        "Define as credenciais do Metro para consultar os tempos reais.",
-        503,
-        { error: "missing_credentials" },
-      );
-    }
-
-    if (
-      this.cachedAccessToken
-      && Date.now()
-        < this.cachedAccessToken.expiresAt - TOKEN_EXPIRY_MARGIN_MS
-    ) {
+    const encodedCredentials = encodeConsumerCredentials();
+    if (this.cachedAccessToken && !isAboutToExpire(this.cachedAccessToken)) {
       return this.cachedAccessToken.value;
     }
 
-    const credentials = Buffer
-      .from(
-        `${process.env.METRO_CONSUMER_KEY}:${process.env.METRO_CONSUMER_SECRET}`,
-      )
-      .toString("base64");
-    const token = await fetchJson<MetroAccessToken>(METRO_TOKEN_URL, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        authorization: `Basic ${credentials}`,
-        "content-type": "application/x-www-form-urlencoded",
-      },
-      body: "grant_type=client_credentials",
-      timeout,
-      agent: metroHttpsAgent,
-    });
-
-    if (!token.access_token) {
-      throw createHttpError(
-        "A API do Metro não devolveu access_token.",
-        502,
-        token,
-      );
-    }
-
-    this.cachedAccessToken = {
-      value: token.access_token,
-      expiresAt: Date.now() + Number(token.expires_in || 3_600) * 1_000,
-    };
-
+    this.cachedAccessToken = await requestAccessToken(encodedCredentials, timeout);
     return this.cachedAccessToken.value;
   }
+}
+
+function encodeConsumerCredentials(): string {
+  const consumerKey = process.env.METRO_CONSUMER_KEY;
+  const consumerSecret = process.env.METRO_CONSUMER_SECRET;
+  if (!consumerKey || !consumerSecret) {
+    throw createHttpError(
+      "Define as credenciais do Metro para consultar os tempos reais.",
+      503,
+      { error: "missing_credentials" },
+    );
+  }
+
+  return Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
+}
+
+function isAboutToExpire(accessToken: CachedAccessToken): boolean {
+  return Date.now() >= accessToken.expiresAt - TOKEN_EXPIRY_MARGIN_MS;
+}
+
+async function requestAccessToken(
+  encodedCredentials: string,
+  timeout: number | undefined,
+): Promise<CachedAccessToken> {
+  const token = await fetchJson<MetroAccessToken>(METRO_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      authorization: `Basic ${encodedCredentials}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: "grant_type=client_credentials",
+    timeout,
+    agent: metroHttpsAgent,
+  });
+
+  if (!token.access_token) {
+    throw createHttpError("A API do Metro não devolveu access_token.", 502, token);
+  }
+
+  const lifetimeSeconds = Number(token.expires_in || DEFAULT_TOKEN_LIFETIME_SECONDS);
+  return {
+    value: token.access_token,
+    expiresAt: Date.now() + lifetimeSeconds * 1_000,
+  };
 }
 
 function remainingTimeout(deadline: number | null): number | undefined {

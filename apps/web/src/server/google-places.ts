@@ -1,6 +1,6 @@
 import { getNetworkById } from "@/app/lib/metro/config";
 import type { NetworkId } from "@/app/lib/metro/types";
-import { asRecord, createHttpError, fetchJson } from "@/server/http";
+import { asRecord, createHttpError, fetchJson, readHttpError } from "@/server/http";
 
 const GOOGLE_PLACES_AUTOCOMPLETE_URL =
   "https://places.googleapis.com/v1/places:autocomplete";
@@ -94,30 +94,8 @@ export async function getGooglePlaceDetails(
       "x-goog-fieldmask": "id,formattedAddress,location,types",
     },
   });
-  const record = asRecord(response);
-  const location = asRecord(record?.location);
-  const latitude = location?.latitude;
-  const longitude = location?.longitude;
-  const types = record?.types;
-  const responsePlaceId = record?.id;
-  const formattedAddress = record?.formattedAddress;
-
-  if (
-    !record
-    || typeof latitude !== "number"
-    || typeof longitude !== "number"
-    || !Number.isFinite(latitude)
-    || !Number.isFinite(longitude)
-    || (responsePlaceId !== undefined && typeof responsePlaceId !== "string")
-    || (formattedAddress !== undefined && typeof formattedAddress !== "string")
-    || (types !== undefined && (
-      !Array.isArray(types)
-      || !types.every((placeType) => typeof placeType === "string")
-    ))
-  ) {
-    throw invalidPlacesResponse();
-  }
-  if (!coordinatesWithinNetwork(latitude, longitude, network)) {
+  const placeDetails = parsePlaceDetailsResponse(response, normalizedPlaceId);
+  if (!coordinatesWithinNetwork(placeDetails.latitude, placeDetails.longitude, network)) {
     throw createHttpError(
       "O destino selecionado fica fora da área desta rede.",
       422,
@@ -125,12 +103,38 @@ export async function getGooglePlaceDetails(
     );
   }
 
+  return placeDetails;
+}
+
+function parsePlaceDetailsResponse(
+  response: unknown,
+  requestedPlaceId: string,
+): GooglePlaceDetailsResult {
+  const placeRecord = asRecord(response);
+  const location = asRecord(placeRecord?.location);
+  const latitude = location?.latitude;
+  const longitude = location?.longitude;
+  const responsePlaceId = placeRecord?.id;
+  const formattedAddress = placeRecord?.formattedAddress;
+
+  if (
+    !placeRecord
+    || typeof latitude !== "number"
+    || typeof longitude !== "number"
+    || !Number.isFinite(latitude)
+    || !Number.isFinite(longitude)
+    || (responsePlaceId !== undefined && typeof responsePlaceId !== "string")
+    || (formattedAddress !== undefined && typeof formattedAddress !== "string")
+  ) {
+    throw invalidPlacesResponse();
+  }
+
   return {
-    placeId: responsePlaceId?.trim() || normalizedPlaceId,
+    placeId: responsePlaceId?.trim() || requestedPlaceId,
     address: formattedAddress?.trim() || "",
     latitude,
     longitude,
-    placeType: firstPlaceType(types as string[] | undefined),
+    placeType: firstPlaceType(parseOptionalPlaceTypes(placeRecord.types)),
   };
 }
 
@@ -141,7 +145,7 @@ async function requestGooglePlacesJson(
   try {
     return await fetchJson<unknown>(url, options);
   } catch (error) {
-    const status = Number((error as { status?: unknown }).status);
+    const { status } = readHttpError(error);
 
     if (status === 429) {
       throw createHttpError(
@@ -257,47 +261,43 @@ function parseAutocompleteResponse(
     throw invalidPlacesResponse();
   }
 
-  return suggestions.map((suggestion) => {
-    const suggestionRecord = asRecord(suggestion);
-    const prediction = asRecord(suggestionRecord?.placePrediction);
-    const structuredFormat = asRecord(prediction?.structuredFormat);
-    const mainText = asRecord(structuredFormat?.mainText);
-    const secondaryText = structuredFormat?.secondaryText === undefined
-      ? null
-      : asRecord(structuredFormat.secondaryText);
-    const placeId = typeof prediction?.placeId === "string"
-      ? prediction.placeId.trim()
-      : "";
-    const name = typeof mainText?.text === "string"
-      ? mainText.text.trim()
-      : "";
-    const address = typeof secondaryText?.text === "string"
-      ? secondaryText.text.trim()
-      : "";
-    const types = prediction?.types === undefined
-      ? undefined
-      : prediction.types;
+  return suggestions.map(parsePlacePrediction);
+}
 
-    if (
-      !PLACE_ID_PATTERN.test(placeId)
-      || !name
-      || (secondaryText !== null && typeof secondaryText.text !== "string")
-      || (types !== undefined && (
-        !Array.isArray(types)
-        || !types.every((placeType) => typeof placeType === "string")
-      ))
-      || (structuredFormat?.secondaryText !== undefined && !secondaryText)
-    ) {
-      throw invalidPlacesResponse();
-    }
+function parsePlacePrediction(suggestion: unknown): GooglePlacePredictionResult {
+  const prediction = asRecord(asRecord(suggestion)?.placePrediction);
+  const structuredFormat = asRecord(prediction?.structuredFormat);
+  const mainText = asRecord(structuredFormat?.mainText);
+  const hasSecondaryText = structuredFormat?.secondaryText !== undefined;
+  const secondaryText = hasSecondaryText ? asRecord(structuredFormat?.secondaryText) : null;
+  const placeId = typeof prediction?.placeId === "string" ? prediction.placeId.trim() : "";
+  const name = typeof mainText?.text === "string" ? mainText.text.trim() : "";
 
-    return {
-      placeId,
-      name,
-      address,
-      placeType: firstPlaceType(types as string[] | undefined),
-    };
-  });
+  if (
+    !PLACE_ID_PATTERN.test(placeId)
+    || !name
+    || (hasSecondaryText && typeof secondaryText?.text !== "string")
+  ) {
+    throw invalidPlacesResponse();
+  }
+
+  return {
+    placeId,
+    name,
+    address: typeof secondaryText?.text === "string" ? secondaryText.text.trim() : "",
+    placeType: firstPlaceType(parseOptionalPlaceTypes(prediction?.types)),
+  };
+}
+
+/** `types` é opcional na resposta, mas quando existe tem de ser uma lista de strings. */
+function parseOptionalPlaceTypes(types: unknown): string[] | undefined {
+  if (types === undefined) return undefined;
+
+  const isStringList = Array.isArray(types)
+    && types.every((placeType) => typeof placeType === "string");
+  if (!isStringList) throw invalidPlacesResponse();
+
+  return types;
 }
 
 function invalidPlacesResponse(): Error {

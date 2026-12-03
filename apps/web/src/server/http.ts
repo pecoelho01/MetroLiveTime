@@ -1,5 +1,6 @@
 import http from "node:http";
 import https from "node:https";
+import { isRecord } from "@/app/lib/records";
 
 export interface ExternalRequestOptions {
   method?: string;
@@ -91,9 +92,7 @@ export function createHttpError(message: string, status = 500, payload?: unknown
 }
 
 export function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
+  return isRecord(value) ? value : null;
 }
 
 export async function requestJsonRecord(
@@ -102,39 +101,16 @@ export async function requestJsonRecord(
 ): Promise<Record<string, unknown>> {
   const contentLength = Number(request.headers.get("content-length"));
   if (maximumBytes && Number.isFinite(contentLength) && contentLength > maximumBytes) {
-    throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
-      error: "request_too_large",
-    });
+    throw createRequestTooLargeError();
   }
 
   let requestBody: string;
   try {
-    if (!maximumBytes || !request.body) {
-      requestBody = await request.text();
-    } else {
-      const reader = request.body.getReader();
-      const decoder = new TextDecoder();
-      const chunks: string[] = [];
-      let totalBytes = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        totalBytes += value.byteLength;
-        if (totalBytes > maximumBytes) {
-          await reader.cancel().catch(() => undefined);
-          throw createHttpError("O corpo do pedido é demasiado grande.", 413, {
-            error: "request_too_large",
-          });
-        }
-        chunks.push(decoder.decode(value, { stream: true }));
-      }
-
-      requestBody = chunks.join("") + decoder.decode();
-    }
+    requestBody = maximumBytes && request.body
+      ? await readLimitedBody(request.body, maximumBytes)
+      : await request.text();
   } catch (error) {
-    if (asRecord(error)?.status === 413) throw error;
+    if (readHttpError(error).status === 413) throw error;
     throw createHttpError("O corpo do pedido não contém JSON válido.", 400);
   }
 
@@ -152,6 +128,37 @@ export async function requestJsonRecord(
   return record;
 }
 
+/**
+ * Lê o corpo em streaming e interrompe a leitura assim que excede o limite,
+ * porque o cabeçalho content-length pode faltar ou ser falso.
+ */
+async function readLimitedBody(body: ReadableStream<Uint8Array>, maximumBytes: number): Promise<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const chunks: string[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value: chunk } = await reader.read();
+    if (done) break;
+
+    totalBytes += chunk.byteLength;
+    if (totalBytes > maximumBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw createRequestTooLargeError();
+    }
+    chunks.push(decoder.decode(chunk, { stream: true }));
+  }
+
+  return chunks.join("") + decoder.decode();
+}
+
+function createRequestTooLargeError(): HttpError {
+  return createHttpError("O corpo do pedido é demasiado grande.", 413, {
+    error: "request_too_large",
+  });
+}
+
 export function requestStringField(
   record: Record<string, unknown>,
   field: string,
@@ -165,13 +172,29 @@ export function requestStringField(
   return fieldValue;
 }
 
+/**
+ * Lê status, mensagem e payload de um erro capturado sem assumir o seu tipo.
+ * Qualquer valor pode ser lançado, incluindo `null` ou uma string.
+ */
+export function readHttpError(error: unknown): Partial<Pick<HttpError, "status" | "message" | "payload">> {
+  const errorRecord = asRecord(error);
+  return {
+    status: Number(errorRecord?.status) || undefined,
+    message: typeof errorRecord?.message === "string" ? errorRecord.message : undefined,
+    payload: errorRecord?.payload,
+  };
+}
+
 export function errorResponse(error: unknown): Response {
-  const httpError = error as Partial<HttpError>;
-  const status = Number(httpError.status) || 500;
+  const httpError = readHttpError(error);
+  const status = httpError.status || 500;
   const payload = asRecord(httpError.payload);
   const body = payload?.error
     ? payload
-    : { error: status >= 500 ? "upstream_error" : "invalid_request", message: httpError.message || "Erro inesperado." };
+    : {
+      error: status >= 500 ? "upstream_error" : "invalid_request",
+      message: httpError.message || "Erro inesperado.",
+    };
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
