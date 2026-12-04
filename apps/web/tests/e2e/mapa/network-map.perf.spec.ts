@@ -1,9 +1,10 @@
 import { expect, test } from "../fixtures/test";
 import { measureFrameRate, throttleLikeMobileDevice } from "../helpers/perf";
 
-// Limites iniciais folgados, iguais aos do início; apertar depois de ver valores estáveis no CI.
-const MINIMUM_PAN_FPS = 40;
-const MAXIMUM_DROPPED_FRAMES = 8;
+// No runner do GitHub (renderização por software em 1280 px) o arrastar mediu 33–35 fps; localmente ~60 fps.
+// O limite serve para apanhar regressões graves, não para medir o desempenho num dispositivo real.
+const MINIMUM_PAN_FPS = 25;
+const MAXIMUM_DROPPED_FRAMES = 15;
 const PAN_STEPS = 20;
 const PAN_STEP_PX = 15;
 

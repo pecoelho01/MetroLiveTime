@@ -1,4 +1,4 @@
-import { test as base } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 import { mockMetroApi } from "./api-mocks";
 
 /** Meio-dia em Lisboa (inverno, UTC+0), dentro do horário de serviço do metro. */
@@ -15,11 +15,29 @@ interface E2eOptions {
  */
 export const test = base.extend<E2eOptions & { stableEnvironment: void }>({
   hasFixedClock: [true, { option: true }],
-  stableEnvironment: [async ({ page, hasFixedClock }, use) => {
+  // O segundo argumento chama-se `provideFixture` (e não `use`) para o ESLint não o confundir com um hook do React.
+  page: async ({ page }, provideFixture) => {
+    waitForHydrationOnNavigation(page);
+    await provideFixture(page);
+  },
+  stableEnvironment: [async ({ page, hasFixedClock }, provideFixture) => {
     if (hasFixedClock) await page.clock.setFixedTime(SERVICE_HOURS_INSTANT);
     await mockMetroApi(page);
-    await use();
+    await provideFixture();
   }, { auto: true }],
 });
+
+/**
+ * O React só liga os eventos depois de o JavaScript da página carregar (hidratação). Num runner lento, escrever
+ * num campo antes disso perde o valor, porque o React repõe o estado inicial. Por isso, por defeito,
+ * `goto` e `reload` esperam que a rede fique parada; um teste pode pedir outro `waitUntil`.
+ */
+function waitForHydrationOnNavigation(page: Page) {
+  const navigateWithoutWaiting = page.goto.bind(page);
+  const reloadWithoutWaiting = page.reload.bind(page);
+
+  page.goto = (url, options) => navigateWithoutWaiting(url, { waitUntil: "networkidle", ...options });
+  page.reload = (options) => reloadWithoutWaiting({ waitUntil: "networkidle", ...options });
+}
 
 export { expect } from "@playwright/test";
