@@ -4,7 +4,7 @@ Regras para `apps/web/src/app/api/`. Complementam `apps/web/AGENTS.md` e `apps/w
 
 ## Responsabilidade
 
-- Manter os Route Handlers finos: declarar `export const runtime = "nodejs"` e delegar num controller ou função de `@/server`.
+- Manter os Route Handlers finos: declarar `export const runtime = "nodejs"` e delegar num controller de `@/server/features/<feature>/`.
 - Não colocar aqui lógica de negócio, pedidos a fornecedores externos nem leitura de segredos.
 - Quando o handler tiver lógica própria, envolvê-la em `try/catch` e devolver erros com `errorResponse`.
 

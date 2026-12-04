@@ -13,7 +13,7 @@ Antes de editar, ler `.agents/policies/code-quality.md`, `.agents/policies/deleg
 ## Âmbito
 
 - Alterar apenas os ficheiros do plano.
-- Testes junto dos ficheiros alterados podem ser acrescentados, desde que sejam declarados em `Desvios ao plano`.
+- Testes em `apps/web/tests/` correspondentes aos ficheiros alterados podem ser acrescentados, desde que sejam declarados em `Desvios ao plano`.
 - Se for preciso tocar noutra área, alterar um contrato não previsto ou adicionar uma dependência, parar e devolver `bloqueado` com o motivo.
 
 ## Validações

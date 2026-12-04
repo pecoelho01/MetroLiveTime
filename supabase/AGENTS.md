@@ -20,6 +20,6 @@ Regras para `supabase/`. Complementam o `AGENTS.md` da raiz.
 
 - `monitor-interruptions` tem `verify_jwt = false` e protege-se com o cabeçalho `x-cron-secret`; manter essa verificação antes de qualquer operação.
 - Ler segredos apenas com `Deno.env.get` e nunca os registar em logs nem os devolver em respostas.
-- `web-push-dispatch.ts` é testado por `apps/web/src/server/web-push-dispatch.test.ts`; manter o módulo sem dependências exclusivas do Deno para continuar testável pelo Vitest.
+- `web-push-dispatch.ts` é testado por `apps/web/tests/server/web-push-dispatch.test.ts`; manter o módulo sem dependências exclusivas do Deno para continuar testável pelo Vitest.
 - O resto da function não é validado pelo CI; indicar esta limitação quando for alterado.
 - Não fazer deploy de functions sem autorização explícita.
