@@ -3,7 +3,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getNetworkById } from "@/app/lib/metro/config";
-import { useFavoriteGroups } from "./useFavoriteGroups";
+import { useFavoriteGroups } from "@/app/(metro)/[network]/home/hooks/useFavoriteGroups";
 
 afterEach(() => {
   cleanup();

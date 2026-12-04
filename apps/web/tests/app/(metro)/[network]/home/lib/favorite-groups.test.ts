@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrateFavoriteGroups, parseFavoriteGroups } from "./favorite-groups";
+import { migrateFavoriteGroups, parseFavoriteGroups } from "@/app/(metro)/[network]/home/lib/favorite-groups";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const network = {

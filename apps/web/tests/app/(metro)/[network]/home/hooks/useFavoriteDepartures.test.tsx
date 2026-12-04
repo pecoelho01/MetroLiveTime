@@ -2,7 +2,7 @@
 
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useFavoriteDepartures } from "./useFavoriteDepartures";
+import { useFavoriteDepartures } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
 import { getNetworkById } from "@/app/lib/metro/config";
 
 afterEach(() => {

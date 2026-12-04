@@ -2,8 +2,8 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SaveStationMenu } from "./StationPicker";
-import { StationPicker } from "./StationPicker";
+import { SaveStationMenu } from "@/app/(metro)/[network]/home/ui/StationPicker";
+import { StationPicker } from "@/app/(metro)/[network]/home/ui/StationPicker";
 import { getNetworkById } from "@/app/lib/metro/config";
 import type { DeparturesViewState } from "@/app/(metro)/[network]/home/lib/types";
 import type { FavoriteDepartureState } from "@/app/(metro)/[network]/home/hooks/useFavoriteDepartures";
