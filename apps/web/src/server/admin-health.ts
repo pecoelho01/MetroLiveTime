@@ -13,7 +13,7 @@ import { elevatorsService } from "@/server/features/elevators/elevators.service"
 import { lineStatusService } from "@/server/features/line-status/line-status.service";
 import { isWaitingPayload } from "@/server/features/stations/stations.mapper";
 import { stationsService } from "@/server/features/stations/stations.service";
-import { getInterruptionSummary } from "@/server/interruptions";
+import { getInterruptionSummary } from "@/server/features/interruptions/interruptions.service";
 import { asRecord, createHttpError, readHttpError } from "@/server/http";
 
 const LISBON_NETWORK = getNetworkById("lisbon");
