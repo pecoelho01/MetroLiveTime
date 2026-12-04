@@ -20,10 +20,7 @@ export class ElevatorsService {
   constructor(private readonly gateway: ElevatorsGateway) {}
 
   async getStatus(): Promise<ElevatorStatus> {
-    if (
-      this.cachedStatus
-      && Date.now() < this.cachedStatus.expiresAt
-    ) {
+    if (this.cachedStatus && Date.now() < this.cachedStatus.expiresAt) {
       return this.cachedStatus.value;
     }
 
@@ -44,16 +41,10 @@ export class ElevatorsService {
     const status = parseElevatorStatus(html);
 
     if (status.stations.length === 0) {
-      throw createHttpError(
-        "O Metro não devolveu o estado dos elevadores.",
-        502,
-      );
+      throw createHttpError("O Metro não devolveu o estado dos elevadores.", 502);
     }
 
-    this.cachedStatus = {
-      value: status,
-      expiresAt: Date.now() + ELEVATOR_STATUS_CACHE_MS,
-    };
+    this.cachedStatus = { value: status, expiresAt: Date.now() + ELEVATOR_STATUS_CACHE_MS };
 
     return status;
   }

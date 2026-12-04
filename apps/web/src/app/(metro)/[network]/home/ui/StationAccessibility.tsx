@@ -27,17 +27,11 @@ interface AccessibilityDetails {
   source: string;
 }
 
-export function StationAccessibility({
-  station,
-  network,
-}: {
+export function StationAccessibility({ station, network }: {
   station: Station;
   network: NetworkConfig;
 }) {
-  const details = useMemo(
-    () => getAccessibilityDetails(station, network),
-    [network, station],
-  );
+  const details = useMemo(() => getAccessibilityDetails(station, network), [network, station]);
 
   return (
     <div>
@@ -48,9 +42,7 @@ export function StationAccessibility({
           <dd>
             {network.id === "lisbon" ? (
               <ElevatorStatus station={station} />
-            ) : (
-              "O operador não disponibiliza o estado dos elevadores em tempo real."
-            )}
+            ) : ("O operador não disponibiliza o estado dos elevadores em tempo real.")}
           </dd>
         </div>
         <div>
@@ -82,17 +74,11 @@ export function StationAccessibility({
   );
 }
 
-export function StationAccessibilityOverview({
-  station,
-  network,
-}: {
+export function StationAccessibilityOverview({ station, network }: {
   station: Station;
   network: NetworkConfig;
 }) {
-  const details = useMemo(
-    () => getAccessibilityDetails(station, network),
-    [network, station],
-  );
+  const details = useMemo(() => getAccessibilityDetails(station, network), [network, station]);
   const title = details.full
     ? "Percurso acessível"
     : "Acesso condicionado";
@@ -116,11 +102,7 @@ export function StationAccessibilityOverview({
   );
 }
 
-function AccessibilitySummary({
-  details,
-}: {
-  details: AccessibilityDetails;
-}) {
+function AccessibilitySummary({ details }: { details: AccessibilityDetails }) {
   const statusClass = details.full ? "full" : "limited";
   const title = details.full
     ? "Acessibilidade plena"
@@ -140,13 +122,7 @@ function AccessibilitySummary({
   );
 }
 
-function ElevatorStatus({
-  station,
-  compact = false,
-}: {
-  station: Station;
-  compact?: boolean;
-}) {
+function ElevatorStatus({ station, compact = false }: { station: Station; compact?: boolean }) {
   const [status, setStatus] =
     useState<ElevatorStationStatus | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -156,10 +132,7 @@ function ElevatorStatus({
 
     async function loadElevatorStatus() {
       try {
-        const response = await fetch(
-          "/api/elevators",
-          { cache: "no-store" },
-        );
+        const response = await fetch("/api/elevators", { cache: "no-store" });
         const payload = await response.json() as {
           stations?: ElevatorStationStatus[];
         };
@@ -214,10 +187,7 @@ function ElevatorStatus({
   return <ElevatorEquipmentList status={status} compact={compact} />;
 }
 
-function ElevatorMessage({
-  state,
-  message,
-}: {
+function ElevatorMessage({ state, message }: {
   state: "loading" | "unavailable";
   message: string;
 }) {
@@ -231,10 +201,7 @@ function ElevatorMessage({
   );
 }
 
-function ElevatorEquipmentList({
-  status,
-  compact,
-}: {
+function ElevatorEquipmentList({ status, compact }: {
   status: ElevatorStationStatus;
   compact: boolean;
 }) {
@@ -284,11 +251,7 @@ function ElevatorEquipmentList({
   );
 }
 
-function ElevatorEquipmentRow({
-  equipment,
-}: {
-  equipment: ElevatorEquipment;
-}) {
+function ElevatorEquipmentRow({ equipment }: { equipment: ElevatorEquipment }) {
   const state = equipment.operational ? "operational" : "disrupted";
 
   return (
@@ -313,10 +276,7 @@ function ElevatorEquipmentRow({
   );
 }
 
-function getAccessibilityDetails(
-  station: Station,
-  network: NetworkConfig,
-): AccessibilityDetails {
+function getAccessibilityDetails(station: Station, network: NetworkConfig): AccessibilityDetails {
   if (network.id === "porto") {
     return {
       full: true,

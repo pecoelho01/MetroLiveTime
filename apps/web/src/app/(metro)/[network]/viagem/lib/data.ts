@@ -5,10 +5,7 @@ import type { NetworkId } from "@/app/lib/metro/types";
 export interface AccessGuide {
   entrance?: string;
   exit?: string;
-  alternatives?: Array<{
-    keywords: string[];
-    label: string;
-  }>;
+  alternatives?: Array<{ keywords: string[]; label: string }>;
 }
 
 export interface TransportInterface {
@@ -16,10 +13,7 @@ export interface TransportInterface {
   label: string;
   connection: string;
   keywords: string[];
-  connectionRules?: Array<{
-    keywords: string[];
-    connection: string;
-  }>;
+  connectionRules?: Array<{ keywords: string[]; connection: string }>;
   coordinates: [number, number];
 }
 
@@ -96,10 +90,7 @@ export const journeyAccessGuides: Record<
         },
       ],
     },
-    OR: {
-      entrance: "Gare do Oriente",
-      exit: "Gare do Oriente / Centro Vasco da Gama",
-    },
+    OR: { entrance: "Gare do Oriente", exit: "Gare do Oriente / Centro Vasco da Gama" },
     SA: {
       entrance: "Praça Duque de Saldanha",
       exit: "Praça Duque de Saldanha / Avenida da República",
@@ -112,20 +103,11 @@ export const journeyAccessGuides: Record<
       entrance: "Avenida António Augusto de Aguiar",
       exit: "Avenida António Augusto de Aguiar / El Corte Inglés",
     },
-    TP: {
-      entrance: "Praça do Comércio",
-      exit: "Praça do Comércio / Avenida Infante D. Henrique",
-    },
+    TP: { entrance: "Praça do Comércio", exit: "Praça do Comércio / Avenida Infante D. Henrique" },
   },
   porto: {
-    P5782: {
-      entrance: "Terminal do Aeroporto",
-      exit: "Terminal do Aeroporto",
-    },
-    P5703: {
-      entrance: "Estação de Campanhã",
-      exit: "Estação ferroviária e terminal intermodal",
-    },
+    P5782: { entrance: "Terminal do Aeroporto", exit: "Terminal do Aeroporto" },
+    P5703: { entrance: "Estação de Campanhã", exit: "Estação ferroviária e terminal intermodal" },
     P5706: {
       entrance: "Avenida da Boavista / Casa da Música",
       exit: "Casa da Música / terminal rodoviário",

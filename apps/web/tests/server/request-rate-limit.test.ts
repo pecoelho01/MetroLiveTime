@@ -66,10 +66,7 @@ describe("limite de pedidos externos", () => {
     vi.stubEnv("RATE_LIMIT_TRUSTED_IP_HEADER", "x-real-ip");
     const { requestClientIdentifier } = await import("@/server/request-rate-limit");
     const request = new Request("https://metrolivetime.pt/api/places", {
-      headers: {
-        "x-forwarded-for": "198.51.100.20",
-        "x-real-ip": "203.0.113.30",
-      },
+      headers: { "x-forwarded-for": "198.51.100.20", "x-real-ip": "203.0.113.30" },
     });
 
     expect(requestClientIdentifier(request)).toBe("203.0.113.30");
@@ -89,10 +86,7 @@ describe("limite de pedidos externos", () => {
     vi.stubEnv("VERCEL", "1");
     const { requestClientIdentifier } = await import("@/server/request-rate-limit");
     const request = new Request("https://metrolivetime.pt/api/places", {
-      headers: {
-        "x-forwarded-for": "198.51.100.20",
-        "x-vercel-forwarded-for": "203.0.113.20",
-      },
+      headers: { "x-forwarded-for": "198.51.100.20", "x-vercel-forwarded-for": "203.0.113.20" },
     });
 
     expect(requestClientIdentifier(request)).toBe("203.0.113.20");
@@ -117,9 +111,6 @@ describe("limite de pedidos externos", () => {
       recordFailedAttempt(firstRequest, now);
     }
 
-    expect(clientAttemptState(secondRequest, now)).toMatchObject({
-      remaining: 0,
-      retryAfter: 900,
-    });
+    expect(clientAttemptState(secondRequest, now)).toMatchObject({ remaining: 0, retryAfter: 900 });
   });
 });

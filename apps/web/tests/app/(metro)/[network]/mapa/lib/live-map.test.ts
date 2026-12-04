@@ -45,25 +45,15 @@ describe("mapa em tempo real", () => {
   it("interpola a posição do comboio entre estações", () => {
     const [train] = liveTrainsFromPayload(payload, network, { fetchedAt });
     const projection = createMapProjection(network);
-    const beforeArrival = liveTrainPosition(
-      train,
-      projection.points,
-      fetchedAt,
-    );
+    const beforeArrival = liveTrainPosition(train, projection.points, fetchedAt);
     const afterDeparture = liveTrainPosition(
       train,
       projection.points,
       train.anchorArrivalAt + 30_000,
     );
 
-    expect(beforeArrival).toMatchObject({
-      nextStationCode: "MP",
-      stopped: false,
-    });
-    expect(afterDeparture).toMatchObject({
-      nextStationCode: "PI",
-      stopped: false,
-    });
+    expect(beforeArrival).toMatchObject({ nextStationCode: "MP", stopped: false });
+    expect(afterDeparture).toMatchObject({ nextStationCode: "PI", stopped: false });
     expect(afterDeparture?.x).not.toBe(beforeArrival?.x);
     expect(afterDeparture?.y).not.toBe(beforeArrival?.y);
   });

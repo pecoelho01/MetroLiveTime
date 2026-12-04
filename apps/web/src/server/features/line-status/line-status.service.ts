@@ -27,10 +27,7 @@ export class LineStatusService {
     this.statusRequest = this.gateway
       .fetchStatus()
       .then((status) => {
-        this.cachedStatus = {
-          value: status,
-          expiresAt: Date.now() + LINE_STATUS_CACHE_MS,
-        };
+        this.cachedStatus = { value: status, expiresAt: Date.now() + LINE_STATUS_CACHE_MS };
 
         return status;
       })

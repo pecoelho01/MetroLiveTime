@@ -27,6 +27,7 @@ Todo o código produzido ou alterado deve respeitar as seguintes regras:
 * Manter funções pequenas e focadas numa única responsabilidade, com um máximo de 40 a 50 linhas.
 * Dividir uma função quando precisar de comentários para separar "secções" internas.
 * Limitar as funções a um máximo de 5 parâmetros. Acima disso, agrupar os parâmetros num objeto com um tipo nomeado.
+* Manter na mesma linha os parâmetros e argumentos de funções, chamadas, arrays, objetos, imports e tipos quando forem curtos e simples, por exemplo `function formatTime(date: Date, locale: string)`. Só partir em várias linhas quando a linha ficar demasiado longa (cerca de 100 caracteres) ou quando os elementos forem complexos, como callbacks, objetos aninhados ou tipos extensos.
 * Dividir funções extensas quando isso melhorar claramente a compreensão do código.
 * Evitar funções demasiado fragmentadas que obriguem o leitor a navegar constantemente entre vários ficheiros.
 * Reduzir níveis excessivos de indentação.

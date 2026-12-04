@@ -21,10 +21,7 @@ export interface HealthPayload {
   status: HealthStatus;
   checkedAt: string;
   checks: HealthCheck[];
-  configuration: {
-    metroCredentials: boolean;
-    interruptionHistory: boolean;
-  };
+  configuration: { metroCredentials: boolean; interruptionHistory: boolean };
 }
 
 export const healthStatusLabels: Record<HealthStatus, string> = {

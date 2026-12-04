@@ -37,11 +37,7 @@ const StationAccessibilityOverview = dynamic(
   },
 );
 
-export function StationDetails({
-  station,
-  network,
-  times,
-}: {
+export function StationDetails({ station, network, times }: {
   station: Station;
   network: NetworkConfig;
   times: React.ReactNode;
@@ -109,11 +105,7 @@ export function StationDetails({
   );
 }
 
-function StationQuickFacts({
-  station,
-  network,
-  onSelectPanel,
-}: {
+function StationQuickFacts({ station, network, onSelectPanel }: {
   station: Station;
   network: NetworkConfig;
   onSelectPanel: (panel: DetailPanel) => void;
@@ -178,13 +170,7 @@ function StationQuickFacts({
   );
 }
 
-function StationLocation({
-  station,
-  network,
-}: {
-  station: Station;
-  network: NetworkConfig;
-}) {
+function StationLocation({ station, network }: { station: Station; network: NetworkConfig }) {
   const mapQuery = stationMapQuery(station, network);
 
   return (

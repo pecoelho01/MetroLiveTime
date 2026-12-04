@@ -1,4 +1,3 @@
-import https from "node:https";
 import { createHttpError, fetchJson } from "@/server/http";
 
 const METRO_API_BASE_URL =
@@ -6,10 +5,6 @@ const METRO_API_BASE_URL =
 const METRO_TOKEN_URL = "https://api.metrolisboa.pt:8243/token";
 const TOKEN_EXPIRY_MARGIN_MS = 30_000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 3_600;
-// A API do Metro não envia a cadeia completa; mantém esta exceção limitada a este host.
-const metroHttpsAgent = new https.Agent({
-  rejectUnauthorized: false,
-});
 
 interface MetroAccessToken {
   access_token?: string;
@@ -28,10 +23,7 @@ interface MetroApiRequestOptions {
 export class MetroApiClient {
   private cachedAccessToken: CachedAccessToken | null = null;
 
-  async get<T = unknown>(
-    path: string,
-    options: MetroApiRequestOptions = {},
-  ): Promise<T> {
+  async get<T = unknown>(path: string, options: MetroApiRequestOptions = {}): Promise<T> {
     const deadline = options.timeout
       ? Date.now() + options.timeout
       : null;
@@ -39,12 +31,8 @@ export class MetroApiClient {
     const normalizedPath = path.replace(/^\/+/, "");
 
     return fetchJson<T>(`${METRO_API_BASE_URL}/${normalizedPath}`, {
-      headers: {
-        accept: "application/json",
-        authorization: `Bearer ${accessToken}`,
-      },
+      headers: { accept: "application/json", authorization: `Bearer ${accessToken}` },
       timeout: remainingTimeout(deadline),
-      agent: metroHttpsAgent,
     });
   }
 
@@ -94,7 +82,6 @@ async function requestAccessToken(
     },
     body: "grant_type=client_credentials",
     timeout,
-    agent: metroHttpsAgent,
   });
 
   if (!token.access_token) {
@@ -102,10 +89,7 @@ async function requestAccessToken(
   }
 
   const lifetimeSeconds = Number(token.expires_in || DEFAULT_TOKEN_LIFETIME_SECONDS);
-  return {
-    value: token.access_token,
-    expiresAt: Date.now() + lifetimeSeconds * 1_000,
-  };
+  return { value: token.access_token, expiresAt: Date.now() + lifetimeSeconds * 1_000 };
 }
 
 function remainingTimeout(deadline: number | null): number | undefined {

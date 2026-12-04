@@ -9,17 +9,11 @@ import {
 
 vi.mock("@/server/http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/http")>();
-  return {
-    ...actual,
-    fetchJson: vi.fn(),
-  };
+  return { ...actual, fetchJson: vi.fn() };
 });
 
 const fetchJsonMock = vi.mocked(fetchJson);
-const environment: NodeJS.ProcessEnv = {
-  ...process.env,
-  GOOGLE_MAPS_API_KEY: "test-api-key",
-};
+const environment: NodeJS.ProcessEnv = { ...process.env, GOOGLE_MAPS_API_KEY: "test-api-key" };
 const sessionToken = "123e4567-e89b-42d3-a456-426614174000";
 
 describe("Google Places", () => {
@@ -57,21 +51,15 @@ describe("Google Places", () => {
 
     const [url, options] = fetchJsonMock.mock.calls[0];
     expect(url).toBe("https://places.googleapis.com/v1/places:autocomplete");
-    expect(options?.headers).toMatchObject({
-      "x-goog-api-key": "test-api-key",
-    });
+    expect(options?.headers).toMatchObject({ "x-goog-api-key": "test-api-key" });
     const requestBody = JSON.parse(options?.body || "{}");
     expect(requestBody).toMatchObject({
       input: "ISCTE",
       includedRegionCodes: ["pt"],
       sessionToken,
     });
-    expect(
-      requestBody.locationRestriction.rectangle.low.latitude,
-    ).toBe(38.35);
-    expect(
-      requestBody.locationRestriction.rectangle.high.latitude,
-    ).toBe(39.05);
+    expect(requestBody.locationRestriction.rectangle.low.latitude).toBe(38.35);
+    expect(requestBody.locationRestriction.rectangle.high.latitude).toBe(39.05);
   });
 
   it.each<NetworkId>(["lisbon", "porto"])(
@@ -79,19 +67,12 @@ describe("Google Places", () => {
     async (networkId) => {
       fetchJsonMock.mockResolvedValue({ suggestions: [] });
 
-      await autocompleteGooglePlaces(
-        "Metro",
-        sessionToken,
-        networkId,
-        environment,
-      );
+      await autocompleteGooglePlaces("Metro", sessionToken, networkId, environment);
 
       const [, options] = fetchJsonMock.mock.calls[0];
       const requestBody = JSON.parse(options?.body || "{}");
       const bounds = requestBody.locationRestriction.rectangle;
-      const stationCoordinates = Object.values(
-        getNetworkById(networkId).coordinates,
-      );
+      const stationCoordinates = Object.values(getNetworkById(networkId).coordinates);
 
       for (const [latitude, longitude] of stationCoordinates) {
         expect(latitude).toBeGreaterThan(bounds.low.latitude);
@@ -110,10 +91,7 @@ describe("Google Places", () => {
       suggestions: [{
         placePrediction: {
           placeId: "ChIJ-valid-place-id",
-          structuredFormat: {
-            mainText: { text: "ISCTE" },
-            secondaryText: { text: {} },
-          },
+          structuredFormat: { mainText: { text: "ISCTE" }, secondaryText: { text: {} } },
         },
       }],
     },
@@ -125,10 +103,7 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 502,
-      payload: { error: "invalid_places_response" },
-    });
+    )).rejects.toMatchObject({ status: 502, payload: { error: "invalid_places_response" } });
   });
 
   it("pede apenas campos Essentials ao confirmar o destino", async () => {
@@ -153,9 +128,7 @@ describe("Google Places", () => {
     });
 
     const [, options] = fetchJsonMock.mock.calls[0];
-    expect(options?.headers?.["x-goog-fieldmask"]).toBe(
-      "id,formattedAddress,location,types",
-    );
+    expect(options?.headers?.["x-goog-fieldmask"]).toBe("id,formattedAddress,location,types");
     expect(options?.headers?.["x-goog-fieldmask"]).not.toContain("displayName");
     expect(options?.headers?.["x-goog-fieldmask"]).not.toContain("primaryType");
   });
@@ -166,30 +139,20 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       { ...process.env, GOOGLE_MAPS_API_KEY: "" },
-    )).rejects.toMatchObject({
-      status: 503,
-      payload: { error: "places_not_configured" },
-    });
+    )).rejects.toMatchObject({ status: 503, payload: { error: "places_not_configured" } });
     expect(fetchJsonMock).not.toHaveBeenCalled();
   });
 
   it.each([
     [{}, sessionToken, "invalid_places_query"],
     ["ISCTE", [sessionToken], "invalid_places_session"],
-  ])("rejeita tipos de entrada não textuais", async (
-    query,
-    token,
-    errorCode,
-  ) => {
+  ])("rejeita tipos de entrada não textuais", async (query, token, errorCode) => {
     await expect(autocompleteGooglePlaces(
       query,
       token,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 400,
-      payload: { error: errorCode },
-    });
+    )).rejects.toMatchObject({ status: 400, payload: { error: errorCode } });
     expect(fetchJsonMock).not.toHaveBeenCalled();
   });
 
@@ -199,10 +162,7 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 400,
-      payload: { error: "invalid_place_id" },
-    });
+    )).rejects.toMatchObject({ status: 400, payload: { error: "invalid_place_id" } });
     expect(fetchJsonMock).not.toHaveBeenCalled();
   });
 
@@ -257,27 +217,18 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 503,
-      payload: { error: "places_unavailable" },
-    });
+    )).rejects.toMatchObject({ status: 503, payload: { error: "places_unavailable" } });
   });
 
   it("rejeita respostas de detalhes sem coordenadas", async () => {
-    fetchJsonMock.mockResolvedValue({
-      id: "ChIJ-valid-place-id",
-      formattedAddress: "Lisboa",
-    });
+    fetchJsonMock.mockResolvedValue({ id: "ChIJ-valid-place-id", formattedAddress: "Lisboa" });
 
     await expect(getGooglePlaceDetails(
       "ChIJ-valid-place-id",
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 502,
-      payload: { error: "invalid_places_response" },
-    });
+    )).rejects.toMatchObject({ status: 502, payload: { error: "invalid_places_response" } });
   });
 
   it.each([
@@ -297,10 +248,7 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 502,
-      payload: { error: "invalid_places_response" },
-    });
+    )).rejects.toMatchObject({ status: 502, payload: { error: "invalid_places_response" } });
   });
 
   it("rejeita uma resposta nula de detalhes", async () => {
@@ -311,10 +259,7 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 502,
-      payload: { error: "invalid_places_response" },
-    });
+    )).rejects.toMatchObject({ status: 502, payload: { error: "invalid_places_response" } });
   });
 
   it.each([
@@ -332,10 +277,7 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 502,
-      payload: { error: "invalid_places_response" },
-    });
+    )).rejects.toMatchObject({ status: 502, payload: { error: "invalid_places_response" } });
   });
 
   it.each([
@@ -361,11 +303,7 @@ describe("Google Places", () => {
   it.each([
     ["Oliveira de Azeméis", 40.84, -8.48],
     ["Arouca", 40.9333, -8.25],
-  ])("aceita o destino metropolitano do Porto %s", async (
-    _name,
-    latitude,
-    longitude,
-  ) => {
+  ])("aceita o destino metropolitano do Porto %s", async (_name, latitude, longitude) => {
     fetchJsonMock.mockResolvedValue({
       id: "ChIJ-valid-place-id",
       formattedAddress: _name,
@@ -394,9 +332,6 @@ describe("Google Places", () => {
       sessionToken,
       "lisbon",
       environment,
-    )).rejects.toMatchObject({
-      status: 422,
-      payload: { error: "place_outside_network" },
-    });
+    )).rejects.toMatchObject({ status: 422, payload: { error: "place_outside_network" } });
   });
 });

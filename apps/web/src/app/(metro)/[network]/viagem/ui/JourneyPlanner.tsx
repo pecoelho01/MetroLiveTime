@@ -69,16 +69,8 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
         createJourney,
         resolveDestination,
       } = await import("@/app/(metro)/[network]/viagem/lib/journey-service");
-      const destination = await resolveDestination(
-        destinationInput,
-        selectedDestination,
-        network,
-      );
-      const journey = await createJourney(
-        origin,
-        destination,
-        network,
-      );
+      const destination = await resolveDestination(destinationInput, selectedDestination, network);
+      const journey = await createJourney(origin, destination, network);
 
       setResult(journey);
     } catch (caughtError) {
@@ -89,10 +81,7 @@ export function JourneyPlanner({ network }: { network: NetworkConfig }) {
   }
 
   function handleDestinationChange(value: string) {
-    setSessionToken((currentToken) => destinationSessionToken(
-      currentToken,
-      value,
-    ));
+    setSessionToken((currentToken) => destinationSessionToken(currentToken, value));
     setDestinationInput(value);
     setSelectedDestination(null);
     setError("");
@@ -205,11 +194,7 @@ export async function confirmRemoteDestination(
 
   confirmation.inProgress = true;
   try {
-    const resolvedDestination = await resolvePlacePrediction(
-      suggestion,
-      sessionToken,
-      network,
-    );
+    const resolvedDestination = await resolvePlacePrediction(suggestion, sessionToken, network);
     onConfirmed(resolvedDestination);
   } finally {
     confirmation.inProgress = false;
@@ -231,11 +216,7 @@ export function destinationSessionToken(
   return currentToken || createToken();
 }
 
-function OriginField({
-  value,
-  onChange,
-  network,
-}: {
+function OriginField({ value, onChange, network }: {
   value: string;
   onChange: (value: string) => void;
   network: NetworkConfig;
@@ -286,9 +267,7 @@ function DestinationField({
     suggestions.length > 0
     || status !== "idle"
   );
-  const hasGoogleSuggestions = suggestions.some(
-    (suggestion) => suggestion.source === "google",
-  );
+  const hasGoogleSuggestions = suggestions.some((suggestion) => suggestion.source === "google");
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
@@ -301,9 +280,7 @@ function DestinationField({
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((currentIndex) => (
-        (currentIndex + 1) % suggestions.length
-      ));
+      setActiveIndex((currentIndex) => ((currentIndex + 1) % suggestions.length));
       return;
     }
     if (event.key === "ArrowUp") {
@@ -390,11 +367,7 @@ function DestinationField({
   );
 }
 
-function DestinationSearchMessage({
-  status,
-}: {
-  status: DestinationSearchStatus;
-}) {
+function DestinationSearchMessage({ status }: { status: DestinationSearchStatus }) {
   const messages: Partial<Record<DestinationSearchStatus, string>> = {
     "too-short": "Escreve pelo menos 3 caracteres para procurar locais.",
     loading: "A procurar locais…",

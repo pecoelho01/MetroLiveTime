@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  countStatuses,
-  createAttentionItems,
-} from "@/app/admin/status/lib/dashboard";
+import { countStatuses, createAttentionItems } from "@/app/admin/status/lib/dashboard";
 import type { HealthCheck } from "@/app/admin/status/lib/types";
 
 const checks: HealthCheck[] = [
@@ -28,11 +25,7 @@ const checks: HealthCheck[] = [
 
 describe("resumo da dashboard administrativa", () => {
   it("conta os serviços por estado", () => {
-    expect(countStatuses(checks)).toEqual({
-      available: 1,
-      degraded: 0,
-      unavailable: 1,
-    });
+    expect(countStatuses(checks)).toEqual({ available: 1, degraded: 0, unavailable: 1 });
   });
 
   it("inclui problemas técnicos e operacionais por ordem de gravidade", () => {

@@ -3,10 +3,7 @@ interface RefreshButtonProps {
   onRefresh: () => void;
 }
 
-export function RefreshButton({
-  loading,
-  onRefresh,
-}: RefreshButtonProps) {
+export function RefreshButton({ loading, onRefresh }: RefreshButtonProps) {
   return (
     <button
       className="refresh-button"

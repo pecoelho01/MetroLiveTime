@@ -11,10 +11,5 @@ export interface StationExit {
 }
 
 export interface OverpassResponse {
-  elements?: Array<{
-    id: number;
-    lat: number;
-    lon: number;
-    tags?: Record<string, string>;
-  }>;
+  elements?: Array<{ id: number; lat: number; lon: number; tags?: Record<string, string> }>;
 }

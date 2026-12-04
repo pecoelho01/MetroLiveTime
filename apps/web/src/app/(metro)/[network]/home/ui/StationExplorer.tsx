@@ -6,10 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "@/app/ui/ThemeToggle";
 import { useDepartures } from "@/app/(metro)/[network]/home/hooks/useDepartures";
 import { useNetworkStatus } from "@/app/(metro)/[network]/ui/NetworkStatusProvider";
-import {
-  isLineInterrupted,
-  type LineStatus,
-} from "@/app/(metro)/[network]/lib/status-utils";
+import { isLineInterrupted, type LineStatus } from "@/app/(metro)/[network]/lib/status-utils";
 import {
   resolveStationSearch,
   suggestStationMatches,
@@ -27,10 +24,7 @@ import "@/app/(metro)/[network]/home/ui/stations.css";
 
 const DEFAULT_LOCATION_MESSAGE = "Usar estação mais próxima";
 
-export function StationExplorer({
-  network,
-  initialStation = null,
-}: {
+export function StationExplorer({ network, initialStation = null }: {
   network: NetworkConfig;
   initialStation?: Station | null;
 }) {
@@ -68,9 +62,7 @@ export function StationExplorer({
     setSelectedStation(station);
     setSearch(station.name);
 
-    const destination = (
-      `/${network.slug}/estacoes/${stationSlug(station, network)}`
-    ) as Route;
+    const destination = (`/${network.slug}/estacoes/${stationSlug(station, network)}`) as Route;
     router.push(destination);
   }
 
@@ -86,9 +78,7 @@ export function StationExplorer({
   }
 
   function selectStationByCode(code: string) {
-    const station = network.stations.find(
-      (candidate) => candidate.code === code,
-    );
+    const station = network.stations.find((candidate) => candidate.code === code);
     if (station) {
       selectStation(station);
     }
@@ -105,10 +95,7 @@ export function StationExplorer({
       ({ coords }) => {
         void import("@/app/(metro)/[network]/home/lib/nearest-station")
           .then(({ findNearestStation }) => {
-            const nearest = findNearestStation(
-              [coords.latitude, coords.longitude],
-              network,
-            );
+            const nearest = findNearestStation([coords.latitude, coords.longitude], network);
             if (!nearest) {
               setLocationMessage("Sem estação encontrada");
               return;
@@ -206,10 +193,7 @@ function FullOutage() {
   );
 }
 
-function networkHasFullOutage(
-  network: NetworkConfig,
-  lineStatuses: LineStatus[],
-): boolean {
+function networkHasFullOutage(network: NetworkConfig, lineStatuses: LineStatus[]): boolean {
   return (
     network.id === "lisbon"
     && lineStatuses.length === network.statusLines.length

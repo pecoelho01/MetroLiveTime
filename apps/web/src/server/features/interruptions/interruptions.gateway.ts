@@ -32,15 +32,8 @@ export async function fetchInterruptionSummaryPayload(
   }
   const payloadRecord = asRecord(payload);
   if (!response.ok) {
-    const message = (
-      payloadRecord?.message
-      || `Supabase indisponível: HTTP ${response.status}`
-    );
-    throw createHttpError(
-      String(message),
-      response.status || 502,
-      payload,
-    );
+    const message = (payloadRecord?.message || `Supabase indisponível: HTTP ${response.status}`);
+    throw createHttpError(String(message), response.status || 502, payload);
   }
   return payload;
 }

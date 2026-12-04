@@ -80,21 +80,12 @@ function parseStationEquipment(stationHtml: string): ElevatorEquipment[] {
     const location = textFromHtml(row[2]);
     const label = textFromHtml(row[3]);
 
-    return {
-      number,
-      location,
-      label,
-      operational: /^operacional$/i.test(label),
-    };
+    return { number, location, label, operational: /^operacional$/i.test(label) };
   });
 }
 
 function textFromHtml(value: unknown): string {
-  return decodeHtml(
-    String(value ?? "")
-      .replace(/<br\s*\/?>/gi, " / ")
-      .replace(/<[^>]+>/g, " "),
-  )
+  return decodeHtml(String(value ?? "").replace(/<br\s*\/?>/gi, " / ").replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }

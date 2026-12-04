@@ -8,9 +8,6 @@ export interface WebPushNotificationPreferences {
   subscription: {
     endpoint: string;
     expirationTime: number | null;
-    keys: {
-      auth: string;
-      p256dh: string;
-    };
+    keys: { auth: string; p256dh: string };
   };
 }

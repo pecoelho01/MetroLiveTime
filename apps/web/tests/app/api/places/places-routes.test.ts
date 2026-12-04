@@ -9,19 +9,12 @@ import { consumeRequestLimit } from "@/server/request-rate-limit";
 
 vi.mock("@/server/features/places/places.service", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/features/places/places.service")>();
-  return {
-    ...actual,
-    autocompleteGooglePlaces: vi.fn(),
-    getGooglePlaceDetails: vi.fn(),
-  };
+  return { ...actual, autocompleteGooglePlaces: vi.fn(), getGooglePlaceDetails: vi.fn() };
 });
 
 vi.mock("@/server/request-rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/request-rate-limit")>();
-  return {
-    ...actual,
-    consumeRequestLimit: vi.fn(),
-  };
+  return { ...actual, consumeRequestLimit: vi.fn() };
 });
 
 const autocompleteGooglePlacesMock = vi.mocked(autocompleteGooglePlaces);
@@ -49,9 +42,7 @@ describe("Route Handlers de Google Places", () => {
     ));
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual([expect.objectContaining({
-      name: "ISCTE",
-    })]);
+    await expect(response.json()).resolves.toEqual([expect.objectContaining({ name: "ISCTE" })]);
   });
 
   it("devolve os detalhes do destino", async () => {
@@ -69,10 +60,7 @@ describe("Route Handlers de Google Places", () => {
     ));
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      latitude: 38.7486,
-      longitude: -9.154,
-    });
+    await expect(response.json()).resolves.toMatchObject({ latitude: 38.7486, longitude: -9.154 });
   });
 
   it("rejeita pedidos com origem diferente", async () => {
@@ -91,18 +79,13 @@ describe("Route Handlers de Google Places", () => {
       "https://metrolivetime.pt/api/places/autocomplete",
       {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: "https://metrolivetime.pt",
-        },
+        headers: { "content-type": "application/json", origin: "https://metrolivetime.pt" },
         body: "{",
       },
     ));
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "invalid_request",
-    });
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_request" });
   });
 
   it("rejeita uma rede inválida", async () => {
@@ -112,9 +95,7 @@ describe("Route Handlers de Google Places", () => {
     ));
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "invalid_places_network",
-    });
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_places_network" });
   });
 
   it.each([
@@ -151,9 +132,7 @@ describe("Route Handlers de Google Places", () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("37");
-    await expect(response.json()).resolves.toMatchObject({
-      error: "places_rate_limited",
-    });
+    await expect(response.json()).resolves.toMatchObject({ error: "places_rate_limited" });
   });
 
   it.each([
@@ -179,9 +158,7 @@ describe("Route Handlers de Google Places", () => {
     const response = await handler(request);
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: "places_unavailable",
-    });
+    await expect(response.json()).resolves.toEqual({ error: "places_unavailable" });
   });
 });
 

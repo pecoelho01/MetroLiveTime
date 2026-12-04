@@ -7,11 +7,7 @@ import "@/app/(metro)/[network]/mapa/page.css";
 
 export const metadata: Metadata = { title: "Mapa" };
 
-export default async function MapPage({
-  params,
-}: {
-  params: Promise<{ network: string }>;
-}) {
+export default async function MapPage({ params }: { params: Promise<{ network: string }> }) {
   const { network: networkSlug } = await params;
   const network = getNetworkBySlug(networkSlug);
   if (!network) notFound();

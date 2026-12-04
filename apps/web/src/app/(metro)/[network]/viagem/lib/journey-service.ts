@@ -69,11 +69,7 @@ export async function createJourney(
   destination: ResolvedDestinationSuggestion,
   network: NetworkConfig,
 ): Promise<JourneyResult> {
-  const recommendation = bestDestinationStation(
-    origin,
-    destination.coordinates,
-    network,
-  );
+  const recommendation = bestDestinationStation(origin, destination.coordinates, network);
 
   if (!recommendation) {
     throw new JourneyPlanningError("route_not_found");
@@ -161,11 +157,7 @@ async function createLongDistanceJourney(
     place: destination,
     segments,
     walkingDistance: 0,
-    recommendedExit: await findRecommendedExit(
-      interfaceStation,
-      destination.coordinates,
-      network,
-    ),
+    recommendedExit: await findRecommendedExit(interfaceStation, destination.coordinates, network),
   };
 }
 
@@ -234,12 +226,6 @@ function isRecommendedExit(value: unknown): value is RecommendedExit {
     && (value.elevator === undefined || typeof value.elevator === "boolean");
 }
 
-function distanceFromExit(
-  exit: RecommendedExit,
-  destination: Coordinates,
-): number {
-  return distanceInMeters(
-    [exit.latitude, exit.longitude],
-    destination,
-  );
+function distanceFromExit(exit: RecommendedExit, destination: Coordinates): number {
+  return distanceInMeters([exit.latitude, exit.longitude], destination);
 }

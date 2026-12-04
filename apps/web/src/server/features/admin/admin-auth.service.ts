@@ -28,10 +28,7 @@ export function adminConfiguration(environment: NodeJS.ProcessEnv = process.env)
     : { configured: false, pin: null, secret: null };
 }
 
-export function authenticatePin(
-  candidate: unknown,
-  configuration = adminConfiguration(),
-): boolean {
+export function authenticatePin(candidate: unknown, configuration = adminConfiguration()): boolean {
   if (!configuration.configured || !configuration.pin || !/^\d{4}$/.test(String(candidate || ""))) return false;
   return timingSafeEqual(Buffer.from(String(candidate)), Buffer.from(configuration.pin));
 }
@@ -45,10 +42,7 @@ export function createSessionCookie(
   const payload = `${expiresAt}.${randomBytes(18).toString("base64url")}`;
   const signature = sign(payload, configuration.secret);
 
-  return createCookieValue(
-    `${payload}.${signature}`,
-    SESSION_DURATION_MS / 1_000,
-  );
+  return createCookieValue(`${payload}.${signature}`, SESSION_DURATION_MS / 1_000);
 }
 
 export function clearSessionCookie(): string {
@@ -124,12 +118,7 @@ function sign(payload: string, secret: string): string {
 }
 
 function createCookieValue(value: string, maxAgeSeconds: number): string {
-  const attributes = [
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Strict",
-    `Max-Age=${maxAgeSeconds}`,
-  ];
+  const attributes = ["Path=/", "HttpOnly", "SameSite=Strict", `Max-Age=${maxAgeSeconds}`];
   if (process.env.NODE_ENV === "production") {
     attributes.push("Secure");
   }

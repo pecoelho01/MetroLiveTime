@@ -33,9 +33,7 @@ interface WorldProjection {
   scale: number;
 }
 
-export function createMapProjection(
-  network: NetworkConfig,
-): MapProjection {
+export function createMapProjection(network: NetworkConfig): MapProjection {
   const stationCoordinates = Object.entries(network.coordinates).filter(
     ([code]) => network.stations.some((station) => station.code === code),
   );
@@ -55,10 +53,7 @@ export function createMapProjection(
   };
 }
 
-export function routePoints(
-  route: string[],
-  projection: Record<string, ProjectedPoint>,
-): string {
+export function routePoints(route: string[], projection: Record<string, ProjectedPoint>): string {
   return route
     .flatMap((stationCode) => {
       const point = projection[stationCode];
@@ -67,9 +62,7 @@ export function routePoints(
     .join(" ");
 }
 
-function createWorldProjection(
-  stations: Array<[string, [number, number]]>,
-): WorldProjection {
+function createWorldProjection(stations: Array<[string, [number, number]]>): WorldProjection {
   const latitudes = stations.map(([, [latitude]]) => latitude);
   const longitudes = stations.map(([, [, longitude]]) => longitude);
   const minimumWorldX = mapWorldX(Math.min(...longitudes));
@@ -79,10 +72,7 @@ function createWorldProjection(
   const worldWidth = Math.max(maximumWorldX - minimumWorldX, 1);
   const worldHeight = Math.max(maximumWorldY - minimumWorldY, 1);
   const scale = (MAP_WIDTH - MAP_PADDING * 2) / worldWidth;
-  const height = Math.max(
-    MINIMUM_MAP_HEIGHT,
-    Math.round(worldHeight * scale + MAP_PADDING * 2),
-  );
+  const height = Math.max(MINIMUM_MAP_HEIGHT, Math.round(worldHeight * scale + MAP_PADDING * 2));
 
   return {
     width: MAP_WIDTH,
@@ -99,12 +89,8 @@ function projectCoordinates(
   projection: WorldProjection,
 ): ProjectedPoint {
   return {
-    x: roundMapCoordinate(
-      (mapWorldX(longitude) - projection.minimumWorldX) * projection.scale,
-    ),
-    y: roundMapCoordinate(
-      (mapWorldY(latitude) - projection.minimumWorldY) * projection.scale,
-    ),
+    x: roundMapCoordinate((mapWorldX(longitude) - projection.minimumWorldX) * projection.scale),
+    y: roundMapCoordinate((mapWorldY(latitude) - projection.minimumWorldY) * projection.scale),
   };
 }
 
@@ -132,12 +118,8 @@ function createMapTiles(projection: WorldProjection): MapTile[] {
       const wrappedTileX = ((tileX % tileLimit) + tileLimit) % tileLimit;
       tiles.push({
         href: `https://tile.openstreetmap.org/${TILE_ZOOM}/${wrappedTileX}/${tileY}.png`,
-        x: roundMapCoordinate(
-          (tileX * TILE_SIZE - projection.minimumWorldX) * projection.scale,
-        ),
-        y: roundMapCoordinate(
-          (tileY * TILE_SIZE - projection.minimumWorldY) * projection.scale,
-        ),
+        x: roundMapCoordinate((tileX * TILE_SIZE - projection.minimumWorldX) * projection.scale),
+        y: roundMapCoordinate((tileY * TILE_SIZE - projection.minimumWorldY) * projection.scale),
         size: roundMapCoordinate(tileSize + 0.5),
       });
     }
@@ -152,9 +134,7 @@ function mapWorldX(longitude: number): number {
 
 function mapWorldY(latitude: number): number {
   const sine = Math.sin(latitude * Math.PI / 180);
-  return (
-    0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)
-  ) * TILE_SIZE * 2 ** TILE_ZOOM;
+  return (0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)) * TILE_SIZE * 2 ** TILE_ZOOM;
 }
 
 function roundMapCoordinate(value: number): number {

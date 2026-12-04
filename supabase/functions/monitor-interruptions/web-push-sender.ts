@@ -1,9 +1,4 @@
-import {
-  ApplicationServer,
-  importVapidKeys,
-  PushMessageError,
-  Urgency,
-} from "@negrel/webpush";
+import { ApplicationServer, importVapidKeys, PushMessageError, Urgency } from "@negrel/webpush";
 import {
   createWebPushNotificationPayload,
   webPushOutcomeForStatus,
@@ -34,11 +29,7 @@ export async function sendWebPushBatch(
         topic,
         urgency: Urgency.High,
       }));
-      return {
-        installationId: recipient.installation_id,
-        outcome: "success",
-        error: null,
-      };
+      return { installationId: recipient.installation_id, outcome: "success", error: null };
     } catch (error) {
       const responseStatus = error instanceof PushMessageError ? error.response.status : null;
       const outcome = responseStatus === null

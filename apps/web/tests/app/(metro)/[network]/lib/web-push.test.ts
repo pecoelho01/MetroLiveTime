@@ -44,11 +44,7 @@ describe("suporte Web Push", () => {
   it("indica instalação no ecrã principal num iPhone sem as APIs", () => {
     expect(detectWebPushSupport({
       isSecureContext: true,
-      navigator: {
-        maxTouchPoints: 5,
-        platform: "iPhone",
-        serviceWorker: {},
-      } as Navigator,
+      navigator: { maxTouchPoints: 5, platform: "iPhone", serviceWorker: {} } as Navigator,
       matchMedia: () => ({ matches: false }) as MediaQueryList,
     })).toEqual({ supported: false, requiresHomeScreenInstallation: true });
   });
@@ -235,10 +231,7 @@ function pushSubscriptionStub(applicationServerKey: Uint8Array): PushSubscriptio
     toJSON: () => ({
       endpoint: "https://push.example/subscription",
       expirationTime: null,
-      keys: {
-        auth: "abcdefghijklmnopqrstuv",
-        p256dh: "A".repeat(87),
-      },
+      keys: { auth: "abcdefghijklmnopqrstuv", p256dh: "A".repeat(87) },
     }),
     unsubscribe: vi.fn().mockResolvedValue(true),
   } as unknown as PushSubscription;

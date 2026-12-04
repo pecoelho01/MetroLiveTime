@@ -15,13 +15,7 @@ describe("Route Handler de interrupções", () => {
   });
 
   it("devolve o resumo com cache público curto", async () => {
-    const summary = {
-      last24Hours: 1,
-      last7Days: 2,
-      last30Days: 3,
-      lines: {},
-      updatedAt: null,
-    };
+    const summary = { last24Hours: 1, last7Days: 2, last30Days: 3, lines: {}, updatedAt: null };
     getInterruptionSummaryMock.mockResolvedValue(summary);
 
     const response = await GET();

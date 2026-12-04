@@ -50,10 +50,7 @@ const networks: Record<NetworkId, NetworkConfig> = {
   },
 };
 
-const networkIdsBySlug: Record<NetworkSlug, NetworkId> = {
-  lisboa: "lisbon",
-  porto: "porto",
-};
+const networkIdsBySlug: Record<NetworkSlug, NetworkId> = { lisboa: "lisbon", porto: "porto" };
 
 export function getNetworkById(networkId: NetworkId): NetworkConfig {
   return networks[networkId];

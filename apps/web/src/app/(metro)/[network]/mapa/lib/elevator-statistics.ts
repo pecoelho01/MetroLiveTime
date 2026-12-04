@@ -29,10 +29,7 @@ export function parseElevatorStatistics(payload: unknown): ElevatorStatistics {
     throw new Error("Não existem elevadores para contabilizar");
   }
 
-  return {
-    ...totals,
-    percentage: Math.round((totals.operational / totals.total) * 100),
-  };
+  return { ...totals, percentage: Math.round((totals.operational / totals.total) * 100) };
 }
 
 function isElevatorStationStatus(

@@ -55,12 +55,7 @@ export const lisbonStations: Station[] = [
   { code: "TP", name: "Terreiro do Paço", lines: ["Azul"] },
 ];
 
-export const lisbonLineClass = {
-  Amarela: "yellow",
-  Azul: "blue",
-  Verde: "green",
-  Vermelha: "red",
-};
+export const lisbonLineClass = { Amarela: "yellow", Azul: "blue", Verde: "green", Vermelha: "red" };
 
 export const lisbonStationCoordinates: Record<string, [number, number]> = {
   AE: [38.7430, -9.1349],
@@ -190,11 +185,6 @@ export const lisbonLineTerminals = {
   Vermelha: ["AP", "SS"],
 };
 
-export const lisbonLineHeadwayMinutes = {
-  Azul: 7,
-  Amarela: 7,
-  Verde: 9,
-  Vermelha: 10,
-};
+export const lisbonLineHeadwayMinutes = { Azul: 7, Amarela: 7, Verde: 9, Vermelha: 10 };
 
 export const lisbonLimitedAccessibilityStations = new Set(["AV", "JZ", "PA", "PE"]);

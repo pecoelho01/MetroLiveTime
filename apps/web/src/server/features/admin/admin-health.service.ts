@@ -1,13 +1,6 @@
-import type {
-  HealthCheck,
-  HealthLineCheck,
-  HealthStatus,
-} from "@/app/admin/status/lib/types";
+import type { HealthCheck, HealthLineCheck, HealthStatus } from "@/app/admin/status/lib/types";
 import { getNetworkById } from "@/app/lib/metro/config";
-import {
-  destinationLineOptions,
-  destinationLines,
-} from "@/app/lib/metro/lisbon/data";
+import { destinationLineOptions, destinationLines } from "@/app/lib/metro/lisbon/data";
 import { normalizeText } from "@/app/lib/text";
 import { elevatorsService } from "@/server/features/elevators/elevators.service";
 import { lineStatusService } from "@/server/features/line-status/line-status.service";
@@ -150,9 +143,7 @@ export function summarizeRealtimeStations(
 ): { stationCount: number; lineChecks: HealthLineCheck[] } {
   const stationCodesByLine = realtimeStationCodesByLine(records, now);
   const allStationCodes = new Set(
-    [...stationCodesByLine.values()].flatMap((stationCodes) => (
-      [...stationCodes]
-    )),
+    [...stationCodesByLine.values()].flatMap((stationCodes) => ([...stationCodes])),
   );
 
   const lineChecks: HealthLineCheck[] = LISBON_NETWORK.statusLines.map((lineName) => {
@@ -168,19 +159,14 @@ export function summarizeRealtimeStations(
     };
   });
 
-  return {
-    stationCount: allStationCodes.size,
-    lineChecks,
-  };
+  return { stationCount: allStationCodes.size, lineChecks };
 }
 
 function realtimeStationCodesByLine(
   records: Array<Record<string, unknown>>,
   now: Date,
 ): Map<string, Set<string>> {
-  const stationByCode = new Map(
-    LISBON_NETWORK.stations.map((station) => [station.code, station]),
-  );
+  const stationByCode = new Map(LISBON_NETWORK.stations.map((station) => [station.code, station]));
   const stationCodesByLine = new Map(
     LISBON_NETWORK.statusLines.map((lineName) => [lineName, new Set<string>()]),
   );
@@ -216,10 +202,7 @@ function stationCodeFromRecord(record: Record<string, unknown>): string {
   return String(record.stop_id || "").trim().toUpperCase();
 }
 
-function hasFreshTimestamp(
-  record: Record<string, unknown>,
-  now: Date,
-): boolean {
+function hasFreshTimestamp(record: Record<string, unknown>, now: Date): boolean {
   // A API envia a hora local de Lisboa no formato AAAAMMDDhhmmss, sem fuso horário.
   const timestamp = String(record.hora || "");
   if (!/^\d{14}$/.test(timestamp)) {
@@ -318,9 +301,7 @@ function lineFromPrediction(
   const destinationCode = String(destination || "").trim();
   const lineOptions = destinationLineOptions[destinationCode];
   if (lineOptions) {
-    const matchingLines = lineOptions.filter((lineName) => (
-      stationLines.includes(lineName)
-    ));
+    const matchingLines = lineOptions.filter((lineName) => (stationLines.includes(lineName)));
     return matchingLines.length === 1 ? matchingLines[0] : "";
   }
 
@@ -396,10 +377,7 @@ function lineStatus(value: string): HealthStatus {
   return normalizeText(value) === "ok" ? "available" : "degraded";
 }
 
-function statusFromAvailableCount(
-  available: number,
-  total: number,
-): HealthStatus {
+function statusFromAvailableCount(available: number, total: number): HealthStatus {
   if (total > 0 && available === total) {
     return "available";
   }

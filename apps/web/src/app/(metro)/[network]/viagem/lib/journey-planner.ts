@@ -40,11 +40,7 @@ export function findJourneyPath(
 }
 
 function searchShortestPaths(origin: Station, network: NetworkConfig): PathSearch {
-  const search: PathSearch = {
-    distances: new Map(),
-    previous: new Map(),
-    unvisited: new Set(),
-  };
+  const search: PathSearch = { distances: new Map(), previous: new Map(), unvisited: new Set() };
 
   for (const line of origin.lines) {
     const key = stateKey(origin.code, line);

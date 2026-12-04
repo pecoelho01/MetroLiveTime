@@ -159,15 +159,10 @@ function createRequestTooLargeError(): HttpError {
   });
 }
 
-export function requestStringField(
-  record: Record<string, unknown>,
-  field: string,
-): string {
+export function requestStringField(record: Record<string, unknown>, field: string): string {
   const fieldValue = record[field];
   if (typeof fieldValue !== "string") {
-    throw createHttpError("O corpo do pedido é inválido.", 400, {
-      error: "invalid_request",
-    });
+    throw createHttpError("O corpo do pedido é inválido.", 400, { error: "invalid_request" });
   }
   return fieldValue;
 }

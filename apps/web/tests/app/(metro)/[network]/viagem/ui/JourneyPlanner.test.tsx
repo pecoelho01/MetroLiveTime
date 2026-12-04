@@ -1,13 +1,6 @@
 // @vitest-environment jsdom
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolvePlacePrediction } from "@/app/(metro)/[network]/viagem/lib/journey-search";
 import type {
@@ -25,10 +18,7 @@ vi.mock("@/app/(metro)/[network]/viagem/lib/journey-search", async (importOrigin
   const actual = await importOriginal<
     typeof import("@/app/(metro)/[network]/viagem/lib/journey-search")
   >();
-  return {
-    ...actual,
-    resolvePlacePrediction: vi.fn(),
-  };
+  return { ...actual, resolvePlacePrediction: vi.fn() };
 });
 
 const resolvePlacePredictionMock = vi.mocked(resolvePlacePrediction);
@@ -53,12 +43,8 @@ describe("seleção do destino", () => {
     const destinationInput = screen.getByLabelText("Para onde vais?");
 
     fireEvent.change(destinationInput, { target: { value: "Odi" } });
-    const suggestionList = await screen.findByRole("listbox", {
-      name: "Sugestões de destino",
-    });
-    const odivelasSuggestion = within(suggestionList).getByRole("option", {
-      name: /Odivelas/,
-    });
+    const suggestionList = await screen.findByRole("listbox", { name: "Sugestões de destino" });
+    const odivelasSuggestion = within(suggestionList).getByRole("option", { name: /Odivelas/ });
     fireEvent.click(odivelasSuggestion);
 
     await waitFor(() => {
@@ -154,10 +140,7 @@ describe("confirmação de um destino Google", () => {
     );
 
     expect(resolvePlacePredictionMock).toHaveBeenCalledTimes(1);
-    finishResolution?.({
-      ...suggestion,
-      coordinates: [38.7486, -9.154],
-    });
+    finishResolution?.({ ...suggestion, coordinates: [38.7486, -9.154] });
     await firstConfirmation;
     expect(onConfirmed).toHaveBeenCalledTimes(1);
   });
@@ -170,21 +153,9 @@ describe("sessão de pesquisa Google", () => {
       .mockReturnValueOnce("second-token");
 
     const firstToken = destinationSessionToken("", "ISCTE", createToken);
-    const retainedToken = destinationSessionToken(
-      firstToken,
-      "ISCTE Lisboa",
-      createToken,
-    );
-    const clearedToken = destinationSessionToken(
-      retainedToken,
-      "   ",
-      createToken,
-    );
-    const secondToken = destinationSessionToken(
-      clearedToken,
-      "NTT Data",
-      createToken,
-    );
+    const retainedToken = destinationSessionToken(firstToken, "ISCTE Lisboa", createToken);
+    const clearedToken = destinationSessionToken(retainedToken, "   ", createToken);
+    const secondToken = destinationSessionToken(clearedToken, "NTT Data", createToken);
 
     expect(retainedToken).toBe("first-token");
     expect(clearedToken).toBe("");

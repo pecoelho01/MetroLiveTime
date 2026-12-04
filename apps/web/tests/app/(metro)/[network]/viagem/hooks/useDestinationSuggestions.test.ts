@@ -18,10 +18,7 @@ vi.mock("@/app/(metro)/[network]/viagem/lib/journey-search", async (importOrigin
   const actual = await importOriginal<
     typeof import("@/app/(metro)/[network]/viagem/lib/journey-search")
   >();
-  return {
-    ...actual,
-    searchPlacePredictions: vi.fn(),
-  };
+  return { ...actual, searchPlacePredictions: vi.fn() };
 });
 
 const searchPlacePredictionsMock = vi.mocked(searchPlacePredictions);
@@ -70,10 +67,7 @@ describe("cancelamento da pesquisa de destinos", () => {
     await finishDebounce();
 
     expect(result.current.status).toBe("results");
-    expect(result.current.suggestions.map(({ label }) => label)).toEqual([
-      "Alameda",
-      "ISCTE",
-    ]);
+    expect(result.current.suggestions.map(({ label }) => label)).toEqual(["Alameda", "ISCTE"]);
   });
 
   it("entra no estado empty quando não encontra sugestões", async () => {
@@ -93,9 +87,7 @@ describe("cancelamento da pesquisa de destinos", () => {
   ] as const)(
     "traduz o erro %s para o estado %s",
     async (errorCode, expectedStatus) => {
-      searchPlacePredictionsMock.mockRejectedValue(
-        new PlaceSearchError(errorCode),
-      );
+      searchPlacePredictionsMock.mockRejectedValue(new PlaceSearchError(errorCode));
 
       const { result } = renderDestinationSuggestions("ISCTE");
       await finishDebounce();
@@ -106,9 +98,7 @@ describe("cancelamento da pesquisa de destinos", () => {
 });
 
 function renderDestinationSuggestions(query: string) {
-  return renderHook(() => (
-    useDestinationSuggestions(query, null, network, sessionToken)
-  ));
+  return renderHook(() => (useDestinationSuggestions(query, null, network, sessionToken)));
 }
 
 async function finishDebounce() {
