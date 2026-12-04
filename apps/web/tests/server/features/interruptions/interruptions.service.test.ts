@@ -106,17 +106,12 @@ describe("resumo de interrupções", () => {
         last_24_hours: 2,
         last_7_days: 5,
         last_30_days: 11,
-        line_breakdown: {
-          Azul: { last_24_hours: 1, last_7_days: 2, last_30_days: 3 },
-        },
+        line_breakdown: { Azul: { last_24_hours: 1, last_7_days: 2, last_30_days: 3 } },
         updated_at: "2026-08-09T09:00:00Z",
       }),
     });
 
-    const summary = await getInterruptionSummary({
-      environment: configuredEnvironment,
-      request,
-    });
+    const summary = await getInterruptionSummary({ environment: configuredEnvironment, request });
 
     expect(summary).toEqual({
       last24Hours: 2,

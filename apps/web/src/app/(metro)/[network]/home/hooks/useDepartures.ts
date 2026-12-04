@@ -12,10 +12,7 @@ interface DeparturesState {
   refresh: () => Promise<void>;
 }
 
-export function useDepartures(
-  station: Station | null,
-  network: NetworkConfig,
-): DeparturesState {
+export function useDepartures(station: Station | null, network: NetworkConfig): DeparturesState {
   const [groups, setGroups] = useState<DepartureGroup[]>([]);
   const [loading, setLoading] = useState(Boolean(station));
   const [estimatedFallback, setEstimatedFallback] = useState(network.dataMode === "estimated");

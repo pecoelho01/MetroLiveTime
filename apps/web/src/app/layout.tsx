@@ -8,19 +8,11 @@ const description = "Tempos, estado da rede e planeamento de viagens nos metros 
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://metrolivetime.pt"),
-  title: {
-    default: "MetroLiveTime",
-    template: "%s | MetroLiveTime",
-  },
+  title: { default: "MetroLiveTime", template: "%s | MetroLiveTime" },
   description,
   applicationName: "MetroLiveTime",
-  icons: {
-    icon: "/assets/favicon.svg",
-    apple: "/assets/favicon.svg",
-  },
-  verification: {
-    google: "QFjnL4Naeq13hRdFbu1046fMC2BeXefKxmptaHfxj8U",
-  },
+  icons: { icon: "/assets/favicon.svg", apple: "/assets/favicon.svg" },
+  verification: { google: "QFjnL4Naeq13hRdFbu1046fMC2BeXefKxmptaHfxj8U" },
   openGraph: {
     title: "MetroLiveTime",
     description,

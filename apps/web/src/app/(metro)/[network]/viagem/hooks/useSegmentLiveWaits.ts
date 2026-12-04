@@ -40,9 +40,7 @@ export function useSegmentLiveWaits(
       );
 
       if (!isCancelled) {
-        setLiveWaits(
-          Object.fromEntries(waits.map((values, index) => [index, values])),
-        );
+        setLiveWaits(Object.fromEntries(waits.map((values, index) => [index, values])));
       }
     }
 
@@ -62,10 +60,7 @@ export function useSegmentLiveWaits(
   return liveWaits;
 }
 
-async function getLiveWaits(
-  segment: JourneySegment,
-  network: NetworkConfig,
-): Promise<number[]> {
+async function getLiveWaits(segment: JourneySegment, network: NetworkConfig): Promise<number[]> {
   const startStation = network.stations.find((station) => station.code === segment.codes[0]);
   if (!startStation) {
     return [];

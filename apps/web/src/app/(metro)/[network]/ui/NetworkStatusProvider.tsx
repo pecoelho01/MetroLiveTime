@@ -21,10 +21,7 @@ interface NetworkStatusValue {
 
 const NetworkStatusContext = createContext<NetworkStatusValue | null>(null);
 
-export function NetworkStatusProvider({
-  network,
-  children,
-}: {
+export function NetworkStatusProvider({ network, children }: {
   network: NetworkConfig;
   children: ReactNode;
 }) {

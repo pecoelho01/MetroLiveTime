@@ -102,11 +102,7 @@ function parseSubscription(subscription: unknown): WebPushNotificationPreference
     throw invalidPreferencesError();
   }
 
-  return {
-    endpoint: endpointUrl.toString(),
-    expirationTime,
-    keys: { auth, p256dh },
-  };
+  return { endpoint: endpointUrl.toString(), expirationTime, keys: { auth, p256dh } };
 }
 
 export function isSupportedPushServiceEndpoint(endpoint: URL): boolean {

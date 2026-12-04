@@ -5,9 +5,7 @@ import { getNetworkBySlug } from "@/app/lib/metro/config";
 
 export const metadata: Metadata = { title: "Início" };
 
-export default async function NetworkHomePage({
-  params,
-}: {
+export default async function NetworkHomePage({ params }: {
   params: Promise<{ network: string }>;
 }) {
   const { network: networkSlug } = await params;

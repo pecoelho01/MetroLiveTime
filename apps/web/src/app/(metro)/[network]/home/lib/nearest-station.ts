@@ -16,13 +16,8 @@ export function findNearestStation(
       return [];
     }
 
-    return [{
-      station,
-      distance: distanceInMeters(currentLocation, stationCoordinates),
-    }];
+    return [{ station, distance: distanceInMeters(currentLocation, stationCoordinates) }];
   });
 
-  return stationsWithDistance.sort(
-    (left, right) => left.distance - right.distance,
-  )[0] ?? null;
+  return stationsWithDistance.sort((left, right) => left.distance - right.distance)[0] ?? null;
 }

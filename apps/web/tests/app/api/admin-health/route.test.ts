@@ -8,9 +8,7 @@ import {
 import { getAdminHealth } from "@/server/features/admin/admin-health.service";
 import { createHttpError } from "@/server/http";
 
-vi.mock("@/server/features/admin/admin-health.service", () => ({
-  getAdminHealth: vi.fn(),
-}));
+vi.mock("@/server/features/admin/admin-health.service", () => ({ getAdminHealth: vi.fn() }));
 
 const getAdminHealthMock = vi.mocked(getAdminHealth);
 

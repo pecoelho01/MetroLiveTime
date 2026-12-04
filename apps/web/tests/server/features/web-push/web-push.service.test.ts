@@ -14,11 +14,7 @@ describe("validação de preferências Web Push", () => {
   it("aceita uma subscrição de Lisboa e elimina linhas duplicadas", () => {
     expect(parseWebPushNotificationPreferences(validPreferences({
       lines: ["Azul", "Azul", "Verde"],
-    }))).toMatchObject({
-      installationId,
-      network: "lisboa",
-      lines: ["Azul", "Verde"],
-    });
+    }))).toMatchObject({ installationId, network: "lisboa", lines: ["Azul", "Verde"] });
   });
 
   it.each([
@@ -160,10 +156,7 @@ function subscription(changes: Record<string, unknown> = {}): Record<string, unk
   return {
     endpoint: "https://fcm.googleapis.com/fcm/send/subscription-token",
     expirationTime: null,
-    keys: {
-      auth: "a".repeat(22),
-      p256dh: "A".repeat(87),
-    },
+    keys: { auth: "a".repeat(22), p256dh: "A".repeat(87) },
     ...changes,
   };
 }

@@ -6,11 +6,7 @@ import "@/app/(metro)/[network]/viagem/page.css";
 
 export const metadata: Metadata = { title: "Viagem" };
 
-export default async function JourneyPage({
-  params,
-}: {
-  params: Promise<{ network: string }>;
-}) {
+export default async function JourneyPage({ params }: { params: Promise<{ network: string }> }) {
   const { network: networkSlug } = await params;
   const network = getNetworkBySlug(networkSlug);
   if (!network) notFound();

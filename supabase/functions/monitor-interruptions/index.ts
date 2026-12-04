@@ -64,11 +64,7 @@ Deno.serve(async (request) => {
     const snapshot = LINES.map(([line, key]) => {
       const value = String(status[key] || "").trim();
       if (!value) throw new Error(`Missing status for ${line}`);
-      return {
-        line,
-        status: value,
-        interrupted: isInterrupted(value),
-      };
+      return { line, status: value, interrupted: isInterrupted(value) };
     });
 
     const observedAt = new Date().toISOString();
@@ -85,11 +81,7 @@ Deno.serve(async (request) => {
       });
     }
 
-    return Response.json({
-      ok: true,
-      observedAt,
-      lines: snapshot,
-    });
+    return Response.json({ ok: true, observedAt, lines: snapshot });
   } catch (error) {
     console.error("Interruption monitor failed", safeErrorMessage(error));
     return Response.json({ error: "monitor_failed" }, { status: 502 });

@@ -8,12 +8,7 @@ interface ServiceWorkerResponse {
 }
 
 interface FetchEventStub {
-  request: {
-    destination: string;
-    method: string;
-    mode: string;
-    url: string;
-  };
+  request: { destination: string; method: string; mode: string; url: string };
   respondWith: (response: Promise<ServiceWorkerResponse>) => void;
   waitUntil: (work: Promise<unknown>) => void;
 }
@@ -31,10 +26,7 @@ type CacheMatch = (
   request: FetchEventStub["request"] | string,
 ) => Promise<ServiceWorkerResponse | undefined>;
 
-const serviceWorkerSource = readFileSync(
-  new URL("../../public/sw.js", import.meta.url),
-  "utf8",
-);
+const serviceWorkerSource = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
 
 describe("service worker", () => {
   it.each([
@@ -80,10 +72,7 @@ describe("service worker", () => {
 
   it("usa a navegação pedida em cache quando a rede falha", async () => {
     const request = createNavigationRequest("/lisboa/estacoes/alameda");
-    const cachedResponse: ServiceWorkerResponse = {
-      ok: true,
-      clone: vi.fn(),
-    };
+    const cachedResponse: ServiceWorkerResponse = { ok: true, clone: vi.fn() };
     const cacheMatch = vi.fn<CacheMatch>(async (cacheRequest) => {
       return cacheRequest === request ? cachedResponse : undefined;
     });
@@ -107,10 +96,7 @@ describe("service worker", () => {
 
   it("usa a raiz em cache quando a navegação pedida não existe", async () => {
     const request = createNavigationRequest("/lisboa/estacoes/alameda");
-    const appShellResponse: ServiceWorkerResponse = {
-      ok: true,
-      clone: vi.fn(),
-    };
+    const appShellResponse: ServiceWorkerResponse = { ok: true, clone: vi.fn() };
     const cacheMatch = vi.fn<CacheMatch>(async (cacheRequest) => {
       return cacheRequest === "/" ? appShellResponse : undefined;
     });
@@ -160,10 +146,7 @@ describe("service worker", () => {
   });
 
   it("não guarda respostas HTTP sem sucesso na cache", async () => {
-    const networkResponse: ServiceWorkerResponse = {
-      ok: false,
-      clone: vi.fn(),
-    };
+    const networkResponse: ServiceWorkerResponse = { ok: false, clone: vi.fn() };
     const { fetchHandler, cachePut } = loadServiceWorker({ networkResponse });
     const responsePromises: Array<Promise<ServiceWorkerResponse>> = [];
     const lifetimePromises: Array<Promise<unknown>> = [];
@@ -196,11 +179,7 @@ describe("service worker", () => {
         body: "A Linha Azul está com problemas.",
         icon: "/assets/favicon.svg",
         tag: "metrolivetime:lisboa:Azul",
-        data: expect.objectContaining({
-          network: "lisboa",
-          line: "Azul",
-          url: "/lisboa/linhas",
-        }),
+        data: expect.objectContaining({ network: "lisboa", line: "Azul", url: "/lisboa/linhas" }),
       }),
     );
   });
@@ -223,11 +202,7 @@ describe("service worker", () => {
     const focus = vi.fn().mockResolvedValue(undefined);
     const navigate = vi.fn().mockResolvedValue(undefined);
     const { notificationClickHandler, openWindow } = loadServiceWorker({
-      windowClients: [{
-        url: "https://metro-live-time.test/lisboa",
-        focus,
-        navigate,
-      }],
+      windowClients: [{ url: "https://metro-live-time.test/lisboa", focus, navigate }],
     });
     const close = vi.fn();
     const lifetimePromises: Array<Promise<unknown>> = [];
@@ -294,10 +269,7 @@ function loadServiceWorker({
   const cachePut = vi.fn(() => cacheWrite ?? Promise.resolve());
   const showNotification = vi.fn().mockResolvedValue(undefined);
   const openWindow = vi.fn().mockResolvedValue(undefined);
-  const cache = {
-    add: vi.fn(),
-    put: cachePut,
-  };
+  const cache = { add: vi.fn(), put: cachePut };
   const context = vm.createContext({
     URL,
     caches: {
@@ -326,11 +298,7 @@ function loadServiceWorker({
           notificationClickHandler = handler as NotificationClickHandler;
         }
       },
-      clients: {
-        claim: vi.fn(),
-        matchAll: vi.fn().mockResolvedValue(windowClients),
-        openWindow,
-      },
+      clients: { claim: vi.fn(), matchAll: vi.fn().mockResolvedValue(windowClients), openWindow },
       location: { origin: "https://metro-live-time.test" },
       registration: { showNotification },
       skipWaiting: vi.fn(),

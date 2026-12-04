@@ -49,9 +49,7 @@ export function fetchAutocompleteSuggestions({
         languageCode: "pt-PT",
         regionCode: "PT",
         sessionToken,
-        locationRestriction: {
-          rectangle: getNetworkById(network).destinationSearchBounds,
-        },
+        locationRestriction: { rectangle: getNetworkById(network).destinationSearchBounds },
       }),
     },
   );
@@ -62,9 +60,7 @@ export function fetchPlaceDetails({
   placeId,
   sessionToken,
 }: PlaceDetailsRequest): Promise<unknown> {
-  const url = new URL(
-    `${GOOGLE_PLACES_DETAILS_URL}/${encodeURIComponent(placeId)}`,
-  );
+  const url = new URL(`${GOOGLE_PLACES_DETAILS_URL}/${encodeURIComponent(placeId)}`);
   url.searchParams.set("languageCode", "pt-PT");
   url.searchParams.set("regionCode", "PT");
   url.searchParams.set("sessionToken", sessionToken);

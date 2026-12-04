@@ -41,11 +41,7 @@ export async function searchPlacePredictions(
   const response = await fetch("/api/places/autocomplete", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      query,
-      network: network.id,
-      sessionToken,
-    }),
+    body: JSON.stringify({ query, network: network.id, sessionToken }),
     signal,
   });
   const payload: unknown = await response.json();
@@ -72,11 +68,7 @@ export async function resolvePlacePrediction(
   const response = await fetch("/api/places/details", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      placeId: suggestion.placeId,
-      sessionToken,
-      network: network.id,
-    }),
+    body: JSON.stringify({ placeId: suggestion.placeId, sessionToken, network: network.id }),
   });
   const payload: unknown = await response.json();
 
@@ -96,10 +88,7 @@ export async function resolvePlacePrediction(
   };
 }
 
-export function findStation(
-  input: string,
-  network: NetworkConfig,
-): Station | undefined {
+export function findStation(input: string, network: NetworkConfig): Station | undefined {
   const query = normalizeJourneyInput(input);
 
   return network.stations.find((station) => (

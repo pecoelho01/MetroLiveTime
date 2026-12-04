@@ -61,10 +61,7 @@ export function NetworkMapDiagram({
         viewBox={`0 0 ${projection.width} ${projection.height}`}
         role="img"
         aria-label="Mapa do metro em tempo real"
-        style={{
-          width: `${projection.width * zoom}px`,
-          maxWidth: "none",
-        }}
+        style={{ width: `${projection.width * zoom}px`, maxWidth: "none" }}
       >
         <rect
           className="network-map__background"
@@ -106,11 +103,7 @@ export function NetworkMapDiagram({
         </g>
         <g className="live-train-layer">
           {visibleTrains.map((train) => {
-            const position = liveTrainPosition(
-              train,
-              projection.points,
-              now,
-            );
+            const position = liveTrainPosition(train, projection.points, now);
             if (!position) {
               return null;
             }
@@ -132,19 +125,13 @@ export function NetworkMapDiagram({
   );
 }
 
-function MapStation({
-  station,
-  point,
-  network,
-}: {
+function MapStation({ station, point, network }: {
   station: Station;
   point: ProjectedPoint;
   network: NetworkConfig;
 }) {
   const isInterchange = station.lines.length > 1;
-  const stationUrl = (
-    `/${network.slug}/estacoes/${stationSlug(station, network)}`
-  ) as Route;
+  const stationUrl = (`/${network.slug}/estacoes/${stationSlug(station, network)}`) as Route;
 
   return (
     <Link
@@ -196,13 +183,7 @@ function MapStation({
   );
 }
 
-function MapTrain({
-  train,
-  position,
-  selected,
-  lineClass,
-  onSelect,
-}: {
+function MapTrain({ train, position, selected, lineClass, onSelect }: {
   train: LiveTrain;
   position: LiveTrainPosition;
   selected: boolean;

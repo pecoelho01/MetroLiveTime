@@ -6,10 +6,7 @@ import { MetroApiClient } from "@/server/shared/metro-api/metro-api.client";
 vi.mock("@/server/http", async (importOriginal) => {
   const originalModule = await importOriginal<typeof import("@/server/http")>();
 
-  return {
-    ...originalModule,
-    fetchJson: vi.fn(),
-  };
+  return { ...originalModule, fetchJson: vi.fn() };
 });
 
 const fetchJsonMock = vi.mocked(fetchJson);
@@ -28,10 +25,7 @@ describe("cliente da API do Metro", () => {
   afterEach(() => {
     restoreEnvironmentVariable("METRO_API_TOKEN", originalMetroApiToken);
     restoreEnvironmentVariable("METRO_CONSUMER_KEY", originalMetroConsumerKey);
-    restoreEnvironmentVariable(
-      "METRO_CONSUMER_SECRET",
-      originalMetroConsumerSecret,
-    );
+    restoreEnvironmentVariable("METRO_CONSUMER_SECRET", originalMetroConsumerSecret);
   });
 
   it("mantém a validação TLS por defeito nos pedidos à API do Metro", async () => {

@@ -3,10 +3,7 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import {
-  liveTrainPosition,
-  type LiveTrain,
-} from "@/app/(metro)/[network]/mapa/lib/live-map";
+import { liveTrainPosition, type LiveTrain } from "@/app/(metro)/[network]/mapa/lib/live-map";
 import {
   createMapProjection,
   type ProjectedPoint,
@@ -37,16 +34,9 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
   const searchParams = useSearchParams();
   const followedTrainId = searchParams.get("comboio") || "";
   const preferredStationCode = searchParams.get("estacao") || "";
-  const liveMap = useLiveNetworkMap(
-    network,
-    followedTrainId,
-    preferredStationCode,
-  );
+  const liveMap = useLiveNetworkMap(network, followedTrainId, preferredStationCode);
   const [zoom, setZoom] = useState(1);
-  const projection = useMemo(
-    () => createMapProjection(network),
-    [network],
-  );
+  const projection = useMemo(() => createMapProjection(network), [network]);
 
   if (network.id !== "lisbon") {
     return <UnavailableMap />;
@@ -60,11 +50,7 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
     && station.lines.some((line) => lineIsVisible(line, liveMap.lineFilter))
   ));
   const activeTrains = liveMap.trains.filter(
-    (train) => liveTrainPosition(
-      train,
-      projection.points,
-      liveMap.now,
-    ) !== null,
+    (train) => liveTrainPosition(train, projection.points, liveMap.now) !== null,
   );
   const visibleTrains = activeTrains.filter(
     (train) => lineIsVisible(train.line, liveMap.lineFilter),
@@ -135,13 +121,7 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
   );
 }
 
-function MapDashboard({
-  network,
-  trainCount,
-  loading,
-  error,
-  updatedAt,
-}: {
+function MapDashboard({ network, trainCount, loading, error, updatedAt }: {
   network: NetworkConfig;
   trainCount: number;
   loading: boolean;
@@ -191,11 +171,7 @@ function MapDashboard({
   );
 }
 
-function MapStatus({
-  loading,
-  error,
-  visibleTrainCount,
-}: {
+function MapStatus({ loading, error, visibleTrainCount }: {
   loading: boolean;
   error: boolean;
   visibleTrainCount: number;
@@ -214,11 +190,7 @@ function MapStatus({
   );
 }
 
-function LineFilters({
-  network,
-  selectedLine,
-  onSelectLine,
-}: {
+function LineFilters({ network, selectedLine, onSelectLine }: {
   network: NetworkConfig;
   selectedLine: string;
   onSelectLine: (line: string) => void;
@@ -248,22 +220,14 @@ function LineFilters({
   );
 }
 
-function ZoomControls({
-  zoom,
-  onChange,
-}: {
-  zoom: number;
-  onChange: (zoom: number) => void;
-}) {
+function ZoomControls({ zoom, onChange }: { zoom: number; onChange: (zoom: number) => void }) {
   return (
     <div className="network-map__zoom" aria-label="Zoom do mapa">
       <button
         type="button"
         aria-label="Aumentar zoom"
         disabled={zoom >= MAXIMUM_MAP_ZOOM}
-        onClick={() => onChange(
-          Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP),
-        )}
+        onClick={() => onChange(Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP))}
       >
         +
       </button>
@@ -271,9 +235,7 @@ function ZoomControls({
         type="button"
         aria-label="Diminuir zoom"
         disabled={zoom <= MINIMUM_MAP_ZOOM}
-        onClick={() => onChange(
-          Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP),
-        )}
+        onClick={() => onChange(Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP))}
       >
         −
       </button>
@@ -281,13 +243,7 @@ function ZoomControls({
   );
 }
 
-function TrainDetails({
-  train,
-  network,
-  projection,
-  now,
-  onClose,
-}: {
+function TrainDetails({ train, network, projection, now, onClose }: {
   train: LiveTrain;
   network: NetworkConfig;
   projection: Record<string, ProjectedPoint>;
@@ -364,9 +320,6 @@ function mapUpdateLabel(error: boolean, updatedAt: Date | null): string {
     return "A ligar ao tempo real";
   }
 
-  const time = updatedAt.toLocaleTimeString("pt-PT", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = updatedAt.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
   return `Atualizado às ${time}`;
 }

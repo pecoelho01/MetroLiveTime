@@ -1,10 +1,5 @@
-import {
-  waitingPayloadForStation,
-} from "@/server/features/stations/stations.mapper";
-import {
-  stationsGateway,
-  type StationsGateway,
-} from "@/server/features/stations/stations.gateway";
+import { waitingPayloadForStation } from "@/server/features/stations/stations.mapper";
+import { stationsGateway, type StationsGateway } from "@/server/features/stations/stations.gateway";
 
 const WAITING_SNAPSHOT_CACHE_MS = 5_000;
 const WAITING_ATTEMPT_TIMEOUT_MS = 4_000;
@@ -18,9 +13,7 @@ export class StationsService {
   private cachedSnapshot: CachedWaitingSnapshot | null = null;
   private snapshotRequest: Promise<unknown> | null = null;
 
-  constructor(
-    private readonly gateway: Pick<StationsGateway, "fetchWaitingTimes">,
-  ) {}
+  constructor(private readonly gateway: Pick<StationsGateway, "fetchWaitingTimes">) {}
 
   async getDepartures(stationCode: string): Promise<unknown> {
     const normalizedStationCode = stationCode.toUpperCase();
@@ -31,10 +24,7 @@ export class StationsService {
 
     try {
       const snapshot = await this.getWaitingSnapshot();
-      const stationPayload = waitingPayloadForStation(
-        snapshot,
-        normalizedStationCode,
-      );
+      const stationPayload = waitingPayloadForStation(snapshot, normalizedStationCode);
 
       if (stationPayload) {
         return stationPayload;
@@ -43,17 +33,11 @@ export class StationsService {
       // Mantém disponível a consulta isolada quando o snapshot global falha.
     }
 
-    return this.gateway.fetchWaitingTimes(
-      normalizedStationCode,
-      WAITING_ATTEMPT_TIMEOUT_MS,
-    );
+    return this.gateway.fetchWaitingTimes(normalizedStationCode, WAITING_ATTEMPT_TIMEOUT_MS);
   }
 
   private async getWaitingSnapshot(): Promise<unknown> {
-    if (
-      this.cachedSnapshot
-      && Date.now() < this.cachedSnapshot.expiresAt
-    ) {
+    if (this.cachedSnapshot && Date.now() < this.cachedSnapshot.expiresAt) {
       return this.cachedSnapshot.value;
     }
 

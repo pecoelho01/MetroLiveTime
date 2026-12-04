@@ -41,10 +41,7 @@ export function useDestinationSuggestions(
   const [status, setStatus] = useState<DestinationSearchStatus>("idle");
   const activeSearch = useRef<DestinationSearchRequest | null>(null);
 
-  const localSuggestions = useMemo(
-    () => findLocalSuggestions(input, network),
-    [input, network],
-  );
+  const localSuggestions = useMemo(() => findLocalSuggestions(input, network), [input, network]);
 
   useEffect(() => {
     const query = input.trim();
@@ -68,10 +65,7 @@ export function useDestinationSuggestions(
 
     const controller = new AbortController();
     setStatus("loading");
-    const searchRequest: DestinationSearchRequest = {
-      controller,
-      timer: null,
-    };
+    const searchRequest: DestinationSearchRequest = { controller, timer: null };
 
     async function runRemoteSearch() {
       searchRequest.timer = null;
@@ -113,9 +107,7 @@ export function useDestinationSuggestions(
   return { suggestions, status, clearSuggestions };
 }
 
-export function cancelDestinationSearch(
-  searchRequest: DestinationSearchRequest | null,
-) {
+export function cancelDestinationSearch(searchRequest: DestinationSearchRequest | null) {
   if (!searchRequest) {
     return;
   }
@@ -130,9 +122,7 @@ export function mergeSuggestions(
   localSuggestions: DestinationSuggestion[],
   remoteSuggestions: DestinationSuggestion[],
 ): DestinationSuggestion[] {
-  const localNames = new Set(
-    localSuggestions.map((suggestion) => normalizeText(suggestion.name)),
-  );
+  const localNames = new Set(localSuggestions.map((suggestion) => normalizeText(suggestion.name)));
   const uniqueRemoteSuggestions = remoteSuggestions.filter(
     (suggestion) => !localNames.has(normalizeText(suggestion.name)),
   );
@@ -140,19 +130,14 @@ export function mergeSuggestions(
   return [...localSuggestions, ...uniqueRemoteSuggestions].slice(0, MAXIMUM_SUGGESTIONS);
 }
 
-function findLocalSuggestions(
-  input: string,
-  network: NetworkConfig,
-): DestinationSuggestion[] {
+function findLocalSuggestions(input: string, network: NetworkConfig): DestinationSuggestion[] {
   const query = normalizeText(input);
   if (query.length < MINIMUM_LOCAL_QUERY_LENGTH) {
     return [];
   }
 
   return network.stations
-    .filter((station) => (
-      normalizeText(`${station.name} ${station.code}`).includes(query)
-    ))
+    .filter((station) => (normalizeText(`${station.name} ${station.code}`).includes(query)))
     .flatMap((station) => {
       const suggestion = createStationSuggestion(station, network);
       return suggestion ? [suggestion] : [];

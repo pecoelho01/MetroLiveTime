@@ -69,11 +69,7 @@ export function validatePlacesNetwork(network: unknown): NetworkId {
   if (network === "lisbon" || network === "porto") {
     return network;
   }
-  throw createHttpError(
-    "A rede indicada é inválida.",
-    400,
-    { error: "invalid_places_network" },
-  );
+  throw createHttpError("A rede indicada é inválida.", 400, { error: "invalid_places_network" });
 }
 
 function googlePlacesApiKey(environment: NodeJS.ProcessEnv): string {
@@ -90,11 +86,7 @@ function googlePlacesApiKey(environment: NodeJS.ProcessEnv): string {
 
 function validateQuery(query: unknown): string {
   if (typeof query !== "string") {
-    throw createHttpError(
-      "O destino indicado é inválido.",
-      400,
-      { error: "invalid_places_query" },
-    );
+    throw createHttpError("O destino indicado é inválido.", 400, { error: "invalid_places_query" });
   }
 
   const normalizedQuery = query.trim().slice(0, 120);

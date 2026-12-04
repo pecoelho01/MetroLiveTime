@@ -248,26 +248,17 @@ function getArrivalPredictions(record: DataRecord) {
   return [
     {
       arrival: getField(record, ["tempochegada1"]),
-      vehicleId: getField(
-        record,
-        ["comboio", "train", "vehicle", "vehicleid"],
-      ),
+      vehicleId: getField(record, ["comboio", "train", "vehicle", "vehicleid"]),
       destination: getField(record, ["destino1", "destination1"]),
     },
     {
       arrival: getField(record, ["tempochegada2"]),
-      vehicleId: getField(
-        record,
-        ["comboio2", "train2", "vehicle2", "vehicleid2"],
-      ),
+      vehicleId: getField(record, ["comboio2", "train2", "vehicle2", "vehicleid2"]),
       destination: getField(record, ["destino2", "destination2"]),
     },
     {
       arrival: getField(record, ["tempochegada3"]),
-      vehicleId: getField(
-        record,
-        ["comboio3", "train3", "vehicle3", "vehicleid3"],
-      ),
+      vehicleId: getField(record, ["comboio3", "train3", "vehicle3", "vehicleid3"]),
       destination: getField(record, ["destino3", "destination3"]),
     },
   ].filter((prediction) => prediction.arrival != null);
@@ -308,10 +299,7 @@ function isReachableDirection(
   return true;
 }
 
-export function expectedDepartureGroupCount(
-  station: Station,
-  network: NetworkConfig,
-): number {
+export function expectedDepartureGroupCount(station: Station, network: NetworkConfig): number {
   const reachableDirections = station.lines.flatMap((line) => (
     (network.lineTerminals[line] || []).filter((destinationCode) => (
       isReachableDirection(line, station.code, destinationCode, network)

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { healthStatusLabels, type HealthPayload } from "@/app/admin/status/lib/types";
 import { isRecord } from "@/app/lib/records";
 
@@ -101,17 +96,7 @@ export function useAdminStatus() {
     setHealth(null);
   }
 
-  return {
-    authenticated,
-    pin,
-    setPin,
-    message,
-    health,
-    loading,
-    loadHealth,
-    login,
-    logout,
-  };
+  return { authenticated, pin, setPin, message, health, loading, loadHealth, login, logout };
 }
 
 async function fetchHealth(): Promise<HealthPayload | "unauthorized"> {
@@ -140,9 +125,7 @@ async function fetchIsSessionActive(): Promise<boolean> {
 async function requestLogin(pin: string): Promise<void> {
   const response = await fetch("/api/admin-auth", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ pin }),
   });
   const payload: unknown = await response.json();

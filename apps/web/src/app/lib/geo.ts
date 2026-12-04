@@ -2,10 +2,7 @@ export type Coordinates = [number, number];
 
 const EARTH_RADIUS_METERS = 6_371_000;
 
-export function distanceInMeters(
-  first: Coordinates,
-  second: Coordinates,
-): number {
+export function distanceInMeters(first: Coordinates, second: Coordinates): number {
   const [firstLatitude, firstLongitude] = first;
   const [secondLatitude, secondLongitude] = second;
   const latitudeDelta = toRadians(secondLatitude - firstLatitude);

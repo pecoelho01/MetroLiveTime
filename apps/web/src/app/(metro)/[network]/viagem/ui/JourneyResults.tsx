@@ -16,10 +16,7 @@ import type { JourneyResult } from "@/app/(metro)/[network]/viagem/lib/types";
 import { useSegmentLiveWaits } from "@/app/(metro)/[network]/viagem/hooks/useSegmentLiveWaits";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
-export function JourneyResults({
-  result,
-  network,
-}: {
+export function JourneyResults({ result, network }: {
   result: JourneyResult;
   network: NetworkConfig;
 }) {
@@ -30,12 +27,7 @@ export function JourneyResults({
   }
 
   const journeyStart = new Date();
-  const renderedSegments = buildRenderedSegments(
-    result.segments,
-    liveWaits,
-    network,
-    journeyStart,
-  );
+  const renderedSegments = buildRenderedSegments(result.segments, liveWaits, network, journeyStart);
   const finalArrival = renderedSegments.at(-1)?.arrival ?? journeyStart;
   const durationMinutes = calculateDurationMinutes(
     journeyStart,
@@ -76,11 +68,7 @@ export function JourneyResults({
   );
 }
 
-function JourneySummary({
-  result,
-  durationMinutes,
-  stationCount,
-}: {
+function JourneySummary({ result, durationMinutes, stationCount }: {
   result: JourneyResult;
   durationMinutes: number;
   stationCount: number;
@@ -107,12 +95,7 @@ function JourneySummary({
   );
 }
 
-function JourneyLeg({
-  renderedSegment,
-  index,
-  isLast,
-  network,
-}: {
+function JourneyLeg({ renderedSegment, index, isLast, network }: {
   renderedSegment: RenderedSegment;
   index: number;
   isLast: boolean;
@@ -171,13 +154,7 @@ function JourneyLeg({
   );
 }
 
-function UpcomingTrains({
-  waits,
-  usingLiveData,
-}: {
-  waits: number[];
-  usingLiveData: boolean;
-}) {
+function UpcomingTrains({ waits, usingLiveData }: { waits: number[]; usingLiveData: boolean }) {
   return (
     <div
       className={`journey-upcoming-trains ${usingLiveData ? "live" : "estimated"}`}
@@ -212,13 +189,7 @@ function WalkOnlyResult({ result }: { result: JourneyResult }) {
   );
 }
 
-function JourneyAccess({
-  result,
-  network,
-}: {
-  result: JourneyResult;
-  network: NetworkConfig;
-}) {
+function JourneyAccess({ result, network }: { result: JourneyResult; network: NetworkConfig }) {
   const hasMetroSegments = result.segments.length > 0;
 
   return (
@@ -256,13 +227,7 @@ function JourneyAccess({
   );
 }
 
-function FullTransitResult({
-  result,
-  network,
-}: {
-  result: JourneyResult;
-  network: NetworkConfig;
-}) {
+function FullTransitResult({ result, network }: { result: JourneyResult; network: NetworkConfig }) {
   return (
     <section className="results visible journey-results">
       <div className="journey-summary">

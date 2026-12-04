@@ -6,9 +6,7 @@ import { NotificationSettings } from "@/app/(metro)/[network]/definicoes/ui/Noti
 import { useWebPush } from "@/app/(metro)/[network]/ui/WebPushProvider";
 import { getNetworkBySlug } from "@/app/lib/metro/config";
 
-vi.mock("@/app/(metro)/[network]/ui/WebPushProvider", () => ({
-  useWebPush: vi.fn(),
-}));
+vi.mock("@/app/(metro)/[network]/ui/WebPushProvider", () => ({ useWebPush: vi.fn() }));
 
 const useWebPushMock = vi.mocked(useWebPush);
 const network = getNetworkBySlug("lisboa");

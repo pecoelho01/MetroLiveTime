@@ -47,10 +47,7 @@ export function useFavoriteGroups(network: NetworkConfig) {
 
   function persist(nextGroups: FavoriteGroup[]) {
     setGroups(nextGroups);
-    setStorageError(!writeJson(
-      storageKey,
-      createFavoriteGroupsDocument(nextGroups),
-    ));
+    setStorageError(!writeJson(storageKey, createFavoriteGroupsDocument(nextGroups)));
   }
 
   function addGroup(name: string, station?: Station): string | null {

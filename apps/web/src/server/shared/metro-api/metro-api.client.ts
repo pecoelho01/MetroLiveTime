@@ -23,10 +23,7 @@ interface MetroApiRequestOptions {
 export class MetroApiClient {
   private cachedAccessToken: CachedAccessToken | null = null;
 
-  async get<T = unknown>(
-    path: string,
-    options: MetroApiRequestOptions = {},
-  ): Promise<T> {
+  async get<T = unknown>(path: string, options: MetroApiRequestOptions = {}): Promise<T> {
     const deadline = options.timeout
       ? Date.now() + options.timeout
       : null;
@@ -34,10 +31,7 @@ export class MetroApiClient {
     const normalizedPath = path.replace(/^\/+/, "");
 
     return fetchJson<T>(`${METRO_API_BASE_URL}/${normalizedPath}`, {
-      headers: {
-        accept: "application/json",
-        authorization: `Bearer ${accessToken}`,
-      },
+      headers: { accept: "application/json", authorization: `Bearer ${accessToken}` },
       timeout: remainingTimeout(deadline),
     });
   }
@@ -95,10 +89,7 @@ async function requestAccessToken(
   }
 
   const lifetimeSeconds = Number(token.expires_in || DEFAULT_TOKEN_LIFETIME_SECONDS);
-  return {
-    value: token.access_token,
-    expiresAt: Date.now() + lifetimeSeconds * 1_000,
-  };
+  return { value: token.access_token, expiresAt: Date.now() + lifetimeSeconds * 1_000 };
 }
 
 function remainingTimeout(deadline: number | null): number | undefined {

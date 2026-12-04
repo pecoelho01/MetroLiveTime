@@ -24,10 +24,7 @@ export interface WebPushSupport {
 export interface SerializedPushSubscription {
   endpoint: string;
   expirationTime: number | null;
-  keys: {
-    auth: string;
-    p256dh: string;
-  };
+  keys: { auth: string; p256dh: string };
 }
 
 interface WebPushBrowserScope {
@@ -178,10 +175,7 @@ export async function requestWebPushSubscription({
     await existingSubscription.unsubscribe();
   }
 
-  return registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey,
-  });
+  return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
 }
 
 export async function waitForReadyServiceWorker(
@@ -227,10 +221,7 @@ export async function synchronizeWebPushPreferences(
   const response = await fetchRequest(WEB_PUSH_API_PATH, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      ...preferences,
-      subscription: serializePushSubscription(subscription),
-    }),
+    body: JSON.stringify({ ...preferences, subscription: serializePushSubscription(subscription) }),
   });
   await requireSuccessfulNotificationResponse(response);
 }
