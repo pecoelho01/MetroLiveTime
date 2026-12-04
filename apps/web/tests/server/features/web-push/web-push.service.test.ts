@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   parseWebPushNotificationPreferences,
   parseWebPushSubscriptionRemoval,
+} from "@/server/features/web-push/web-push.mapper";
+import {
   removeWebPushNotificationSubscription,
   saveWebPushNotificationPreferences,
-} from "@/server/web-push-notifications";
+} from "@/server/features/web-push/web-push.service";
 
 const installationId = "web-123e4567-e89b-42d3-a456-426614174000";
 

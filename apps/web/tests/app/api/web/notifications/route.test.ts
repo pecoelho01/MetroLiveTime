@@ -4,15 +4,15 @@ import { consumeRequestLimit } from "@/server/request-rate-limit";
 import {
   removeWebPushNotificationSubscription,
   saveWebPushNotificationPreferences,
-} from "@/server/web-push-notifications";
+} from "@/server/features/web-push/web-push.service";
 
 vi.mock("@/server/request-rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/request-rate-limit")>();
   return { ...actual, consumeRequestLimit: vi.fn() };
 });
 
-vi.mock("@/server/web-push-notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/server/web-push-notifications")>();
+vi.mock("@/server/features/web-push/web-push.service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/features/web-push/web-push.service")>();
   return {
     ...actual,
     removeWebPushNotificationSubscription: vi.fn(),

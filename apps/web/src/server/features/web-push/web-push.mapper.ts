@@ -1,43 +1,11 @@
 import { getNetworkBySlug } from "@/app/lib/metro/config";
-import type { NetworkSlug } from "@/app/lib/metro/types";
-import {
-  asRecord,
-  createHttpError,
-  requestText,
-  type ExternalRequestOptions,
-} from "@/server/http";
+import type { WebPushNotificationPreferences } from "@/server/features/web-push/web-push.types";
+import { asRecord, createHttpError } from "@/server/http";
 
-const SET_WEB_PUSH_PREFERENCES_RPC = "set_web_push_notification_preferences";
-const DELETE_WEB_PUSH_SUBSCRIPTION_RPC = "delete_web_push_notification_subscription";
 const INSTALLATION_ID_PATTERN = /^web-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SUBSCRIPTION_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 const MAXIMUM_ENDPOINT_LENGTH = 2_048;
 const MAXIMUM_KEY_LENGTH = 180;
-
-type RequestFunction = (
-  url: string,
-  options?: ExternalRequestOptions,
-) => ReturnType<typeof requestText>;
-
-interface WebPushRpcDependencies {
-  environment?: NodeJS.ProcessEnv;
-  request?: RequestFunction;
-}
-
-export interface WebPushNotificationPreferences {
-  installationId: string;
-  enabled: boolean;
-  network: NetworkSlug;
-  lines: string[];
-  subscription: {
-    endpoint: string;
-    expirationTime: number | null;
-    keys: {
-      auth: string;
-      p256dh: string;
-    };
-  };
-}
 
 export function parseWebPushNotificationPreferences(
   requestBody: Record<string, unknown>,
@@ -90,39 +58,6 @@ export function parseWebPushSubscriptionRemoval(
     throw invalidPreferencesError();
   }
   return { installationId };
-}
-
-export async function saveWebPushNotificationPreferences(
-  preferences: WebPushNotificationPreferences,
-  dependencies: WebPushRpcDependencies = {},
-): Promise<void> {
-  await callWebPushRpc(
-    SET_WEB_PUSH_PREFERENCES_RPC,
-    {
-      notification_installation_id: preferences.installationId,
-      notification_enabled: preferences.enabled,
-      notification_network: preferences.network,
-      notification_lines: preferences.lines,
-      notification_endpoint: preferences.subscription.endpoint,
-      notification_p256dh: preferences.subscription.keys.p256dh,
-      notification_auth: preferences.subscription.keys.auth,
-      notification_expiration_time: preferences.subscription.expirationTime === null
-        ? null
-        : new Date(preferences.subscription.expirationTime).toISOString(),
-    },
-    dependencies,
-  );
-}
-
-export async function removeWebPushNotificationSubscription(
-  installationId: string,
-  dependencies: WebPushRpcDependencies = {},
-): Promise<void> {
-  await callWebPushRpc(
-    DELETE_WEB_PUSH_SUBSCRIPTION_RPC,
-    { notification_installation_id: installationId },
-    dependencies,
-  );
 }
 
 function parseSubscription(subscription: unknown): WebPushNotificationPreferences["subscription"] {
@@ -233,44 +168,4 @@ function invalidPreferencesError() {
     error: "invalid_web_push_preferences",
     message: "As preferências Web Push são inválidas.",
   });
-}
-
-async function callWebPushRpc(
-  rpcName: string,
-  body: Record<string, unknown>,
-  {
-    environment = process.env,
-    request = requestText,
-  }: WebPushRpcDependencies,
-): Promise<void> {
-  const { key, url } = webPushSupabaseConfiguration(environment);
-  const response = await request(`${url}/rest/v1/rpc/${rpcName}`, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      apikey: key,
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(body),
-    timeout: 10_000,
-  });
-  if (!response.ok) {
-    throw createHttpError("Não foi possível atualizar as notificações.", 502, {
-      error: "web_push_preferences_unavailable",
-      message: "Não foi possível atualizar as notificações.",
-    });
-  }
-}
-
-function webPushSupabaseConfiguration(environment: NodeJS.ProcessEnv) {
-  const url = String(environment.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = environment.SUPABASE_SECRET_KEY || environment.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw createHttpError("O serviço de notificações ainda não está configurado.", 503, {
-      error: "missing_web_push_config",
-      message: "O serviço de notificações ainda não está configurado.",
-    });
-  }
-  return { key, url };
 }

@@ -10,7 +10,7 @@ import {
   type WebPushDeliveryResult,
   type WebPushRecipient,
 } from "../../../../supabase/functions/monitor-interruptions/web-push-dispatch";
-import { isSupportedPushServiceEndpoint as isApiPushServiceEndpoint } from "@/server/web-push-notifications";
+import { isSupportedPushServiceEndpoint as isApiPushServiceEndpoint } from "@/server/features/web-push/web-push.mapper";
 
 const recipients: WebPushRecipient[] = [
   recipient("123e4567-e89b-42d3-a456-426614174000"),
