@@ -43,7 +43,8 @@ Regras:
 
 - Tudo o que fica por cima de outro conteúdo (diálogos, menus, listas de sugestões) usa `--glass-bg-overlay`, que é opaco. Nunca `--panel` nem `--chrome`, que são translúcidos: o conteúdo de baixo apareceria entre os rótulos. Mesmo 94-98% de opacidade deixava ver o texto grande da página através do diálogo de favoritos em mobile.
 - Um estado ativo (`.active`) de um controlo de vidro tem de redefinir o fundo com `--glass-active-bg`; caso contrário, a regra de vidro apaga-o e o texto claro fica sobre vidro claro.
-- Desfoque (`backdrop-filter`) só nos painéis principais, na navegação e na tab bar. Em cartões e controlos encarece o scroll em telemóveis sem ganho visível.
+- Desfoque (`backdrop-filter`) só nos painéis principais, na navegação e na tab bar.
+- Nos painéis que contêm outros elementos, o vidro (fundo e desfoque) vai num `::before` e nunca no próprio painel: um elemento com `backdrop-filter` (ou `filter`, `transform`) passa a ser a referência dos descendentes `position: fixed`, e um diálogo ou menu fixo dentro dele deixa de ficar preso ao ecrã. O painel precisa de `position` (relative ou sticky) e `isolation: isolate`; ao passar de `static` para `relative`, anular qualquer `top`/`left` herdado de uma versão `sticky`. Em cartões e controlos encarece o scroll em telemóveis sem ganho visível.
 - Vidro por cima de conteúdo claro e variável (mapa, imagens) tem de ser quase opaco no tema escuro, senão o texto fica sobre cinzento médio.
 - `--surface` é opaco de propósito, porque também é usado em traços e preenchimentos de SVG no mapa. Não o tornar translúcido.
 - O brilho de fundo (`body::before`) usa as cores da rede atual através de `data-network` no `<main>`. Uma rede nova tem de definir as suas `--glow-*` em `glass.css`.
