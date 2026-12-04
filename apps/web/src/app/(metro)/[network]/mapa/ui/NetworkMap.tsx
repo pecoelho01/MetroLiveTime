@@ -1,6 +1,8 @@
 "use client";
 
+import type { Route } from "next";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { liveTrainPosition, type LiveTrain } from "@/app/(metro)/[network]/mapa/lib/live-map";
@@ -8,14 +10,10 @@ import {
   createMapProjection,
   type ProjectedPoint,
 } from "@/app/(metro)/[network]/mapa/lib/map-projection";
-import {
-  MAP_ZOOM_STEP,
-  MAXIMUM_MAP_ZOOM,
-  MINIMUM_MAP_ZOOM,
-} from "@/app/(metro)/[network]/mapa/lib/map-interactions";
 import { useLiveNetworkMap } from "@/app/(metro)/[network]/mapa/hooks/useLiveNetworkMap";
 import { ElevatorStatisticsCard } from "@/app/(metro)/[network]/mapa/ui/ElevatorStatisticsCard";
-import type { NetworkConfig } from "@/app/lib/metro/types";
+import { stationSlug } from "@/app/lib/metro/routing";
+import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
 const NetworkMapDiagram = dynamic(
   () => import("@/app/(metro)/[network]/mapa/ui/NetworkMapDiagram")
@@ -35,8 +33,9 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
   const followedTrainId = searchParams.get("comboio") || "";
   const preferredStationCode = searchParams.get("estacao") || "";
   const liveMap = useLiveNetworkMap(network, followedTrainId, preferredStationCode);
-  const [zoom, setZoom] = useState(1);
+  const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const projection = useMemo(() => createMapProjection(network), [network]);
+  const initialFocusPoint = projection.points[preferredStationCode] ?? null;
 
   if (network.id !== "lisbon") {
     return <UnavailableMap />;
@@ -55,6 +54,16 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
   const visibleTrains = activeTrains.filter(
     (train) => lineIsVisible(train.line, liveMap.lineFilter),
   );
+
+  function selectTrain(train: LiveTrain) {
+    setSelectedStation(null);
+    liveMap.setSelectedTrain(train);
+  }
+
+  function selectStation(station: Station) {
+    liveMap.setSelectedTrain(null);
+    setSelectedStation(station);
+  }
 
   return (
     <section id="mapView" className="view active">
@@ -83,7 +92,6 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
             selectedLine={liveMap.lineFilter}
             onSelectLine={liveMap.setLineFilter}
           />
-          <ZoomControls zoom={zoom} onChange={setZoom} />
           <NetworkMapDiagram
             network={network}
             projection={projection}
@@ -91,10 +99,11 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
             visibleStations={visibleStations}
             visibleTrains={visibleTrains}
             selectedTrain={liveMap.selectedTrain}
-            zoom={zoom}
+            selectedStationCode={selectedStation?.code ?? null}
+            initialFocusPoint={initialFocusPoint}
             now={liveMap.now}
-            onZoomChange={setZoom}
-            onSelectTrain={liveMap.setSelectedTrain}
+            onSelectTrain={selectTrain}
+            onSelectStation={selectStation}
           />
           <p className="network-map__attribution">
             Mapa ©{" "}
@@ -113,6 +122,13 @@ export function NetworkMap({ network }: { network: NetworkConfig }) {
               projection={projection.points}
               now={liveMap.now}
               onClose={() => liveMap.setSelectedTrain(null)}
+            />
+          ) : null}
+          {selectedStation ? (
+            <StationDetails
+              station={selectedStation}
+              network={network}
+              onClose={() => setSelectedStation(null)}
             />
           ) : null}
         </div>
@@ -182,9 +198,11 @@ function MapStatus({ loading, error, visibleTrainCount }: {
   } else if (error) {
     message = "Não foi possível carregar os comboios em tempo real.";
   }
+  // Em mobile, o contador já aparece no resumo; o estado só ocupa o mapa quando há algo a dizer.
+  const isIdle = !loading && !error;
 
   return (
-    <div className="network-map__status" role="status">
+    <div className={`network-map__status${isIdle ? " network-map__status--idle" : ""}`} role="status">
       {message}
     </div>
   );
@@ -220,29 +238,6 @@ function LineFilters({ network, selectedLine, onSelectLine }: {
   );
 }
 
-function ZoomControls({ zoom, onChange }: { zoom: number; onChange: (zoom: number) => void }) {
-  return (
-    <div className="network-map__zoom" aria-label="Zoom do mapa">
-      <button
-        type="button"
-        aria-label="Aumentar zoom"
-        disabled={zoom >= MAXIMUM_MAP_ZOOM}
-        onClick={() => onChange(Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP))}
-      >
-        +
-      </button>
-      <button
-        type="button"
-        aria-label="Diminuir zoom"
-        disabled={zoom <= MINIMUM_MAP_ZOOM}
-        onClick={() => onChange(Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP))}
-      >
-        −
-      </button>
-    </div>
-  );
-}
-
 function TrainDetails({ train, network, projection, now, onClose }: {
   train: LiveTrain;
   network: NetworkConfig;
@@ -256,18 +251,8 @@ function TrainDetails({ train, network, projection, now, onClose }: {
   );
 
   return (
-    <aside className="live-train-details">
-      <div className="live-train-details__top">
-        <strong>Detalhes do metro</strong>
-        <button
-          className="live-train-details__close"
-          type="button"
-          aria-label="Fechar detalhes"
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
+    <aside className="map-details" aria-label="Detalhes do metro">
+      <MapDetailsHeader title="Detalhes do metro" onClose={onClose} />
       <dl>
         <div>
           <dt>Sentido</dt>
@@ -287,6 +272,42 @@ function TrainDetails({ train, network, projection, now, onClose }: {
         </div>
       </dl>
     </aside>
+  );
+}
+
+function StationDetails({ station, network, onClose }: {
+  station: Station;
+  network: NetworkConfig;
+  onClose: () => void;
+}) {
+  const stationUrl = (`/${network.slug}/estacoes/${stationSlug(station, network)}`) as Route;
+
+  return (
+    <aside className="map-details" aria-label={`Estação ${station.name}`}>
+      <MapDetailsHeader title={station.name} onClose={onClose} />
+      <ul className="map-details__lines" aria-label="Linhas">
+        {station.lines.map((line) => (
+          <li key={line}>
+            <span className={`network-map__filter-dot ${network.lineClass[line] || ""}`} />
+            {line}
+          </li>
+        ))}
+      </ul>
+      <Link className="map-details__action" href={stationUrl}>
+        Ver tempos de espera
+      </Link>
+    </aside>
+  );
+}
+
+function MapDetailsHeader({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <div className="map-details__top">
+      <strong>{title}</strong>
+      <button className="map-details__close" type="button" aria-label="Fechar detalhes" onClick={onClose}>
+        ×
+      </button>
+    </div>
   );
 }
 
