@@ -1,10 +1,8 @@
 import { decodeHtml, normalizeText } from "@/app/lib/text";
-import { asRecord, createHttpError, fetchJson, requestText } from "@/server/http";
+import { createHttpError, fetchJson, requestText } from "@/server/http";
 
-const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const APP_USER_AGENT = "MetroLiveTime/1.0 (https://github.com/pecoelhoo/MetroLiveTime)";
-const GEOCODE_CACHE_MS = 24 * 60 * 60 * 1_000;
 const STATION_EXIT_CACHE_MS = 7 * 24 * 60 * 60 * 1_000;
 const MAX_CACHE_ENTRIES = 200;
 
@@ -25,19 +23,6 @@ interface StationExit {
   source: "station-signage" | "openstreetmap";
 }
 
-interface ExitAddress {
-  road: string;
-  displayName: string;
-}
-
-interface NominatimPlace {
-  display_name?: string;
-  lat?: string;
-  lon?: string;
-  type?: string;
-  address?: Record<string, string>;
-}
-
 interface OverpassResponse {
   elements?: Array<{
     id: number;
@@ -47,16 +32,7 @@ interface OverpassResponse {
   }>;
 }
 
-let lastGeocodeRequestAt = 0;
-const geocodeCache = new Map<string, CacheEntry<ExitAddress>>();
 const stationExitCache = new Map<string, CacheEntry<StationExit[]>>();
-
-async function respectNominatimRateLimit() {
-  const wait = Math.max(0, 1_000 - (Date.now() - lastGeocodeRequestAt));
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastGeocodeRequestAt = Date.now();
-}
-
 function cachedValue<T>(cache: Map<string, CacheEntry<T>>, key: string, lifetime: number): T | undefined {
   const entry = cache.get(key);
   return entry && Date.now() - entry.createdAt < lifetime ? entry.value : undefined;
@@ -148,34 +124,4 @@ async function getOpenStreetMapExits(
       source: "openstreetmap",
     }))
     .filter((exit) => Number.isFinite(exit.latitude) && Number.isFinite(exit.longitude));
-}
-
-export async function getExitAddress(latitude: string | null, longitude: string | null): Promise<ExitAddress> {
-  const lat = Number(latitude);
-  const lon = Number(longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw createHttpError("Coordenadas inválidas.", 400);
-
-  const cacheKey = `reverse:${lat.toFixed(6)}:${lon.toFixed(6)}`;
-  const cached = cachedValue(geocodeCache, cacheKey, GEOCODE_CACHE_MS);
-  if (cached) return cached;
-
-  await respectNominatimRateLimit();
-  const url = new URL(NOMINATIM_REVERSE_URL);
-  url.searchParams.set("lat", String(lat));
-  url.searchParams.set("lon", String(lon));
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("addressdetails", "1");
-  url.searchParams.set("accept-language", "pt");
-  url.searchParams.set("zoom", "18");
-
-  const place = await fetchJson<NominatimPlace>(url, {
-    headers: { accept: "application/json", "user-agent": APP_USER_AGENT },
-  });
-  const address = asRecord(place.address) || {};
-  const exitAddress = {
-    road: String(address.road || address.pedestrian || address.square || address.footway || ""),
-    displayName: String(place.display_name || ""),
-  };
-  storeValue(geocodeCache, cacheKey, exitAddress);
-  return exitAddress;
 }
