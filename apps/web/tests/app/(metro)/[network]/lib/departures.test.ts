@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createDepartureGroups,
   expectedDepartureGroupCount,
@@ -7,6 +7,42 @@ import {
   type Departure,
 } from "@/app/(metro)/[network]/lib/departures";
 import { getNetworkById } from "@/app/lib/metro/config";
+
+// Entre as 00:45 e as 06:45 de Lisboa o metro está fechado e as estimativas não criam sentidos.
+const CLOSED_FROM_MINUTES = 45;
+const CLOSED_UNTIL_MINUTES = 6 * 60 + 45;
+// Meio-dia em Lisboa (inverno, UTC+0), dentro do horário de serviço.
+const SERVICE_HOURS_INSTANT = new Date("2026-01-15T12:00:00Z");
+const LISBON_CLOCK_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Lisbon",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function isMetroClosedInLisbon(date: Date): boolean {
+  const timeParts = LISBON_CLOCK_FORMATTER.formatToParts(date);
+  const hour = Number(timeParts.find((part) => part.type === "hour")?.value);
+  const minute = Number(timeParts.find((part) => part.type === "minute")?.value);
+  const minutes = hour * 60 + minute;
+  return minutes >= CLOSED_FROM_MINUTES && minutes < CLOSED_UNTIL_MINUTES;
+}
+
+/** Fora do horário do metro, fixa o relógio ao meio-dia para o teste não depender da hora a que corre. */
+function withServiceHoursClock(assertions: () => void): void {
+  if (!isMetroClosedInLisbon(new Date())) {
+    assertions();
+    return;
+  }
+
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(SERVICE_HOURS_INSTANT);
+  try {
+    assertions();
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 function withProcessTimezone(timezone: string, assertions: () => void): void {
   const previousTimezone = process.env.TZ;
@@ -64,15 +100,17 @@ describe("partidas", () => {
   });
 
   it("não cria um sentido impossível numa estação terminal", () => {
-    for (const networkId of ["lisbon", "porto"] as const) {
-      const network = getNetworkById(networkId);
-      for (const [line, route] of Object.entries(network.lineRoutes)) {
-        const firstStation = network.stations.find((station) => station.code === route[0])!;
-        const groups = createDepartureGroups([], firstStation, network);
-        const lineGroups = groups.filter((group) => group.line === line);
-        expect(lineGroups).toHaveLength(1);
+    withServiceHoursClock(() => {
+      for (const networkId of ["lisbon", "porto"] as const) {
+        const network = getNetworkById(networkId);
+        for (const [line, route] of Object.entries(network.lineRoutes)) {
+          const firstStation = network.stations.find((station) => station.code === route[0])!;
+          const groups = createDepartureGroups([], firstStation, network);
+          const lineGroups = groups.filter((group) => group.line === line);
+          expect(lineGroups).toHaveLength(1);
+        }
       }
-    }
+    });
   });
 
   it("calcula os cartões necessários sem reservar sentidos impossíveis", () => {
