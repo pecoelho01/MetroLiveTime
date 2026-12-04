@@ -10,13 +10,16 @@ Código desta pasta corre apenas no servidor e é o único sítio onde podem exi
   - O service contém a lógica de negócio.
   - O gateway fala com o fornecedor externo.
   - O mapper converte a resposta externa em tipos da aplicação.
-- `shared/`: clientes partilhados de fornecedores, como `metro-api` (autenticação e token da API do Metro de Lisboa).
-- Ficheiros na raiz da pasta: utilitários transversais (`http.ts`, `admin-auth.ts`, `request-rate-limit.ts`, web push, interrupções).
+  - Features atuais: `elevators`, `line-status`, `stations`, `interruptions`, `places`, `web-push`, `station-exits` e `admin`.
+- `shared/`: clientes partilhados de fornecedores.
+  - `metro-api`: autenticação e token da API do Metro de Lisboa.
+  - `supabase`: `callSupabaseRpc`, que faz as chamadas RPC ao Supabase; o erro de configuração em falta é definido por cada feature.
+- Ficheiros na raiz da pasta: apenas infraestrutura transversal (`http.ts` e `request-rate-limit.ts`).
 - Ao criar uma funcionalidade nova, seguir a estrutura de `features/` em vez de acrescentar ficheiros soltos.
 
 ## Pedidos a fornecedores externos
 
-- Usar `requestText` e `fetchJson` de `http.ts`, ou os clientes de `shared/`, em vez de `fetch` ou clientes novos.
+- Usar `requestText` e `fetchJson` de `http.ts`, ou os clientes de `shared/`, em vez de `fetch` ou clientes novos. As chamadas RPC ao Supabase usam `shared/supabase`.
 - Definir sempre um timeout adequado e tratar timeouts, erros HTTP, JSON inválido, HTML inesperado e campos ausentes.
 - Validar e mapear a resposta antes de a usar ou devolver; não reenviar ao cliente payloads externos sem filtrar.
 - Lançar erros com `createHttpError`, com uma mensagem útil e o estado HTTP adequado.

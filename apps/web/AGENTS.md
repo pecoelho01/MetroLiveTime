@@ -10,7 +10,7 @@ Em caso de conflito, prevalecem as instruções deste ficheiro para este âmbito
   - `pnpm test`: testes Vitest;
   - `pnpm check`: `typecheck` e `lint`;
   - `pnpm dev`: servidor de desenvolvimento.
-- Os testes ficam junto do código, com o sufixo `.test.ts` ou `.test.tsx`.
+- Os testes ficam em `apps/web/tests/`, espelhando a árvore de `src/` (por exemplo, `src/server/http.ts` → `tests/server/http.test.ts`), com o sufixo `.test.ts` ou `.test.tsx` e imports pelo alias `@/`. Não colocar testes junto do código nem em `__tests__/`.
 
 ## Organização
 
@@ -22,8 +22,9 @@ Em caso de conflito, prevalecem as instruções deste ficheiro para este âmbito
 | `src/app/api/` | Route Handlers; devem ser finos e delegar nos controllers de `src/server/` |
 | `src/app/admin/` | Páginas administrativas |
 | `src/server/features/<feature>/` | `controller` → `service` → `gateway`, com `mapper` e `types` quando necessário |
-| `src/server/shared/` | Clientes partilhados de fornecedores externos, como `metro-api` |
-| `src/server/*.ts` | Utilitários de servidor transversais (HTTP, autenticação admin, rate limit, push) |
+| `src/server/shared/` | Clientes partilhados de fornecedores externos: `metro-api` e `supabase` |
+| `tests/` | Testes Vitest, espelhando `src/` |
+| `src/server/*.ts` | Infraestrutura transversal (`http.ts`, `request-rate-limit.ts`) |
 
 - Código com segredos ou chamadas a fornecedores externos pertence a `src/server/` e nunca a componentes cliente.
 - Ao criar uma feature de servidor, seguir a estrutura das features existentes.

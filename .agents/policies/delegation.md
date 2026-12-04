@@ -126,7 +126,7 @@ Uma revisão completa pedida com `/metro-quality-review` sem argumentos lança s
 - **Questões em aberto no plano:** o agente principal pergunta ao utilizador e reenvia as respostas ao mesmo `planner`.
 - **Ajustes ao plano:** no máximo duas revisões pelo `planner`. Depois disso, o agente principal ajusta o plano ou pergunta ao utilizador.
 - **Validação falha:** o `implementer` corrige falhas causadas pela alteração em no máximo duas tentativas. Depois disso, devolve `bloqueado` com o output, e o agente principal pergunta ao utilizador. Falhas preexistentes não são corrigidas; são reportadas.
-- **Desvio ao plano:** testes junto dos ficheiros alterados podem ser acrescentados se forem declarados. Qualquer outra área, contrato ou ficheiro não previsto leva o `implementer` a parar e devolver `bloqueado`; o agente principal pede aprovação ao utilizador.
+- **Desvio ao plano:** testes em `apps/web/tests/` correspondentes aos ficheiros alterados podem ser acrescentados se forem declarados. Qualquer outra área, contrato ou ficheiro não previsto leva o `implementer` a parar e devolver `bloqueado`; o agente principal pede aprovação ao utilizador.
 - **Findings da review:** o agente principal valida cada finding no código. Os `P0` e `P1` válidos voltam ao mesmo `implementer`. Depois de cada correção, repetir os reviewers que reportaram findings e o `test_auditor` se o código mudou. No máximo dois ciclos de correção; se ainda houver `P0` ou `P1`, parar e reportar. Os `P2` são apresentados ao utilizador e só se corrigem a pedido dele.
 - **Parar e perguntar sempre que:** surgir uma alteração incompatível não prevista, uma migration, alterações a dados reais, uma dependência nova, um finding contestável ou um dos limites acima.
 

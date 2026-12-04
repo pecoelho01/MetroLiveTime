@@ -265,6 +265,7 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 │       │   │   ├── ui/             # Componentes globais
 │       │   │   └── api/            # Route Handlers web
 │       │   └── server/             # Integrações, autenticação e serviços
+│       ├── tests/                  # Testes Vitest, espelhando src/
 │       ├── next.config.ts
 │       ├── tsconfig.json
 │       └── vitest.config.ts
@@ -276,8 +277,9 @@ NEXT_PUBLIC_SITE_URL=https://dominio.example
 
 ### Convenções de organização
 
-- Cada segmento de rota é responsável pela sua interface, hooks, regras,
-  testes e estilos.
+- Cada segmento de rota é responsável pela sua interface, hooks, regras
+  e estilos.
+- Os testes ficam em `apps/web/tests/`, espelhando a árvore de `src/`.
 - Os ficheiros `page.tsx` tratam apenas da rota, metadados, parâmetros e
   composição dos componentes da página.
 - Pastas de apoio como `ui`, `hooks` e `lib` colocam a implementação junto
