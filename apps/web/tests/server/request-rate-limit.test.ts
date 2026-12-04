@@ -102,7 +102,7 @@ describe("limite de pedidos externos", () => {
     const {
       clientAttemptState,
       recordFailedAttempt,
-    } = await import("@/server/admin-auth");
+    } = await import("@/server/features/admin/admin-auth.service");
     const firstRequest = new Request(
       "https://metrolivetime.pt/api/admin-auth",
       { headers: { "x-forwarded-for": "198.51.100.10" } },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminConfiguration, authenticatePin, createSessionCookie, hasValidSession, parseCookies} from "@/server/admin-auth";
+import { adminConfiguration, authenticatePin, createSessionCookie, hasValidSession, parseCookies} from "@/server/features/admin/admin-auth.service";
 import { parseElevatorStatus } from "@/server/features/elevators/elevators.mapper";
 import { waitingPayloadForStation } from "@/server/features/stations/stations.mapper";
 import { normalizeLineBreakdown, safeCount } from "@/server/features/interruptions/interruptions.mapper";

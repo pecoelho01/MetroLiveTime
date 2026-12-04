@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   overallHealthStatus,
   summarizeRealtimeStations,
-} from "@/server/admin-health";
+} from "@/server/features/admin/admin-health.service";
 
 describe("estado global do diagnóstico", () => {
   it("apresenta o estado mais grave dos serviços", () => {
