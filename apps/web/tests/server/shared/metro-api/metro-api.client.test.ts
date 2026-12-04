@@ -28,7 +28,7 @@ describe("cliente da API do Metro", () => {
     restoreEnvironmentVariable("METRO_CONSUMER_SECRET", originalMetroConsumerSecret);
   });
 
-  it("desativa a validação TLS apenas nos pedidos à API do Metro", async () => {
+  it("mantém a validação TLS por defeito nos pedidos à API do Metro", async () => {
     fetchJsonMock
       .mockResolvedValueOnce({ access_token: "access-token", expires_in: 3_600 })
       .mockResolvedValueOnce({ resposta: [] });
@@ -38,11 +38,8 @@ describe("cliente da API do Metro", () => {
 
     const tokenOptions = fetchJsonMock.mock.calls[0]?.[1];
     const waitingOptions = fetchJsonMock.mock.calls[1]?.[1];
-    const metroAgent = tokenOptions?.agent as https.Agent & { options: https.AgentOptions };
-    expect(tokenOptions?.agent).toBeInstanceOf(https.Agent);
-    expect(waitingOptions?.agent).toBe(metroAgent);
-    expect(metroAgent.options.rejectUnauthorized).toBe(false);
-    expect(metroAgent).not.toBe(https.globalAgent);
+    expect(tokenOptions?.agent).toBeUndefined();
+    expect(waitingOptions?.agent).toBeUndefined();
     expect(https.globalAgent.options.rejectUnauthorized).not.toBe(false);
   });
 });

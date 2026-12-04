@@ -23,7 +23,7 @@ Código desta pasta corre apenas no servidor e é o único sítio onde podem exi
 - Definir sempre um timeout adequado e tratar timeouts, erros HTTP, JSON inválido, HTML inesperado e campos ausentes.
 - Validar e mapear a resposta antes de a usar ou devolver; não reenviar ao cliente payloads externos sem filtrar.
 - Lançar erros com `createHttpError`, com uma mensagem útil e o estado HTTP adequado.
-- A exceção de TLS para a API do Metro (`rejectUnauthorized: false`) está limitada a esse host; não a reutilizar noutros fornecedores.
+- Não desativar a validação TLS (`rejectUnauthorized: false`) em pedidos a fornecedores externos, incluindo a API do Metro.
 - Nos testes, simular os fornecedores; os testes não podem fazer pedidos de rede reais.
 
 ## Respostas e cache
