@@ -30,7 +30,7 @@ export default async function MetroLayout({
   return (
     <NetworkStatusProvider network={network}>
       <WebPushProvider network={network}>
-        <main id="appShell" className="shell">
+        <main id="appShell" className="shell" data-network={network.slug}>
           <header className="mobile-app-header">
             <Link
               className="mobile-app-header__brand"
