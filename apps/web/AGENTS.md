@@ -166,6 +166,11 @@ const users = response.data
 import { stationsService } from "@/server/features/stations/stations.service";
 ```
 
+## Interface responsiva
+
+- Qualquer alteração visível na interface tem de funcionar em desktop e mobile.
+- Seguir `.agents/policies/responsive-ui.md` para viewports obrigatórios (320, 390 e 1280 px de largura), breakpoints, regras e validação.
+
 ## Framework
 
 - Seguir primeiro as convenções de Next.js, React e das restantes ferramentas efetivamente utilizadas.

@@ -24,6 +24,7 @@ Cada `AGENTS.md` de área tem um `CLAUDE.md` ao lado com `@AGENTS.md`, para ser 
 Ler a política aplicável antes de executar a tarefa:
 
 - Implementação e qualidade do código: `.agents/policies/code-quality.md`
+- Interface responsiva (desktop e mobile, viewports e breakpoints): `.agents/policies/responsive-ui.md`
 - Code review: `.agents/policies/code-review.md`
 - Delegação em agentes e routing de reviewers: `.agents/policies/delegation.md`
 - Branches, worktrees e commits: `.agents/policies/git-workflow.md`
