@@ -206,8 +206,10 @@
   justify-content: center;
 }
 
+/* Com a rede inteira à vista, o mapa fica centrado em vez de encostado à esquerda. */
 .network-map__svg {
   display: block;
+  margin-inline: auto;
   min-width: 0;
 }
 
@@ -299,17 +301,28 @@
   stroke-width: 3;
 }
 
+/* O tamanho e o contorno do nome vêm de atributos no SVG, compensados pelo zoom. */
 .metro-map-station__label {
   fill: var(--ink);
-  font-size: 12px;
   font-weight: 800;
   opacity: 0;
   pointer-events: none;
   paint-order: stroke;
   stroke: var(--surface);
   stroke-linejoin: round;
-  stroke-width: 4px;
   transition: opacity 0.15s ease;
+}
+
+/* Com zoom suficiente os nomes ficam sempre visíveis; não dependem do hover em mobile. */
+.network-map__svg--labels-interchanges .metro-map-station.interchange .metro-map-station__label,
+.network-map__svg--labels-all .metro-map-station__label {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metro-map-station__label {
+    transition: none;
+  }
 }
 
 .metro-map-station .map-hitbox {
@@ -396,6 +409,16 @@
   z-index: 2;
 }
 
+.network-map__zoom-icon {
+  fill: none;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 18px;
+}
+
 .live-train-layer {
   pointer-events: all;
 }
@@ -470,7 +493,7 @@
   z-index: 2;
 }
 
-.live-train-details {
+.map-details {
   background: var(--chrome);
   border: 1px solid var(--line);
   bottom: 18px;
@@ -483,23 +506,23 @@
   z-index: 3;
 }
 
-.live-train-details[hidden] {
+.map-details[hidden] {
   display: none;
 }
 
-.live-train-details__top {
+.map-details__top {
   align-items: center;
   display: flex;
   justify-content: space-between;
   gap: 10px;
 }
 
-.live-train-details__top strong {
+.map-details__top strong {
   font-size: 13px;
   font-weight: 800;
 }
 
-.live-train-details__close {
+.map-details__close {
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -512,18 +535,18 @@
   width: 28px;
 }
 
-.live-train-details dl {
+.map-details dl {
   display: grid;
   gap: 10px;
   margin: 12px 0 0;
 }
 
-.live-train-details dl div {
+.map-details dl div {
   display: grid;
   gap: 3px;
 }
 
-.live-train-details dt {
+.map-details dt {
   color: var(--muted);
   font-size: 10px;
   font-weight: 800;
@@ -531,7 +554,7 @@
   text-transform: uppercase;
 }
 
-.live-train-details dd {
+.map-details dd {
   align-items: center;
   display: flex;
   gap: 8px;
@@ -540,69 +563,48 @@
   margin: 0;
 }
 
+.map-details__lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.map-details__lines li {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 800;
+  gap: 6px;
+  text-transform: uppercase;
+}
+
+.map-details__action {
+  align-items: center;
+  background: var(--glass-active-bg);
+  border: 1px solid var(--glass-active-border);
+  border-radius: 999px;
+  box-shadow: var(--glass-active-shadow);
+  color: var(--on-active);
+  display: flex;
+  font-size: 14px;
+  font-weight: 800;
+  justify-content: center;
+  margin-top: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  text-decoration: none;
+}
+
 .map-empty {
   color: var(--muted);
   font-size: 13px;
   font-weight: 800;
   padding: 18px;
   text-transform: uppercase;
-}
-}
-
-@layer responsive {
-
-
-
-@media (max-width: 520px) {
-
-  .network-map__filters button {
-    font-size: 9px;
-    min-height: 28px;
-    padding: 0 8px;
-  }
-
-  .network-map__zoom button {
-    height: 34px;
-    width: 34px;
-  }
-
-}
-
-
-@media (max-width: 520px) {
-
-  .network-map {
-    min-height: 480px;
-  }
-
-  .network-map__scroller {
-    height: 62vh;
-  }
-
-  .network-map__status {
-    left: 12px;
-    right: 58px;
-    top: 12px;
-  }
-
-  .network-map__filters {
-    left: 12px;
-    max-width: calc(100% - 58px);
-    top: 54px;
-  }
-
-  .network-map__zoom {
-    right: 12px;
-    top: 12px;
-  }
-
-  .live-train-details {
-    bottom: 12px;
-    left: 12px;
-    max-width: none;
-    right: 12px;
-  }
-
 }
 }
 
@@ -623,29 +625,20 @@
   box-shadow: var(--shadow-tight);
 }
 
-@media (max-width: 520px) {
-
-  .network-map__filters button {
-    font-size: 9px;
-    min-height: 28px;
-    padding: 0 8px;
-  }
-}
-
 .shell:has(#mapView.active) {
   max-width: 1440px;
 }
 
-.live-train-details__close {
+.map-details__close {
   border-radius: var(--radius);
 }
 
-.live-train-details__close {
+.map-details__close {
   aspect-ratio: 1;
 }
 
 .network-map,
-.live-train-details {
+.map-details {
   border-radius: var(--radius);
 }
 
@@ -666,7 +659,7 @@
 
 .network-map__status,
 .network-map__attribution,
-.live-train-details {
+.map-details {
   border-radius: var(--radius);
   box-shadow: var(--shadow-tight);
 }
@@ -691,7 +684,7 @@
   left: 16px;
 }
 
-.live-train-details {
+.map-details {
   bottom: 16px;
   right: 16px;
 }
@@ -742,8 +735,32 @@
 
 @media (max-width: 760px) {
 
+  /* O mapa ocupa o ecrã entre o título e a tab bar; o resumo passa para baixo dele. */
+  #mapView {
+    /* Altura ocupada à volta do mapa: cabeçalho, título, tab bar e margens. */
+    --map-mobile-chrome: 230px;
+  }
+
+  #mapView .map-results {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #mapView .map-dashboard {
+    margin: 12px 0 0;
+    order: 1;
+  }
+
+  #mapView .section-heading .eyebrow {
+    display: none;
+  }
+
+  #mapView .section-heading h2 {
+    font-size: 20px;
+  }
+
   .network-map {
-    min-height: clamp(520px, calc(100dvh - 150px), 740px);
+    min-height: 0;
   }
 
   .map-dashboard-card {
@@ -760,7 +777,61 @@
   }
 
   .network-map__scroller {
-    height: clamp(520px, calc(100dvh - 150px), 740px);
+    height: max(320px, calc(100dvh - var(--map-mobile-chrome) - env(safe-area-inset-bottom)));
+  }
+
+  .network-map__filters {
+    flex-wrap: nowrap;
+    left: 10px;
+    max-width: none;
+    overflow-x: auto;
+    right: 10px;
+    scrollbar-width: none;
+    top: 10px;
+  }
+
+  .network-map__filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .network-map__filters button {
+    flex: 0 0 auto;
+    font-size: 11px;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .network-map__zoom {
+    right: 10px;
+    top: 64px;
+  }
+
+  .network-map__zoom button,
+  .map-details__close {
+    height: 44px;
+    width: 44px;
+  }
+
+  .network-map__status {
+    left: 10px;
+    right: 64px;
+    top: 64px;
+  }
+
+  .network-map__status--idle {
+    display: none;
+  }
+
+  .network-map__attribution {
+    bottom: 10px;
+    left: 10px;
+  }
+
+  .map-details {
+    bottom: 10px;
+    left: 10px;
+    max-width: none;
+    right: 10px;
   }
 
   .shell:has(#mapView.active) {
@@ -776,10 +847,6 @@
 }
 
 @media (max-width: 520px) {
-
-  .network-map__svg {
-    min-width: 980px;
-  }
 
   #mapView .map-results {
     padding: 12px 8px 8px;
@@ -802,18 +869,6 @@
     min-height: 54px;
   }
 
-  .network-map__filters {
-    left: 12px;
-    max-width: none;
-    right: 58px;
-    top: 116px;
-  }
-
-  .live-train-details {
-    bottom: 12px;
-    left: 12px;
-    right: 12px;
-  }
 }
 
 #mapView .section-heading {
