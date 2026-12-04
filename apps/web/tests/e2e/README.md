@@ -11,7 +11,7 @@ As pastas seguem as rotas da aplicação (`homepage/`, `network/`, `estacoes/`, 
 | Sufixo | O que testa | Projetos |
 | --- | --- | --- |
 | `*.interaction.spec.ts` | Cliques, toque, navegação, diálogos | `desktop`, `desktop-safari`, `mobile`, `mobile-android`, `ipad` |
-| `*.visual.spec.ts` | Capturas de ecrã, temas, scroll horizontal, tamanho dos alvos (44 px táteis, 24 px desktop) | `desktop`, `mobile`, `mobile-small`, `ipad` |
+| `*.visual.spec.ts` | Capturas de ecrã (tag `@captura`, só em `desktop` e `mobile`), scroll horizontal e tamanho dos alvos (44 px táteis, 24 px desktop) | `desktop`, `mobile`, `mobile-small`, `ipad` |
 | `*.logic.spec.ts` | Dados e regras (favoritos, partidas, estados de erro) | `logic` (desktop Chromium) |
 | `*.perf.spec.ts` | Fluidez: LCP, CLS, long tasks e frames por segundo | `perf-desktop`, `perf-mobile` (Chromium com CPU 4× mais lenta e rede 4G) |
 
@@ -27,6 +27,8 @@ pnpm test:e2e tests/e2e/network                # uma rota
 ```
 
 ## Capturas de referência
+
+Para manter poucas capturas, só os testes com a tag `@captura` (`SCREENSHOT_TAG` em `helpers/visual.ts`) comparam imagens, e só nos projetos `desktop` e `mobile`, no tema claro. As verificações de layout ficam em testes separados, sem a tag, para correrem em todos os dispositivos. O tema escuro é coberto pelo `pnpm check:contrast` e pelo teste de troca de tema.
 
 As capturas ficam em `__screenshots__/<ficheiro>/<projeto>/` ao lado de cada spec. A renderização de fontes muda entre sistemas operativos, por isso as capturas de referência são geradas em Linux, na imagem oficial do Playwright, e nunca no macOS.
 

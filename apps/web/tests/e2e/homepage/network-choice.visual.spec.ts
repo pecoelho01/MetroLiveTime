@@ -1,17 +1,14 @@
 import { expect, test } from "../fixtures/test";
 import { expectNoHorizontalScroll, expectTargetsOfMinimumSize } from "../helpers/layout";
-import { COLOR_SCHEMES, useColorScheme, waitForStableRender } from "../helpers/visual";
+import { SCREENSHOT_TAG, waitForStableRender } from "../helpers/visual";
 
 test.describe("escolha da rede (aspeto)", () => {
-  for (const colorScheme of COLOR_SCHEMES) {
-    test(`tema ${colorScheme}`, async ({ page }) => {
-      await useColorScheme(page, colorScheme);
-      await page.goto("/");
-      await waitForStableRender(page);
+  test("escolha da rede", { tag: SCREENSHOT_TAG }, async ({ page }) => {
+    await page.goto("/");
+    await waitForStableRender(page);
 
-      await expect(page).toHaveScreenshot(`network-choice-${colorScheme}.png`, { fullPage: true });
-    });
-  }
+    await expect(page).toHaveScreenshot("network-choice.png", { fullPage: true });
+  });
 
   test("cabe no ecrã sem scroll horizontal", async ({ page }) => {
     await page.goto("/");

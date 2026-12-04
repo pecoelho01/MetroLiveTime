@@ -1,21 +1,18 @@
 import { mockInterruptedLines } from "../fixtures/api-mocks";
 import { expect, test } from "../fixtures/test";
 import { expectNoHorizontalScroll } from "../helpers/layout";
-import { COLOR_SCHEMES, useColorScheme, waitForStableRender } from "../helpers/visual";
+import { SCREENSHOT_TAG, waitForStableRender } from "../helpers/visual";
 
 test.describe("estado das linhas (aspeto)", () => {
-  for (const colorScheme of COLOR_SCHEMES) {
-    test(`linhas operacionais, tema ${colorScheme}`, async ({ page }) => {
-      await useColorScheme(page, colorScheme);
-      await page.goto("/lisboa/linhas");
-      await expect(page.getByText("Operacional").first()).toBeVisible();
-      await waitForStableRender(page);
+  test("linhas operacionais", { tag: SCREENSHOT_TAG }, async ({ page }) => {
+    await page.goto("/lisboa/linhas");
+    await expect(page.getByText("Operacional").first()).toBeVisible();
+    await waitForStableRender(page);
 
-      await expect(page).toHaveScreenshot(`lines-operational-${colorScheme}.png`, { fullPage: true });
-    });
-  }
+    await expect(page).toHaveScreenshot("lines-operational.png", { fullPage: true });
+  });
 
-  test("linha com circulação interrompida", async ({ page }) => {
+  test("linha com circulação interrompida", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await mockInterruptedLines(page, ["verde"]);
     await page.goto("/lisboa/linhas");
     await expect(page.getByText("Circulação interrompida")).toBeVisible();

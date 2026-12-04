@@ -2,7 +2,7 @@ import { mockInterruptedLines } from "../fixtures/api-mocks";
 import { lisbonFavoriteGroups, seedLocalStorage } from "../fixtures/storage";
 import { expect, test } from "../fixtures/test";
 import { expectNoHorizontalScroll, expectTargetsOfMinimumSize } from "../helpers/layout";
-import { COLOR_SCHEMES, useColorScheme, waitForStableRender } from "../helpers/visual";
+import { SCREENSHOT_TAG, waitForStableRender } from "../helpers/visual";
 
 const MARQUES_DE_POMBAL_PATH = "/lisboa/estacoes/marques-de-pombal";
 const FAVORITE_GROUPS = lisbonFavoriteGroups([
@@ -11,26 +11,22 @@ const FAVORITE_GROUPS = lisbonFavoriteGroups([
 ]);
 
 test.describe("início da rede (aspeto)", () => {
-  for (const colorScheme of COLOR_SCHEMES) {
-    test(`início vazio, tema ${colorScheme}`, async ({ page }) => {
-      await useColorScheme(page, colorScheme);
-      await page.goto("/lisboa");
-      await waitForStableRender(page);
+  test("início vazio", { tag: SCREENSHOT_TAG }, async ({ page }) => {
+    await page.goto("/lisboa");
+    await waitForStableRender(page);
 
-      await expect(page).toHaveScreenshot(`home-empty-${colorScheme}.png`, { fullPage: true });
-    });
+    await expect(page).toHaveScreenshot("home-empty.png", { fullPage: true });
+  });
 
-    test(`estação com tempos reais, tema ${colorScheme}`, async ({ page }) => {
-      await useColorScheme(page, colorScheme);
-      await page.goto(MARQUES_DE_POMBAL_PATH);
-      await expect(page.locator("article.direction.live").first()).toBeVisible();
-      await waitForStableRender(page);
+  test("estação com tempos reais", { tag: SCREENSHOT_TAG }, async ({ page }) => {
+    await page.goto(MARQUES_DE_POMBAL_PATH);
+    await expect(page.locator("article.direction.live").first()).toBeVisible();
+    await waitForStableRender(page);
 
-      await expect(page).toHaveScreenshot(`station-live-${colorScheme}.png`, { fullPage: true });
-    });
-  }
+    await expect(page).toHaveScreenshot("station-live.png", { fullPage: true });
+  });
 
-  test("grupos de favoritos", async ({ page }) => {
+  test("grupos de favoritos", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await seedLocalStorage(page, FAVORITE_GROUPS);
     await page.goto("/lisboa");
     await expect(page.getByLabel("Tempos em tempo real").first()).toContainText("1m 29s");
@@ -39,7 +35,7 @@ test.describe("início da rede (aspeto)", () => {
     await expect(page.locator(".favorites-card")).toHaveScreenshot("favorite-groups.png");
   });
 
-  test("pop-up de guardar estação", async ({ page }) => {
+  test("pop-up de guardar estação", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await page.goto(MARQUES_DE_POMBAL_PATH);
     await page.locator(".results").getByRole("button", { name: "Guardar estação" }).click();
     await waitForStableRender(page);
@@ -47,7 +43,7 @@ test.describe("início da rede (aspeto)", () => {
     await expect(page).toHaveScreenshot("save-station-dialog.png");
   });
 
-  test("aviso de perturbação", async ({ page }) => {
+  test("aviso de perturbação", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await mockInterruptedLines(page, ["vermelha"]);
     await page.goto("/lisboa");
     await waitForStableRender(page);

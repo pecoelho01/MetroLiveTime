@@ -1,23 +1,20 @@
 import { expect, test } from "../fixtures/test";
 import { openTrainDetailsWithKeyboard } from "../helpers/map";
 import { expectNoHorizontalScroll } from "../helpers/layout";
-import { COLOR_SCHEMES, useColorScheme, waitForStableRender } from "../helpers/visual";
+import { SCREENSHOT_TAG, waitForStableRender } from "../helpers/visual";
 
 test.describe("mapa da rede (aspeto)", () => {
-  for (const colorScheme of COLOR_SCHEMES) {
-    test(`mapa com comboios, tema ${colorScheme}`, async ({ page }) => {
-      await useColorScheme(page, colorScheme);
-      await page.goto("/lisboa/mapa");
-      await expect(page.getByText("12 comboios visíveis")).toBeVisible();
-      await waitForStableRender(page);
+  test("mapa com comboios", { tag: SCREENSHOT_TAG }, async ({ page }) => {
+    await page.goto("/lisboa/mapa");
+    await expect(page.getByText("12 comboios visíveis")).toBeVisible();
+    await waitForStableRender(page);
 
-      // Sem fullPage: o SVG do mapa fica cortado nas capturas de página inteira. Os mosaicos do OpenStreetMap
-      // são pedidos externos e ficam bloqueados, por isso o fundo do mapa aparece liso.
-      await expect(page).toHaveScreenshot(`map-${colorScheme}.png`);
-    });
-  }
+    // Sem fullPage: o SVG do mapa fica cortado nas capturas de página inteira. Os mosaicos do OpenStreetMap
+    // são pedidos externos e ficam bloqueados, por isso o fundo do mapa aparece liso.
+    await expect(page).toHaveScreenshot("map.png");
+  });
 
-  test("detalhes de um comboio", async ({ page }) => {
+  test("detalhes de um comboio", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await page.goto("/lisboa/mapa");
     await openTrainDetailsWithKeyboard(page);
     await waitForStableRender(page);

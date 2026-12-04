@@ -1,12 +1,10 @@
 import type { Page } from "@playwright/test";
 
-export const COLOR_SCHEMES = ["light", "dark"] as const;
-export type ColorScheme = (typeof COLOR_SCHEMES)[number];
-
-/** O tema inicial segue prefers-color-scheme quando não há preferência guardada no localStorage. */
-export async function useColorScheme(page: Page, colorScheme: ColorScheme) {
-  await page.emulateMedia({ colorScheme });
-}
+/**
+ * Marca os testes que comparam capturas de ecrã. Só correm nos projetos `desktop` e `mobile`, no tema claro,
+ * para manter poucas capturas de referência; as verificações de layout correm em todos os dispositivos.
+ */
+export const SCREENSHOT_TAG = "@captura";
 
 /** Espera que as fontes e as imagens acima da dobra estejam carregadas, para a captura não variar. */
 export async function waitForStableRender(page: Page) {

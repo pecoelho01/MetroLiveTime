@@ -16,6 +16,7 @@ Os testes e2e (Playwright, em `apps/web/tests/e2e/`) descrevem o que o utilizado
 - **Rotas removidas ou renomeadas.** Remover ou atualizar os testes, as capturas e os dados de teste correspondentes. Não deixar testes de funcionalidades que já não existem.
 - **Comportamento alterado.** Atualizar as asserções para o novo comportamento esperado, incluindo os casos de erro. Não enfraquecer um teste (remover asserções, trocar por `toBeAttached`, aumentar timeouts) só para o fazer passar.
 - **Contratos de API.** Quando muda o formato de uma resposta, atualizar os ficheiros em `apps/web/tests/e2e/fixtures/data/` para o formato real, no mesmo PR.
+- **Capturas de ecrã.** Só os cenários principais de cada rota comparam imagens, com a tag `@captura` e no tema claro. Não juntar capturas e verificações de layout no mesmo teste: as verificações de layout têm de correr em todos os dispositivos.
 - **Alterações visuais intencionais.** Gerar de novo as capturas de referência pelo workflow **Testes e2e** com `update-snapshots` e rever o diff das imagens no PR. Nunca gerar capturas de referência no macOS.
 - **Lisboa e Porto.** Quando a alteração toca numa funcionalidade das duas redes, cobrir o modo `live` (Lisboa) e o modo `estimated` (Porto), como descrito em `.agents/domain/metro-networks.md`.
 - **Seletores.** Preferir papéis e nomes acessíveis (`getByRole`, `getByLabel`). Usar classes CSS apenas quando não houver nome acessível, e mantê-las nos helpers quando forem partilhadas.

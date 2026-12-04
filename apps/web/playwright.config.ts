@@ -9,6 +9,8 @@ const VISUAL_SPECS = /\.visual\.spec\.ts$/;
 const INTERACTION_AND_VISUAL_SPECS = /\.(interaction|visual)\.spec\.ts$/;
 const LOGIC_SPECS = /\.logic\.spec\.ts$/;
 const PERF_SPECS = /\.perf\.spec\.ts$/;
+// Testes com capturas de ecrã (tag @captura): só em `desktop` e `mobile`, para manter poucas capturas de referência.
+const SCREENSHOT_TESTS = /@captura/;
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 
@@ -59,9 +61,10 @@ export default defineConfig({
       use: { ...devices["iPhone 13"] },
     },
     {
-      // Largura mínima suportada (320 px): só o aspeto, a interação é igual à do mobile.
+      // Largura mínima suportada (320 px): só as verificações de layout, a interação é igual à do mobile.
       name: "mobile-small",
       testMatch: VISUAL_SPECS,
+      grepInvert: SCREENSHOT_TESTS,
       use: { ...devices["iPhone SE"] },
     },
     {
@@ -73,6 +76,7 @@ export default defineConfig({
     {
       name: "ipad",
       testMatch: INTERACTION_AND_VISUAL_SPECS,
+      grepInvert: SCREENSHOT_TESTS,
       use: { ...devices["iPad Mini"] },
     },
     {
