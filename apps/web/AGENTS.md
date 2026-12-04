@@ -171,6 +171,7 @@ import { stationsService } from "@/server/features/stations/stations.service";
 
 - Qualquer alteração visível na interface tem de funcionar em desktop e mobile.
 - Seguir `.agents/policies/responsive-ui.md` para viewports obrigatórios (320, 390 e 1280 px de largura), breakpoints, regras e validação.
+- Seguir `.agents/policies/design-system.md` para superfícies, tokens, cor do texto e contraste; correr `pnpm check:contrast` em alterações visuais.
 
 ## Framework
 

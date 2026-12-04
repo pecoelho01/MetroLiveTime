@@ -1,2 +1,2 @@
 /* Ordem global da cascata. Os ficheiros de funcionalidade usam estas camadas. */
-@layer foundation, components, features, responsive, refinements;
+@layer foundation, components, features, responsive, refinements, glass;

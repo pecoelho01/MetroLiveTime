@@ -47,5 +47,8 @@ jobs:
       - name: Executar testes da limpeza de worktrees
         run: pnpm test:worktree-cleanup
 
+      - name: Executar testes da medição de contraste
+        run: pnpm test:contrast
+
       - name: Build
         run: pnpm build

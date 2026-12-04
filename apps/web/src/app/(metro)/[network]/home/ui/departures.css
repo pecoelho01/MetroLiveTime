@@ -523,8 +523,21 @@
       line-height: 1.35;
     }
 
+    /* Acompanha a largura do painel (`.results` é um container) para que um tempo com
+       7 caracteres, como "12m 33s", caiba numa das três colunas a partir de 320 px. */
     #homeView .time {
-      font-size: 24px;
+      font-size: clamp(16px, 5.2cqi, 24px);
+    }
+
+    /* Abaixo de 24px o tempo deixa de contar como texto grande e precisa de 4.5:1.
+       As cores de estado (--ok, --warn) ficam abaixo disso sobre o vidro, por isso passam
+       para as cores de texto equivalentes, que têm versão para cada tema. */
+    #homeView .time.now {
+      color: var(--live-ink);
+    }
+
+    #homeView .time.soon {
+      color: var(--notice-ink);
     }
   }
 }

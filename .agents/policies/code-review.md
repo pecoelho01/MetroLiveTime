@@ -16,6 +16,7 @@ A formatação, o TypeScript e o lint continuam a ser validados pelos comandos d
 ## Desktop e mobile
 
 - Em alterações de interface, verificar as regras e os breakpoints de `.agents/policies/responsive-ui.md` e confirmar que a validação nos viewports obrigatórios foi reportada.
+- Em alterações visuais, verificar as superfícies, tokens e regras de contraste de `.agents/policies/design-system.md` e confirmar que `pnpm check:contrast` foi executado e reportado.
 
 ## Cobertura de comportamento
 
