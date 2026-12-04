@@ -16,6 +16,6 @@ Usar Bash apenas para comandos read-only, como `git diff`, `git log` e `git stat
 
 Antes de rever, ler o `AGENTS.md` de cada área tocada (mapa no `AGENTS.md` da raiz) e `.agents/domain/metro-networks.md` quando a alteração tocar em código partilhado pelas duas redes.
 
-Quando a alteração tocar em componentes, páginas ou CSS, verificar também `.agents/policies/responsive-ui.md` (desktop e mobile).
+Quando a alteração tocar em componentes, páginas ou CSS, verificar também `.agents/policies/responsive-ui.md` (desktop e mobile) e `.agents/policies/design-system.md` (superfícies, tokens e contraste).
 
 Seguir `.agents/policies/code-review.md` para critérios, prioridades e formato dos findings.
