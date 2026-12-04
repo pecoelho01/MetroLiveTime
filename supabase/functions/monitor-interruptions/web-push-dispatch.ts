@@ -189,9 +189,7 @@ export function parseWebPushAttempts(
   };
 }
 
-export function webPushOutcomeForStatus(
-  status: number,
-): "success" | "invalid" | "temporary" {
+export function webPushOutcomeForStatus(status: number): "success" | "invalid" | "temporary" {
   if (status >= 200 && status < 300) return "success";
   if (status === 404 || status === 410) return "invalid";
   return "temporary";
