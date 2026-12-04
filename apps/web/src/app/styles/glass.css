@@ -120,13 +120,9 @@
     z-index: -1;
   }
 
-  /* Painéis principais: vidro com desfoque. */
+  /* Barras de navegação: vidro com desfoque. */
   .main-menu,
-  .mobile-app-header,
-  .results,
-  #homeView .picker,
-  #homeView .results,
-  .network-choice__inner {
+  .mobile-app-header {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     background: var(--glass-bg);
@@ -134,11 +130,51 @@
     box-shadow: var(--glass-highlight), var(--glass-shadow);
   }
 
+  /*
+   * Painéis principais. O vidro (fundo e desfoque) fica num ::before e não no próprio painel:
+   * um elemento com backdrop-filter passa a ser a referência dos descendentes position: fixed,
+   * e o diálogo de favoritos em mobile ficava preso ao painel (e cortado pelo overflow: clip)
+   * em vez de ao ecrã.
+   */
   .results,
   #homeView .picker,
   #homeView .results,
   .network-choice__inner {
+    background: transparent;
+    border: 1px solid var(--glass-border);
     border-radius: var(--glass-radius-panel);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    isolation: isolate;
+  }
+
+  .results,
+  #homeView .results,
+  .network-choice__inner {
+    position: relative;
+  }
+
+  .results::before,
+  #homeView .picker::before,
+  #homeView .results::before,
+  .network-choice__inner::before {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background: var(--glass-bg);
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+  }
+
+  /* Abaixo de 860 px o picker deixa de ser sticky; precisa de posição para o ::before.
+     O `top` da versão sticky deslocaria o painel em position: relative. */
+  @media (max-width: 860px) {
+    #homeView .picker {
+      position: relative;
+      top: auto;
+    }
   }
 
   .network-choice {
