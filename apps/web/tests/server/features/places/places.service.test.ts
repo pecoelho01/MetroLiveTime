@@ -5,7 +5,7 @@ import { fetchJson } from "@/server/http";
 import {
   autocompleteGooglePlaces,
   getGooglePlaceDetails,
-} from "@/server/google-places";
+} from "@/server/features/places/places.service";
 
 vi.mock("@/server/http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/http")>();

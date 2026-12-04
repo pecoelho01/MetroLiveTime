@@ -4,11 +4,11 @@ import { POST as getPlaceDetails } from "@/app/api/places/details/route";
 import {
   autocompleteGooglePlaces,
   getGooglePlaceDetails,
-} from "@/server/google-places";
+} from "@/server/features/places/places.service";
 import { consumeRequestLimit } from "@/server/request-rate-limit";
 
-vi.mock("@/server/google-places", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/server/google-places")>();
+vi.mock("@/server/features/places/places.service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/features/places/places.service")>();
   return {
     ...actual,
     autocompleteGooglePlaces: vi.fn(),
