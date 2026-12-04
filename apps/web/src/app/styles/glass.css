@@ -12,6 +12,9 @@
     --glass-bg: rgba(255, 255, 255, 0.58);
     --glass-bg-soft: rgba(255, 255, 255, 0.38);
     --glass-bg-strong: rgba(255, 255, 255, 0.62);
+    /* Sobreposições (diálogos, listas de sugestões) ficam por cima de outro conteúdo:
+       quase opacas, para o que está por baixo não aparecer entre os rótulos. */
+    --glass-bg-overlay: rgba(255, 255, 255, 0.94);
     --glass-border: rgba(255, 255, 255, 0.95);
     --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
     --glass-shadow: 0 10px 28px rgba(20, 33, 38, 0.08);
@@ -38,6 +41,7 @@
     --glass-bg: rgba(26, 30, 33, 0.56);
     --glass-bg-soft: rgba(255, 255, 255, 0.04);
     --glass-bg-strong: rgba(40, 45, 49, 0.72);
+    --glass-bg-overlay: rgba(18, 20, 22, 0.94);
     --glass-border: rgba(255, 255, 255, 0.1);
     --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
@@ -298,6 +302,32 @@
   .network-map__filters button {
     background: var(--glass-bg);
     border-color: var(--glass-border);
+  }
+
+  /* O estado ativo usa a cápsula escura: sem isto, o fundo de vidro acima apagava-o e o
+     texto (--on-active, branco no tema claro) ficava sobre vidro quase branco. */
+  .favorite-toggle.active,
+  .station-favorite-toggle.active {
+    background: var(--glass-active-bg);
+    border-color: var(--glass-active-border);
+    box-shadow: var(--glass-active-shadow);
+    color: var(--on-active);
+  }
+
+  /* Sobreposições: diálogo de favoritos, sugestões de destino e detalhes do comboio no mapa. */
+  .favorite-save-popup,
+  .journey-destination-options,
+  .live-train-details {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background: var(--glass-bg-overlay);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius-card);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+  }
+
+  .favorite-save-popup button {
+    border-radius: 999px;
   }
 
   .settings-link.active {
