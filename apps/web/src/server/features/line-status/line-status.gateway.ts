@@ -5,11 +5,7 @@ const LINE_STATUS_URL =
 
 export class LineStatusGateway {
   fetchStatus(): Promise<unknown> {
-    return fetchJson(LINE_STATUS_URL, {
-      headers: {
-        accept: "application/json",
-      },
-    });
+    return fetchJson(LINE_STATUS_URL, { headers: { accept: "application/json" } });
   }
 }
 

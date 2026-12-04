@@ -3,12 +3,7 @@ import {
   getGooglePlaceDetails,
   validatePlacesNetwork,
 } from "@/server/features/places/places.service";
-import {
-  errorResponse,
-  jsonResponse,
-  requestJsonRecord,
-  requestStringField,
-} from "@/server/http";
+import { errorResponse, jsonResponse, requestJsonRecord, requestStringField } from "@/server/http";
 import {
   consumeRequestLimit,
   requestClientIdentifier,

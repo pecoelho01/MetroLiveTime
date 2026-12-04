@@ -44,9 +44,7 @@ export function firstPlaceType(types: string[] | undefined): string {
     || "place";
 }
 
-export function parseAutocompleteResponse(
-  response: unknown,
-): GooglePlacePredictionResult[] {
+export function parseAutocompleteResponse(response: unknown): GooglePlacePredictionResult[] {
   const responseRecord = asRecord(response);
   if (!responseRecord) {
     throw invalidPlacesResponse();

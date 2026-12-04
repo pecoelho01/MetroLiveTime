@@ -2,9 +2,7 @@ import { stationsService } from "@/server/features/stations/stations.service";
 import { errorResponse, jsonResponse } from "@/server/http";
 
 interface StationRouteContext {
-  params: Promise<{
-    station: string;
-  }>;
+  params: Promise<{ station: string }>;
 }
 
 export async function getStationDeparturesController(
@@ -15,10 +13,7 @@ export async function getStationDeparturesController(
   const stationCode = requestedStation.toUpperCase();
 
   if (stationCode !== "ALL" && !/^[A-Z]{2}$/.test(stationCode)) {
-    return jsonResponse(
-      { error: "invalid_station" },
-      { status: 400 },
-    );
+    return jsonResponse({ error: "invalid_station" }, { status: 400 });
   }
 
   try {

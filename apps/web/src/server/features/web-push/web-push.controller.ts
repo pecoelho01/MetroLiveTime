@@ -6,11 +6,7 @@ import {
   removeWebPushNotificationSubscription,
   saveWebPushNotificationPreferences,
 } from "@/server/features/web-push/web-push.service";
-import {
-  errorResponse,
-  jsonResponse,
-  requestJsonRecord,
-} from "@/server/http";
+import { errorResponse, jsonResponse, requestJsonRecord } from "@/server/http";
 import {
   consumeRequestLimit,
   requestClientIdentifier,
@@ -60,9 +56,7 @@ async function handleWebPushRequest(
       );
     }
 
-    const requestBody = await requestJsonRecord(request, {
-      maximumBytes: MAXIMUM_REQUEST_BYTES,
-    });
+    const requestBody = await requestJsonRecord(request, { maximumBytes: MAXIMUM_REQUEST_BYTES });
     await operation(requestBody);
     return jsonResponse({ ok: true });
   } catch (error) {

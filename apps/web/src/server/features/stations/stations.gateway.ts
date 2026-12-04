@@ -1,7 +1,4 @@
-import {
-  metroApiClient,
-  type MetroApiClient,
-} from "@/server/shared/metro-api/metro-api.client";
+import { metroApiClient, type MetroApiClient } from "@/server/shared/metro-api/metro-api.client";
 
 export class StationsGateway {
   constructor(private readonly client: MetroApiClient) {}

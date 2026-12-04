@@ -25,19 +25,13 @@ export function consumeRequestLimit(
 
   if (!currentEntry) {
     if (!clientEntries && rateLimitEntries.size >= MAX_TRACKED_CLIENTS) {
-      return {
-        allowed: false,
-        retryAfter: retryAfterForCapacity(now),
-      };
+      return { allowed: false, retryAfter: retryAfterForCapacity(now) };
     }
     if (!clientEntries) {
       clientEntries = new Map<string, RateLimitEntry>();
       rateLimitEntries.set(clientIdentifier, clientEntries);
     }
-    clientEntries.set(scope, {
-      count: 1,
-      expiresAt: now + windowMilliseconds,
-    });
+    clientEntries.set(scope, { count: 1, expiresAt: now + windowMilliseconds });
     return { allowed: true, retryAfter: 0 };
   }
 
