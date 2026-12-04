@@ -54,11 +54,7 @@ export interface LiveTrainPosition extends ProjectedPoint {
 export function liveTrainsFromPayload(
   payload: unknown,
   network: NetworkConfig,
-  options: {
-    fetchedAt?: number;
-    followedTrainId?: string;
-    preferredStationCode?: string;
-  } = {},
+  options: { fetchedAt?: number; followedTrainId?: string; preferredStationCode?: string } = {},
 ): LiveTrain[] {
   const fetchedAt = options.fetchedAt ?? Date.now();
   const trains = new Map<string, GroupedTrain>();
@@ -70,12 +66,7 @@ export function liveTrainsFromPayload(
     }
 
     for (const prediction of recordPredictions(record)) {
-      const train = createGroupedTrain(
-        prediction,
-        record,
-        station,
-        network,
-      );
+      const train = createGroupedTrain(prediction, record, station, network);
       if (!train) {
         continue;
       }
@@ -128,17 +119,12 @@ function recordsFromPayload(payload: unknown): DataRecord[] {
   return [];
 }
 
-function findRecordStation(
-  record: DataRecord,
-  network: NetworkConfig,
-): Station | null {
+function findRecordStation(record: DataRecord, network: NetworkConfig): Station | null {
   const stationCode = String(
     field(record, ["stop_id", "stopid", "estacao", "station"]) ?? "",
   ).toUpperCase();
 
-  return network.stations.find(
-    (station) => station.code === stationCode,
-  ) ?? null;
+  return network.stations.find((station) => station.code === stationCode) ?? null;
 }
 
 function recordPredictions(record: DataRecord) {
@@ -164,11 +150,7 @@ function recordPredictions(record: DataRecord) {
       return [];
     }
 
-    return [{
-      vehicleId,
-      seconds: Math.max(0, seconds),
-      destination,
-    }];
+    return [{ vehicleId, seconds: Math.max(0, seconds), destination }];
   });
 }
 
@@ -202,26 +184,17 @@ function createGroupedTrain(
     direction: destinationLabel(destinationValue, network),
     directionSign: side === "toward-end" ? 1 : -1,
     destinationCode: terminalCode,
-    samples: [{
-      seconds: prediction.seconds,
-      stationCode: station.code,
-      stationIndex,
-    }],
+    samples: [{ seconds: prediction.seconds, stationCode: station.code, stationIndex }],
   };
 }
 
 function finalizeTrain(
   train: GroupedTrain,
   fetchedAt: number,
-  options: {
-    followedTrainId?: string;
-    preferredStationCode?: string;
-  },
+  options: { followedTrainId?: string; preferredStationCode?: string },
 ): LiveTrain {
   const preferredSample = train.id === options.followedTrainId
-    ? train.samples.find(
-      (sample) => sample.stationCode === options.preferredStationCode,
-    )
+    ? train.samples.find((sample) => sample.stationCode === options.preferredStationCode)
     : undefined;
   const anchor = preferredSample ?? train.samples
     .slice()
@@ -243,9 +216,7 @@ function finalizeTrain(
 }
 
 function field(record: DataRecord, names: string[]): unknown {
-  return Object.entries(record).find(
-    ([key]) => names.includes(normalizeText(key)),
-  )?.[1];
+  return Object.entries(record).find(([key]) => names.includes(normalizeText(key)))?.[1];
 }
 
 function resolveLine(
@@ -271,10 +242,7 @@ function resolveLine(
     ?? "";
 }
 
-function normalizeLine(
-  value: unknown,
-  network: NetworkConfig,
-): string {
+function normalizeLine(value: unknown, network: NetworkConfig): string {
   const normalized = normalizeText(value);
   const aliases: Record<string, string> = {
     am: "Amarela",
@@ -289,16 +257,11 @@ function normalizeLine(
   };
 
   return aliases[normalized]
-    ?? Object.keys(network.lineClass).find(
-      (line) => normalizeText(line) === normalized,
-    )
+    ?? Object.keys(network.lineClass).find((line) => normalizeText(line) === normalized)
     ?? "";
 }
 
-function resolveDestinationStationCode(
-  value: unknown,
-  network: NetworkConfig,
-): string {
+function resolveDestinationStationCode(value: unknown, network: NetworkConfig): string {
   const destinationKey = String(value ?? "").trim();
   if (network.stations.some((station) => station.code === destinationKey)) {
     return destinationKey;
@@ -310,15 +273,10 @@ function resolveDestinationStationCode(
   )?.code ?? "";
 }
 
-function destinationLabel(
-  value: unknown,
-  network: NetworkConfig,
-): string {
+function destinationLabel(value: unknown, network: NetworkConfig): string {
   const destinationKey = String(value ?? "");
   const officialName = destinationNames[destinationKey];
-  const stationName = network.stations.find(
-    (station) => station.code === destinationKey,
-  )?.name;
+  const stationName = network.stations.find((station) => station.code === destinationKey)?.name;
 
   return officialName ?? stationName ?? destinationKey;
 }
@@ -338,18 +296,8 @@ function positionBeforeAnchor(
     }
 
     if (remainingSeconds <= BETWEEN_STATIONS_SECONDS) {
-      const progress = 1 - clamp(
-        remainingSeconds / BETWEEN_STATIONS_SECONDS,
-        0,
-        1,
-      );
-      return betweenStationsPosition(
-        train,
-        previousIndex,
-        currentIndex,
-        progress,
-        projection,
-      );
+      const progress = 1 - clamp(remainingSeconds / BETWEEN_STATIONS_SECONDS, 0, 1);
+      return betweenStationsPosition(train, previousIndex, currentIndex, progress, projection);
     }
 
     remainingSeconds -= BETWEEN_STATIONS_SECONDS;
@@ -450,10 +398,7 @@ function betweenStationsPosition(
   };
 }
 
-function angleBetween(
-  from: ProjectedPoint,
-  to: ProjectedPoint,
-): number {
+function angleBetween(from: ProjectedPoint, to: ProjectedPoint): number {
   const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
   return Number.isFinite(angle) ? angle : 0;
 }

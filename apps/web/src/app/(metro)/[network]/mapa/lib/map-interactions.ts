@@ -32,10 +32,7 @@ export function mapZoomFromWheel(currentZoom: number, deltaY: number): number {
   }
 
   const direction = deltaY < 0 ? 1 : -1;
-  const change = Math.min(
-    Math.abs(deltaY) * WHEEL_ZOOM_SENSITIVITY,
-    MAXIMUM_WHEEL_ZOOM_CHANGE,
-  );
+  const change = Math.min(Math.abs(deltaY) * WHEEL_ZOOM_SENSITIVITY, MAXIMUM_WHEEL_ZOOM_CHANGE);
   const nextZoom = currentZoom * (1 + direction * change);
 
   return roundZoom(clampMapZoom(nextZoom));
@@ -70,10 +67,7 @@ export function scrollPositionAfterZoom({
   }
 
   const scaleChange = nextZoom / currentZoom;
-  return Math.max(
-    0,
-    (currentScroll + viewportCoordinate) * scaleChange - viewportCoordinate,
-  );
+  return Math.max(0, (currentScroll + viewportCoordinate) * scaleChange - viewportCoordinate);
 }
 
 function roundZoom(zoom: number): number {

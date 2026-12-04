@@ -1,7 +1,4 @@
-import type {
-  HealthCheck,
-  HealthStatus,
-} from "@/app/admin/status/lib/types";
+import type { HealthCheck, HealthStatus } from "@/app/admin/status/lib/types";
 
 export interface AttentionItem {
   id: string;
@@ -16,9 +13,7 @@ export const statusPriority: Record<HealthStatus, number> = {
   available: 2,
 };
 
-export function countStatuses(
-  checks: HealthCheck[],
-): Record<HealthStatus, number> {
+export function countStatuses(checks: HealthCheck[]): Record<HealthStatus, number> {
   return checks.reduce<Record<HealthStatus, number>>((counts, check) => {
     counts[check.status] += 1;
     return counts;
@@ -28,12 +23,7 @@ export function countStatuses(
 export function createAttentionItems(checks: HealthCheck[]): AttentionItem[] {
   const serviceItems: AttentionItem[] = checks.flatMap((check) => (
     isAttentionStatus(check.status)
-      ? [{
-        id: check.id,
-        name: check.name,
-        detail: check.detail,
-        status: check.status,
-      }]
+      ? [{ id: check.id, name: check.name, detail: check.detail, status: check.status }]
       : []
   ));
   const operationalItems: AttentionItem[] = checks.flatMap((check) => (
@@ -54,8 +44,6 @@ export function createAttentionItems(checks: HealthCheck[]): AttentionItem[] {
   ));
 }
 
-function isAttentionStatus(
-  status: HealthStatus,
-): status is AttentionItem["status"] {
+function isAttentionStatus(status: HealthStatus): status is AttentionItem["status"] {
   return status !== "available";
 }

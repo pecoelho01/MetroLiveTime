@@ -6,11 +6,7 @@ import "@/app/(metro)/[network]/definicoes/page.css";
 
 export const metadata: Metadata = { title: "Definições" };
 
-export default async function SettingsPage({
-  params,
-}: {
-  params: Promise<{ network: string }>;
-}) {
+export default async function SettingsPage({ params }: { params: Promise<{ network: string }> }) {
   const { network: networkSlug } = await params;
   const network = getNetworkBySlug(networkSlug);
   if (!network) notFound();

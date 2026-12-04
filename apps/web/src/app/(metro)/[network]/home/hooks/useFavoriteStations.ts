@@ -15,9 +15,7 @@ export function useFavoriteStations(network: NetworkConfig) {
 
   const favoriteStations = useMemo(
     () => favoriteCodes.flatMap((code) => {
-      const station = network.stations.find(
-        (candidate) => candidate.code === code,
-      );
+      const station = network.stations.find((candidate) => candidate.code === code);
       return station ? [station] : [];
     }),
     [favoriteCodes, network.stations],
@@ -36,21 +34,12 @@ export function useFavoriteStations(network: NetworkConfig) {
     localStorage.setItem(storageKey, JSON.stringify(nextCodes));
   }
 
-  return {
-    favoriteStations,
-    isFavorite,
-    toggleFavorite,
-  };
+  return { favoriteStations, isFavorite, toggleFavorite };
 }
 
-function readFavoriteCodes(
-  storageKey: string,
-  network: NetworkConfig,
-): string[] {
+function readFavoriteCodes(storageKey: string, network: NetworkConfig): string[] {
   try {
-    const storedValue = JSON.parse(
-      localStorage.getItem(storageKey) || "[]",
-    ) as unknown;
+    const storedValue = JSON.parse(localStorage.getItem(storageKey) || "[]") as unknown;
     if (!Array.isArray(storedValue)) {
       return [];
     }

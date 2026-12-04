@@ -10,18 +10,9 @@ import {
 } from "@/app/(metro)/[network]/lib/departures";
 import type { NetworkConfig, Station } from "@/app/lib/metro/types";
 
-const trainLabels = [
-  "1.º comboio",
-  "2.º comboio",
-  "3.º comboio",
-];
+const trainLabels = ["1.º comboio", "2.º comboio", "3.º comboio"];
 
-export function DepartureCards({
-  groups,
-  station,
-  network,
-  loading,
-}: {
+export function DepartureCards({ groups, station, network, loading }: {
   groups: DepartureGroup[];
   station: Station;
   network: NetworkConfig;
@@ -86,11 +77,7 @@ function DepartureCardsSkeleton({ cardCount }: { cardCount: number }) {
   );
 }
 
-function DepartureDirection({
-  group,
-  station,
-  network,
-}: {
+function DepartureDirection({ group, station, network }: {
   group: DepartureGroup;
   station: Station;
   network: NetworkConfig;
@@ -131,12 +118,7 @@ function DepartureDirection({
   );
 }
 
-function DepartureTime({
-  train,
-  index,
-  station,
-  network,
-}: {
+function DepartureTime({ train, index, station, network }: {
   train: Departure;
   index: number;
   station: Station;
@@ -166,15 +148,8 @@ function DepartureTime({
   );
 }
 
-function trainMapUrl(
-  followId: string,
-  station: Station,
-  network: NetworkConfig,
-): Route {
-  const searchParams = new URLSearchParams({
-    comboio: followId,
-    estacao: station.code,
-  });
+function trainMapUrl(followId: string, station: Station, network: NetworkConfig): Route {
+  const searchParams = new URLSearchParams({ comboio: followId, estacao: station.code });
 
   return `/${network.slug}/mapa?${searchParams}` as Route;
 }

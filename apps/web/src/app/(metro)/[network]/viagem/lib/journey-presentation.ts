@@ -37,12 +37,8 @@ export function buildRenderedSegments(
       currentTime = addSeconds(currentTime, TRANSFER_SECONDS);
     }
 
-    const start = network.stations.find(
-      (station) => station.code === segment.codes[0],
-    );
-    const end = network.stations.find(
-      (station) => station.code === segment.codes.at(-1),
-    );
+    const start = network.stations.find((station) => station.code === segment.codes[0]);
+    const end = network.stations.find((station) => station.code === segment.codes.at(-1));
     if (!start || !end) {
       return [];
     }
@@ -50,9 +46,7 @@ export function buildRenderedSegments(
     const liveWaits = liveWaitsBySegment[index] ?? [];
     const waitSeconds = liveWaits[0] ?? estimatedInitialWait(segment, network);
     const departure = addSeconds(currentTime, waitSeconds);
-    const travelSeconds = (
-      (segment.codes.length - 1) * BETWEEN_STATIONS_SECONDS
-    );
+    const travelSeconds = ((segment.codes.length - 1) * BETWEEN_STATIONS_SECONDS);
     const arrival = addSeconds(departure, travelSeconds);
 
     currentTime = arrival;
@@ -90,9 +84,7 @@ export function getAccessGuide(
   if (type === "exit" && guide.alternatives) {
     const normalizedQuery = normalizeText(destinationQuery);
     const alternative = guide.alternatives.find((item) => (
-      item.keywords.some((keyword) => (
-        normalizedQuery.includes(normalizeText(keyword))
-      ))
+      item.keywords.some((keyword) => (normalizedQuery.includes(normalizeText(keyword))))
     ));
 
     if (alternative) {
@@ -124,22 +116,13 @@ export function transitMapsUrl(
   return googleMapsDirectionsUrl(originValue, destination, "transit");
 }
 
-export function createEstimatedWaits(
-  segment: JourneySegment,
-  network: NetworkConfig,
-): number[] {
+export function createEstimatedWaits(segment: JourneySegment, network: NetworkConfig): number[] {
   const headwayMinutes = network.lineHeadwayMinutes[segment.line] || 9;
 
-  return [0, 1, 2].map(
-    (offset) => Math.round(headwayMinutes * (30 + offset * 60)),
-  );
+  return [0, 1, 2].map((offset) => Math.round(headwayMinutes * (30 + offset * 60)));
 }
 
-export function calculateDurationMinutes(
-  start: Date,
-  end: Date,
-  walkingDistance: number,
-): number {
+export function calculateDurationMinutes(start: Date, end: Date, walkingDistance: number): number {
   const metroMinutes = Math.ceil((end.getTime() - start.getTime()) / 60_000);
   const walkingMinutes = Math.ceil(walkingDistance / 80);
 
@@ -147,10 +130,7 @@ export function calculateDurationMinutes(
 }
 
 export function formatTime(date: Date): string {
-  return date.toLocaleTimeString("pt-PT", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return date.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function formatDistance(distance: number): string {
@@ -167,10 +147,7 @@ export function formatWait(seconds: number): string {
     : `${Math.floor(seconds / 60)} m`;
 }
 
-function estimatedInitialWait(
-  segment: JourneySegment,
-  network: NetworkConfig,
-): number {
+function estimatedInitialWait(segment: JourneySegment, network: NetworkConfig): number {
   return Math.round((network.lineHeadwayMinutes[segment.line] || 9) * 30);
 }
 

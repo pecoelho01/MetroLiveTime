@@ -54,10 +54,7 @@ interface PreferencesReconciliation {
   reason: string;
 }
 
-export function WebPushProvider({
-  children,
-  network,
-}: {
+export function WebPushProvider({ children, network }: {
   children: ReactNode;
   network: NetworkConfig;
 }) {

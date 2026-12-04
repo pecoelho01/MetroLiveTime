@@ -150,10 +150,7 @@ export function StationPicker({
   );
 }
 
-function LineDisruptionWarning({
-  network,
-  disruptions,
-}: {
+function LineDisruptionWarning({ network, disruptions }: {
   network: NetworkConfig;
   disruptions: LineStatus[];
 }) {
@@ -185,10 +182,7 @@ function LineDisruptionWarning({
   );
 }
 
-function StationHeader({
-  network,
-  departures,
-}: {
+function StationHeader({ network, departures }: {
   network: NetworkConfig;
   departures: DeparturesViewState;
 }) {
@@ -473,10 +467,7 @@ function summarizeDirection(departureGroup: DepartureGroup): FavoriteDirectionSu
   };
 }
 
-function FavoriteDirectionTime({
-  direction,
-  lineClass,
-}: {
+function FavoriteDirectionTime({ direction, lineClass }: {
   direction: FavoriteDirectionSummary;
   lineClass: string;
 }) {
@@ -489,12 +480,7 @@ function FavoriteDirectionTime({
   );
 }
 
-function AddStationToGroup({
-  group,
-  station,
-  departureGroups,
-  onAdd,
-}: {
+function AddStationToGroup({ group, station, departureGroups, onAdd }: {
   group: FavoriteGroup;
   station: Station;
   departureGroups: DepartureGroup[];
@@ -520,12 +506,7 @@ function AddStationToGroup({
   );
 }
 
-function DirectionSelect({
-  id,
-  value,
-  departureGroups,
-  onChange,
-}: {
+function DirectionSelect({ id, value, departureGroups, onChange }: {
   id: string;
   value: string;
   departureGroups: DepartureGroup[];
@@ -664,9 +645,7 @@ export function SaveStationMenu({
   );
 }
 
-function departureStatusLabel(
-  departures: DeparturesViewState,
-): string | null {
+function departureStatusLabel(departures: DeparturesViewState): string | null {
   if (departures.loading && !departures.updatedAt) {
     return "A iniciar";
   }

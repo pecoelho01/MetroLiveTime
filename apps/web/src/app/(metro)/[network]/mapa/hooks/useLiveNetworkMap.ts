@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  liveTrainsFromPayload,
-  type LiveTrain,
-} from "@/app/(metro)/[network]/mapa/lib/live-map";
+import { liveTrainsFromPayload, type LiveTrain } from "@/app/(metro)/[network]/mapa/lib/live-map";
 import type { NetworkConfig } from "@/app/lib/metro/types";
 
 const LIVE_REFRESH_INTERVAL_MS = 10_000;
@@ -91,12 +88,7 @@ export function useLiveNetworkMap(
       isCancelled = true;
       window.clearInterval(timer);
     };
-  }, [
-    followedTrainId,
-    network,
-    preferredStationCode,
-    supportsLiveMap,
-  ]);
+  }, [followedTrainId, network, preferredStationCode, supportsLiveMap]);
 
   return {
     lineFilter,
@@ -120,10 +112,7 @@ async function fetchNetworkWaitingTimes(): Promise<unknown> {
   return payload;
 }
 
-function findFollowedTrain(
-  trains: LiveTrain[],
-  followedTrainId: string,
-): LiveTrain | null {
+function findFollowedTrain(trains: LiveTrain[], followedTrainId: string): LiveTrain | null {
   if (!followedTrainId) {
     return null;
   }

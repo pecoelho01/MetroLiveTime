@@ -23,15 +23,10 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
     summary,
     loading: summaryLoading,
   } = useInterruptionSummary(network);
-  const [expandedLines, setExpandedLines] = useState(
-    () => new Set(network.statusLines),
-  );
+  const [expandedLines, setExpandedLines] = useState(() => new Set(network.statusLines));
   const displayedLines = lines.length > 0
     ? lines
-    : network.statusLines.map((line) => ({
-      line,
-      value: loading ? "" : "Indisponível",
-    }));
+    : network.statusLines.map((line) => ({ line, value: loading ? "" : "Indisponível" }));
 
   function toggleLine(line: string) {
     setExpandedLines((currentLines) => {
@@ -81,10 +76,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
                 key={lineStatus.line}
                 lineStatus={lineStatus}
                 network={network}
-                metrics={
-                  summary?.lines[lineStatus.line]
-                  ?? emptyInterruptionMetrics
-                }
+                metrics={summary?.lines[lineStatus.line] ?? emptyInterruptionMetrics}
                 loading={loading && lines.length === 0}
                 metricsLoading={summaryLoading}
                 expanded={expandedLines.has(lineStatus.line)}
@@ -97,13 +89,7 @@ export function LineStatusPage({ network }: { network: NetworkConfig }) {
   );
 }
 
-function EstimatedLineCard({
-  line,
-  network,
-}: {
-  line: string;
-  network: NetworkConfig;
-}) {
+function EstimatedLineCard({ line, network }: { line: string; network: NetworkConfig }) {
   const lineClass = network.lineClass[line] || "";
 
   return (
@@ -187,10 +173,7 @@ function LiveLineCard({
   );
 }
 
-function InterruptionHistory({
-  metrics,
-  loading,
-}: {
+function InterruptionHistory({ metrics, loading }: {
   metrics: InterruptionMetrics;
   loading: boolean;
 }) {
@@ -212,13 +195,7 @@ function InterruptionHistory({
   );
 }
 
-function InterruptionMetric({
-  label,
-  value,
-}: {
-  label: string;
-  value: number | null;
-}) {
+function InterruptionMetric({ label, value }: { label: string; value: number | null }) {
   return (
     <div>
       <span>{label}</span>

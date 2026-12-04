@@ -64,13 +64,7 @@ export function AdminStatus() {
   );
 }
 
-function LoginPanel({
-  pin,
-  message,
-  loading,
-  onPinChange,
-  onSubmit,
-}: {
+function LoginPanel({ pin, message, loading, onPinChange, onSubmit }: {
   pin: string;
   message: string;
   loading: boolean;
@@ -110,12 +104,7 @@ function LoginPanel({
   );
 }
 
-function HealthDashboard({
-  health,
-  message,
-  loading,
-  onRefresh,
-}: {
+function HealthDashboard({ health, message, loading, onRefresh }: {
   health: HealthPayload | null;
   message: string;
   loading: boolean;
@@ -171,13 +160,7 @@ function HealthDashboard({
   );
 }
 
-function StatusMetric({
-  status,
-  count,
-}: {
-  status: HealthStatus;
-  count: number;
-}) {
+function StatusMetric({ status, count }: { status: HealthStatus; count: number }) {
   return (
     <div className="admin-metric" data-status={status}>
       <span>{healthStatusLabels[status]}</span>
@@ -313,9 +296,7 @@ function HealthCheckRow({ check }: { check: HealthCheck }) {
   );
 }
 
-function ConfigurationPanel({
-  configuration,
-}: {
+function ConfigurationPanel({ configuration }: {
   configuration: HealthPayload["configuration"] | undefined;
 }) {
   return (
@@ -342,11 +323,7 @@ function ConfigurationPanel({
   );
 }
 
-function ConfigurationItem({
-  label,
-  configured,
-  configuredLabel,
-}: {
+function ConfigurationItem({ label, configured, configuredLabel }: {
   label: string;
   configured: boolean;
   configuredLabel: string;
@@ -361,13 +338,7 @@ function ConfigurationItem({
   );
 }
 
-function AdminMessage({
-  message,
-  stale = false,
-}: {
-  message: string;
-  stale?: boolean;
-}) {
+function AdminMessage({ message, stale = false }: { message: string; stale?: boolean }) {
   if (!message) {
     return null;
   }

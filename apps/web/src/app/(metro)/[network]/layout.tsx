@@ -16,10 +16,7 @@ export function generateStaticParams() {
   return getNetworks().map((network) => ({ network: network.slug }));
 }
 
-export default async function MetroLayout({
-  children,
-  params,
-}: {
+export default async function MetroLayout({ children, params }: {
   children: ReactNode;
   params: Promise<{ network: string }>;
 }) {

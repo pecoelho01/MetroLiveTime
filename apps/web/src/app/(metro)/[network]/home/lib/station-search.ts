@@ -17,10 +17,7 @@ export function findStationByExactSearch(
   ));
 }
 
-export function filterStations(
-  query: string,
-  network: NetworkConfig,
-): Station[] {
+export function filterStations(query: string, network: NetworkConfig): Station[] {
   const normalizedQuery = normalizeText(query).trim();
   if (!normalizedQuery) {
     return network.stations;
@@ -31,10 +28,7 @@ export function filterStations(
   ));
 }
 
-export function resolveStationSearch(
-  query: string,
-  network: NetworkConfig,
-): Station | undefined {
+export function resolveStationSearch(query: string, network: NetworkConfig): Station | undefined {
   return findStationByExactSearch(query, network)
     ?? filterStations(query, network)[0];
 }
