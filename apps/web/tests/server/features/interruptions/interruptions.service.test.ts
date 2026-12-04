@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from "vitest";
+import { getInterruptionSummary } from "@/server/features/interruptions/interruptions.service";
+import { readHttpError, type TextResponse } from "@/server/http";
+
+const configuredEnvironment: NodeJS.ProcessEnv = {
+  NODE_ENV: "test",
+  SUPABASE_URL: "https://example.supabase.co/",
+  SUPABASE_SECRET_KEY: "chave-de-teste",
+};
+
+function requestReturning(response: Partial<TextResponse>) {
+  return vi.fn().mockResolvedValue({ status: 200, ok: true, text: "", ...response });
+}
+
+async function captureError(operation: Promise<unknown>) {
+  try {
+    await operation;
+  } catch (error) {
+    return readHttpError(error);
+  }
+  throw new Error("Era esperado um erro.");
+}
+
+describe("resumo de interrupções", () => {
+  it("falha com 503 e payload missing_supabase_config sem configuração", async () => {
+    const request = vi.fn();
+
+    const error = await captureError(getInterruptionSummary({ environment: { NODE_ENV: "test" }, request }));
+
+    expect(error.status).toBe(503);
+    expect(error.payload).toEqual({ error: "missing_supabase_config" });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("chama o RPC do resumo com POST", async () => {
+    const request = requestReturning({ text: JSON.stringify([{}]) });
+
+    await getInterruptionSummary({ environment: configuredEnvironment, request });
+
+    expect(request).toHaveBeenCalledWith(
+      "https://example.supabase.co/rest/v1/rpc/get_metro_interruption_summary",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it.each([
+    ["resposta com sucesso", { text: "{" }],
+    ["resposta com erro HTTP", { status: 500, ok: false, text: "<html>" }],
+  ])("falha com 502 quando o JSON é inválido (%s)", async (_label, response) => {
+    const request = requestReturning(response);
+
+    const error = await captureError(
+      getInterruptionSummary({ environment: configuredEnvironment, request }),
+    );
+
+    expect(error.status).toBe(502);
+    expect(error.message).toBe("O Supabase devolveu uma resposta inválida.");
+  });
+
+  it("propaga a mensagem e o estado quando o Supabase responde com erro", async () => {
+    const request = requestReturning({
+      status: 401,
+      ok: false,
+      text: JSON.stringify({ message: "Invalid API key" }),
+    });
+
+    const error = await captureError(
+      getInterruptionSummary({ environment: configuredEnvironment, request }),
+    );
+
+    expect(error.status).toBe(401);
+    expect(error.message).toBe("Invalid API key");
+  });
+
+  it("usa uma mensagem genérica quando o erro não traz mensagem", async () => {
+    const request = requestReturning({ status: 500, ok: false, text: "{}" });
+
+    const error = await captureError(
+      getInterruptionSummary({ environment: configuredEnvironment, request }),
+    );
+
+    expect(error.status).toBe(500);
+    expect(error.message).toBe("Supabase indisponível: HTTP 500");
+  });
+
+  it.each([
+    ["lista vazia", "[]"],
+    ["corpo vazio", ""],
+  ])("falha com 502 quando o resumo está vazio (%s)", async (_label, text) => {
+    const request = requestReturning({ text });
+
+    const error = await captureError(
+      getInterruptionSummary({ environment: configuredEnvironment, request }),
+    );
+
+    expect(error.status).toBe(502);
+    expect(error.message).toBe("O resumo de interrupções está vazio.");
+  });
+
+  it.each([
+    ["lista", (row: unknown) => JSON.stringify([row])],
+    ["objeto", (row: unknown) => JSON.stringify(row)],
+  ])("mapeia o resumo recebido como %s", async (_label, serialize) => {
+    const request = requestReturning({
+      text: serialize({
+        last_24_hours: 2,
+        last_7_days: 5,
+        last_30_days: 11,
+        line_breakdown: {
+          Azul: { last_24_hours: 1, last_7_days: 2, last_30_days: 3 },
+        },
+        updated_at: "2026-08-09T09:00:00Z",
+      }),
+    });
+
+    const summary = await getInterruptionSummary({
+      environment: configuredEnvironment,
+      request,
+    });
+
+    expect(summary).toEqual({
+      last24Hours: 2,
+      last7Days: 5,
+      last30Days: 11,
+      lines: {
+        Azul: { last24Hours: 1, last7Days: 2, last30Days: 3 },
+        Amarela: { last24Hours: 0, last7Days: 0, last30Days: 0 },
+        Verde: { last24Hours: 0, last7Days: 0, last30Days: 0 },
+        Vermelha: { last24Hours: 0, last7Days: 0, last30Days: 0 },
+      },
+      updatedAt: "2026-08-09T09:00:00Z",
+    });
+  });
+});

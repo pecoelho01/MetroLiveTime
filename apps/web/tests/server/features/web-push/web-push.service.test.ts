@@ -111,6 +111,22 @@ describe("persistência server-only de Web Push", () => {
     });
   });
 
+  it("responde 503 missing_web_push_config sem contactar o Supabase quando falta configuração", async () => {
+    const request = vi.fn();
+
+    await expect(saveWebPushNotificationPreferences(
+      parseWebPushNotificationPreferences(validPreferences()),
+      { environment: { NODE_ENV: "test" }, request },
+    )).rejects.toMatchObject({
+      status: 503,
+      payload: {
+        error: "missing_web_push_config",
+        message: "O serviço de notificações ainda não está configurado.",
+      },
+    });
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("não expõe detalhes upstream quando o RPC falha", async () => {
     await expect(saveWebPushNotificationPreferences(
       parseWebPushNotificationPreferences(validPreferences()),

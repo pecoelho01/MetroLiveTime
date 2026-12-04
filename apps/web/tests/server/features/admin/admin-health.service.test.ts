@@ -1,8 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getAdminHealth,
   overallHealthStatus,
   summarizeRealtimeStations,
 } from "@/server/features/admin/admin-health.service";
+
+vi.mock("@/server/features/elevators/elevators.service", () => ({
+  elevatorsService: { getStatus: vi.fn().mockRejectedValue(new Error("indisponível")) },
+}));
+vi.mock("@/server/features/line-status/line-status.service", () => ({
+  lineStatusService: { getStatus: vi.fn().mockRejectedValue(new Error("indisponível")) },
+}));
+vi.mock("@/server/features/stations/stations.service", () => ({
+  stationsService: { getDepartures: vi.fn().mockRejectedValue(new Error("indisponível")) },
+}));
 
 describe("estado global do diagnóstico", () => {
   it("apresenta o estado mais grave dos serviços", () => {
@@ -138,6 +149,27 @@ describe("diagnóstico dos tempos em tempo real", () => {
       name: "Verde",
       status: "available",
       detail: "1 / 13 estações",
+    });
+  });
+});
+
+describe("diagnóstico do histórico de interrupções", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("indica que a ligação ao histórico não está configurada", async () => {
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+
+    const health = await getAdminHealth();
+
+    expect(health.configuration.interruptionHistory).toBe(false);
+    expect(health.checks.find((check) => check.id === "interruptions")).toMatchObject({
+      status: "unavailable",
+      statusCode: 503,
+      detail: "A ligação ao histórico não está configurada.",
     });
   });
 });
