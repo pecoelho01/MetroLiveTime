@@ -35,12 +35,15 @@ Antes de criar um fundo, contorno ou sombra, escolher a superfície corresponden
 | Campo de formulário | `--glass-bg-soft` + `--glass-input-shadow` | `--glass-border` | `--radius` (14 px) | Não |
 | Botão secundário, filtro, ícone | `--glass-bg` | `--glass-border` | Cápsula (`999px`) | Não |
 | Ação principal e estado ativo | `--glass-active-bg` + `--glass-active-shadow` | `--glass-active-border` | Cápsula (`999px`) | Não |
+| Sobreposição (diálogo, menu, lista de sugestões, detalhes por cima do mapa) | `--glass-bg-overlay` (quase opaco) | `--glass-border` | `--glass-radius-card` | Sim (`--glass-blur`) |
 | Avisos (`.notice`) | `--notice-bg` | `--notice-border` | `--radius` | Não |
 | Controlos por cima do mapa | Vidro quase opaco no tema escuro (já definido em `.network-map`) | — | Cápsula | Não |
 
 Regras:
 
-- Desfoque (`backdrop-filter`) só nos painéis principais. Em cartões e controlos encarece o scroll em telemóveis sem ganho visível.
+- Tudo o que fica por cima de outro conteúdo (diálogos, menus, listas de sugestões) usa `--glass-bg-overlay`. Nunca `--panel` nem `--chrome`, que são translúcidos: o conteúdo de baixo apareceria entre os rótulos.
+- Um estado ativo (`.active`) de um controlo de vidro tem de redefinir o fundo com `--glass-active-bg`; caso contrário, a regra de vidro apaga-o e o texto claro fica sobre vidro claro.
+- Desfoque (`backdrop-filter`) só nos painéis principais e nas sobreposições. Em cartões e controlos encarece o scroll em telemóveis sem ganho visível.
 - Vidro por cima de conteúdo claro e variável (mapa, imagens) tem de ser quase opaco no tema escuro, senão o texto fica sobre cinzento médio.
 - `--surface` é opaco de propósito, porque também é usado em traços e preenchimentos de SVG no mapa. Não o tornar translúcido.
 - O brilho de fundo (`body::before`) usa as cores da rede atual através de `data-network` no `<main>`. Uma rede nova tem de definir as suas `--glow-*` em `glass.css`.
@@ -101,4 +104,4 @@ Limitações a ter em conta:
 O revisor confirma que a alteração respeita esta política. São findings, por exemplo:
 
 - `P1`: texto abaixo do contraste mínimo, ou vidro translúcido por cima de conteúdo variável que torne texto ilegível.
-- `P2`: fundo, raio, sombra ou cinzento novo fora dos tokens; `!important` em código novo; `backdrop-filter` fora dos painéis principais; cor fixa sem justificação; `pnpm check:contrast` não executado ou não reportado.
+- `P2`: fundo, raio, sombra ou cinzento novo fora dos tokens; `!important` em código novo; `backdrop-filter` fora dos painéis principais e das sobreposições; cor fixa sem justificação; `pnpm check:contrast` não executado ou não reportado.
