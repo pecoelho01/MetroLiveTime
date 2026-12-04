@@ -1,0 +1,54 @@
+import { expect, test } from "../fixtures/test";
+import { measureFrameRate, throttleLikeMobileDevice } from "../helpers/perf";
+
+// Limites iniciais folgados, iguais aos do início; apertar depois de ver valores estáveis no CI.
+const MINIMUM_PAN_FPS = 40;
+const MAXIMUM_DROPPED_FRAMES = 8;
+const PAN_STEPS = 20;
+const PAN_STEP_PX = 15;
+
+test.use({ hasFixedClock: false });
+
+test.describe("mapa da rede (fluidez)", () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    await throttleLikeMobileDevice(page, testInfo);
+  });
+
+  test("arrastar o mapa é fluido", async ({ page }, testInfo) => {
+    await page.goto("/lisboa/mapa");
+    const mapScroller = page.locator(".network-map__scroller");
+    await expect(page.locator(".network-map__svg")).toBeVisible();
+    await page.getByRole("button", { name: "Aumentar zoom" }).click();
+    const scrollerBounds = await mapScroller.boundingBox();
+    if (!scrollerBounds) throw new Error("O mapa não está visível.");
+
+    const centerX = scrollerBounds.x + scrollerBounds.width / 2;
+    const centerY = scrollerBounds.y + scrollerBounds.height / 2;
+    const frameRate = await measureFrameRate(page, async () => {
+      await page.mouse.move(centerX, centerY);
+      await page.mouse.down();
+      for (let step = 1; step <= PAN_STEPS; step += 1) {
+        await page.mouse.move(centerX - step * PAN_STEP_PX, centerY - step * PAN_STEP_PX);
+        await page.waitForTimeout(16);
+      }
+      await page.mouse.up();
+    });
+    await testInfo.attach("pan-frame-rate", { body: JSON.stringify(frameRate, null, 2), contentType: "application/json" });
+
+    expect(frameRate.averageFps).toBeGreaterThanOrEqual(MINIMUM_PAN_FPS);
+    expect(frameRate.droppedFrames).toBeLessThanOrEqual(MAXIMUM_DROPPED_FRAMES);
+  });
+
+  test("o zoom responde sem engasgos", async ({ page }) => {
+    await page.goto("/lisboa/mapa");
+    await expect(page.locator(".network-map__svg")).toBeVisible();
+
+    const frameRate = await measureFrameRate(page, async () => {
+      await page.getByRole("button", { name: "Aumentar zoom" }).click();
+      await page.getByRole("button", { name: "Aumentar zoom" }).click();
+      await page.getByRole("button", { name: "Diminuir zoom" }).click();
+    });
+
+    expect(frameRate.droppedFrames).toBeLessThanOrEqual(MAXIMUM_DROPPED_FRAMES);
+  });
+});

@@ -1,0 +1,55 @@
+# Testes e2e (Playwright)
+
+As regras para manter estes testes atualizados estão em `.agents/policies/e2e-tests.md`.
+
+Os testes e2e usam o build de produção (`next start` na porta 3100) e respondem a todos os pedidos `/api/*` com dados fixos (`fixtures/api-mocks.ts`). Não chamam a API do Metro nem precisam de segredos. O relógio fica fixo ao meio-dia de Lisboa (`fixtures/test.ts`).
+
+## Organização
+
+As pastas seguem as rotas da aplicação (`homepage/`, `network/`, `estacoes/`, `linhas/`, ...). O sufixo do ficheiro decide em que dispositivos o teste corre:
+
+| Sufixo | O que testa | Projetos |
+| --- | --- | --- |
+| `*.interaction.spec.ts` | Cliques, toque, navegação, diálogos | `desktop`, `desktop-safari`, `mobile`, `mobile-android`, `ipad` |
+| `*.visual.spec.ts` | Capturas de ecrã, temas, scroll horizontal, tamanho dos alvos (44 px táteis, 24 px desktop) | `desktop`, `mobile`, `mobile-small`, `ipad` |
+| `*.logic.spec.ts` | Dados e regras (favoritos, partidas, estados de erro) | `logic` (desktop Chromium) |
+| `*.perf.spec.ts` | Fluidez: LCP, CLS, long tasks e frames por segundo | `perf-desktop`, `perf-mobile` (Chromium com CPU 4× mais lenta e rede 4G) |
+
+Importar sempre `test` e `expect` de `fixtures/test.ts`, e não de `@playwright/test`, para ter os mocks e o relógio fixo.
+
+## Comandos
+
+```sh
+pnpm build                                     # os testes usam o build de produção
+pnpm test:e2e                                  # todos os projetos
+pnpm test:e2e --project=logic                  # um projeto
+pnpm test:e2e tests/e2e/network                # uma rota
+```
+
+## Capturas de referência
+
+As capturas ficam em `__screenshots__/<ficheiro>/<projeto>/` ao lado de cada spec. A renderização de fontes muda entre sistemas operativos, por isso as capturas de referência são geradas em Linux, na imagem oficial do Playwright, e nunca no macOS.
+
+Para as gerar ou atualizar depois de uma alteração visual intencional:
+
+1. Fazer push da branch.
+2. Em GitHub → Actions → **Testes e2e** → **Run workflow**, escolher a branch e marcar **update-snapshots**.
+3. O job corre `pnpm test:e2e:update` na imagem do Playwright e faz commit das capturas na branch.
+4. Os commits feitos pelo GitHub Actions não iniciam outros workflows: voltar a correr o check **Testes e2e** do PR (ou fazer um novo push) para validar com as capturas novas.
+
+Rever sempre as capturas alteradas no diff do PR antes de aprovar.
+
+## CI
+
+O workflow `.github/workflows/e2e.yml` corre todos os projetos em cada PR (exceto drafts) e na `main`, dentro da imagem do Playwright. Quando falha, o relatório HTML e os traces ficam no artefacto `playwright-report`. A versão da imagem tem de acompanhar a versão de `@playwright/test`.
+
+## Falhas conhecidas
+
+Alguns testes estão marcados com `test.fail` porque a interface ainda tem problemas conhecidos. Quando forem corrigidos, o teste passa e o Playwright falha para lembrar de remover o `test.fail`:
+
+- Alvos de toque abaixo do mínimo (`network/home.visual.spec.ts`, #106): não cumprem `.agents/policies/responsive-ui.md` nem o critério 2.5.8 da WCAG 2.2 (44 px em ecrãs táteis, 24 px em desktop).
+- Cliques no mapa (`mapa/network-map.interaction.spec.ts`, #104): `useMapPanAndZoom` chama `setPointerCapture` no `pointerdown`, por isso o clique com rato ou toque numa estação ou num comboio é entregue ao contentor do mapa. Com o teclado funciona.
+
+## Dados de teste
+
+As respostas fixas estão em `fixtures/data/` e os pedidos externos (Google Maps, mosaicos do OpenStreetMap) são bloqueados. Por isso o iframe da localização e o fundo do mapa aparecem vazios nas capturas.
