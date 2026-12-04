@@ -5,9 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LineNotificationButton } from "@/app/(metro)/[network]/linhas/ui/LineNotificationButton";
 import { useWebPush } from "@/app/(metro)/[network]/ui/WebPushProvider";
 
-vi.mock("@/app/(metro)/[network]/ui/WebPushProvider", () => ({
-  useWebPush: vi.fn(),
-}));
+vi.mock("@/app/(metro)/[network]/ui/WebPushProvider", () => ({ useWebPush: vi.fn() }));
 
 const useWebPushMock = vi.mocked(useWebPush);
 

@@ -93,11 +93,7 @@ function webPushRequest(
 ): Request {
   return new Request("https://metrolivetime.pt/api/web/notifications", {
     method,
-    headers: {
-      "content-type": "application/json",
-      origin: "https://metrolivetime.pt",
-      ...headers,
-    },
+    headers: { "content-type": "application/json", origin: "https://metrolivetime.pt",...headers },
     body: JSON.stringify(body),
   });
 }

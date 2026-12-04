@@ -4,15 +4,8 @@ import { parseElevatorStatistics } from "@/app/(metro)/[network]/mapa/lib/elevat
 describe("estatística dos elevadores no mapa", () => {
   it("soma os elevadores de todas as estações e arredonda a percentagem", () => {
     expect(parseElevatorStatistics({
-      stations: [
-        { operational: 3, total: 4 },
-        { operational: 2, total: 3 },
-      ],
-    })).toEqual({
-      operational: 5,
-      total: 7,
-      percentage: 71,
-    });
+      stations: [{ operational: 3, total: 4 }, { operational: 2, total: 3 }],
+    })).toEqual({ operational: 5, total: 7, percentage: 71 });
   });
 
   it.each([

@@ -25,20 +25,13 @@ describe("estado global do diagnóstico", () => {
   });
 
   it("fica condicionado quando não existem serviços indisponíveis", () => {
-    expect(overallHealthStatus([
-      { status: "available" },
-      { status: "degraded" },
-    ])).toBe("degraded");
+    expect(overallHealthStatus([{ status: "available" }, { status: "degraded" }])).toBe("degraded");
   });
 
   it("inclui as perturbações operacionais no estado global", () => {
     expect(overallHealthStatus([{
       status: "available",
-      lineChecks: [{
-        name: "Verde",
-        status: "degraded",
-        detail: "Circulação interrompida",
-      }],
+      lineChecks: [{ name: "Verde", status: "degraded", detail: "Circulação interrompida" }],
     }])).toBe("degraded");
   });
 
@@ -125,9 +118,7 @@ describe("diagnóstico dos tempos em tempo real", () => {
 
     expect(summary.stationCount).toBe(0);
     expect(summary.lineChecks).toHaveLength(4);
-    expect(summary.lineChecks.every((line) => (
-      line.status === "unavailable"
-    ))).toBe(true);
+    expect(summary.lineChecks.every((line) => (line.status === "unavailable"))).toBe(true);
     expect(summary.lineChecks.map((line) => line.detail)).toEqual([
       "0 / 18 estações",
       "0 / 13 estações",

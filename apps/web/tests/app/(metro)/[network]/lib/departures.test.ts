@@ -82,13 +82,7 @@ describe("partidas", () => {
     const network = getNetworkById("lisbon");
     const station = network.stations.find((item) => item.code === "MP")!;
     const groups = createDepartureGroups({
-      resposta: [{
-        stop_id: "MP",
-        cais: "M28O",
-        comboio: "1B",
-        tempoChegada1: 89,
-        destino: "45",
-      }],
+      resposta: [{ stop_id: "MP", cais: "M28O", comboio: "1B", tempoChegada1: 89, destino: "45" }],
     }, station, network);
 
     const liveGroup = groups.find((group) => group.source === "live")!;
@@ -115,12 +109,8 @@ describe("partidas", () => {
 
   it("calcula os cartões necessários sem reservar sentidos impossíveis", () => {
     const network = getNetworkById("lisbon");
-    const aeroporto = network.stations.find(
-      (station) => station.name === "Aeroporto",
-    )!;
-    const alameda = network.stations.find(
-      (station) => station.name === "Alameda",
-    )!;
+    const aeroporto = network.stations.find((station) => station.name === "Aeroporto")!;
+    const alameda = network.stations.find((station) => station.name === "Alameda")!;
 
     expect(expectedDepartureGroupCount(aeroporto, network)).toBe(1);
     expect(expectedDepartureGroupCount(alameda, network)).toBe(4);

@@ -31,21 +31,9 @@ describe("pesquisa Google de destinos", () => {
     vi.stubGlobal("fetch", fetchMock);
     const network = getNetworkById("lisbon");
 
-    const [suggestion] = await searchPlacePredictions(
-      "ISCTE",
-      network,
-      sessionToken,
-    );
-    const destination = await resolvePlacePrediction(
-      suggestion,
-      sessionToken,
-      network,
-    );
-    const journeyDestination = await resolveDestination(
-      "ISCTE",
-      destination,
-      network,
-    );
+    const [suggestion] = await searchPlacePredictions("ISCTE", network, sessionToken);
+    const destination = await resolvePlacePrediction(suggestion, sessionToken, network);
+    const journeyDestination = await resolveDestination("ISCTE", destination, network);
 
     expect(destination).toEqual({
       type: "place",
@@ -63,11 +51,7 @@ describe("pesquisa Google de destinos", () => {
       "/api/places/details",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({
-          placeId: "ChIJ-valid-place-id",
-          sessionToken,
-          network: "lisbon",
-        }),
+        body: JSON.stringify({ placeId: "ChIJ-valid-place-id", sessionToken, network: "lisbon" }),
       }),
     );
   });

@@ -7,10 +7,7 @@ import { normalizeLineBreakdown, safeCount } from "@/server/features/interruptio
 describe("serviços do servidor", () => {
   it("filtra o snapshot de tempos por estação", () => {
     const payload = {
-      resposta: [
-        { stop_id: "AM", tempoChegada1: 20 },
-        { stop_id: "MP", tempoChegada1: 50 },
-      ],
+      resposta: [{ stop_id: "AM", tempoChegada1: 20 }, { stop_id: "MP", tempoChegada1: 50 }],
     };
     expect(waitingPayloadForStation(payload, "am")?.resposta).toEqual([
       { stop_id: "AM", tempoChegada1: 20 },

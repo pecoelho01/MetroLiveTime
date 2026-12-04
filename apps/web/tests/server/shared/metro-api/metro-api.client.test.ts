@@ -6,10 +6,7 @@ import { MetroApiClient } from "@/server/shared/metro-api/metro-api.client";
 vi.mock("@/server/http", async (importOriginal) => {
   const originalModule = await importOriginal<typeof import("@/server/http")>();
 
-  return {
-    ...originalModule,
-    fetchJson: vi.fn(),
-  };
+  return { ...originalModule, fetchJson: vi.fn() };
 });
 
 const fetchJsonMock = vi.mocked(fetchJson);
@@ -28,10 +25,7 @@ describe("cliente da API do Metro", () => {
   afterEach(() => {
     restoreEnvironmentVariable("METRO_API_TOKEN", originalMetroApiToken);
     restoreEnvironmentVariable("METRO_CONSUMER_KEY", originalMetroConsumerKey);
-    restoreEnvironmentVariable(
-      "METRO_CONSUMER_SECRET",
-      originalMetroConsumerSecret,
-    );
+    restoreEnvironmentVariable("METRO_CONSUMER_SECRET", originalMetroConsumerSecret);
   });
 
   it("desativa a validação TLS apenas nos pedidos à API do Metro", async () => {
@@ -40,15 +34,11 @@ describe("cliente da API do Metro", () => {
       .mockResolvedValueOnce({ resposta: [] });
     const client = new MetroApiClient();
 
-    await expect(client.get("tempoEspera/Estacao/OD")).resolves.toEqual({
-      resposta: [],
-    });
+    await expect(client.get("tempoEspera/Estacao/OD")).resolves.toEqual({ resposta: [] });
 
     const tokenOptions = fetchJsonMock.mock.calls[0]?.[1];
     const waitingOptions = fetchJsonMock.mock.calls[1]?.[1];
-    const metroAgent = tokenOptions?.agent as https.Agent & {
-      options: https.AgentOptions;
-    };
+    const metroAgent = tokenOptions?.agent as https.Agent & { options: https.AgentOptions };
     expect(tokenOptions?.agent).toBeInstanceOf(https.Agent);
     expect(waitingOptions?.agent).toBe(metroAgent);
     expect(metroAgent.options.rejectUnauthorized).toBe(false);

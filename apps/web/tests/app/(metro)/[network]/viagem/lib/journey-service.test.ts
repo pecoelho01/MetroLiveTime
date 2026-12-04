@@ -27,11 +27,7 @@ describe("resolução local do planeador de viagens", () => {
 
     const destination = await resolveDestination("  ODIVELAS  ", null, network);
 
-    expect(destination).toMatchObject({
-      type: "station",
-      label: "Odivelas",
-      stationCode: "OD",
-    });
+    expect(destination).toMatchObject({ type: "station", label: "Odivelas", stationCode: "OD" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -42,10 +38,7 @@ describe("resolução local do planeador de viagens", () => {
 
     const destination = await resolveDestination("  MERCADO  ", null, network);
 
-    expect(destination).toMatchObject({
-      type: "station",
-      label: "Mercado",
-    });
+    expect(destination).toMatchObject({ type: "station", label: "Mercado" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -56,11 +49,7 @@ describe("resolução local do planeador de viagens", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    const destination = await resolveDestination(
-      "  odÍVELAS  ",
-      selection,
-      network,
-    );
+    const destination = await resolveDestination("  odÍVELAS  ", selection, network);
 
     expect(destination).toBe(selection);
     expect(fetchMock).not.toHaveBeenCalled();

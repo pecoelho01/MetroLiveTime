@@ -16,9 +16,7 @@ describe("tempos dos favoritos", () => {
     const stations = network.stations.slice(0, 2);
     const fetchMock = vi.fn((url: string, options?: RequestInit) => {
       if (url.includes(stations[0].code)) {
-        return Promise.resolve(Response.json({
-          resposta: [{ destino: "45", tempoChegada1: 60 }],
-        }));
+        return Promise.resolve(Response.json({ resposta: [{ destino: "45", tempoChegada1: 60 }] }));
       }
 
       return new Promise<Response>((_resolve, reject) => {
