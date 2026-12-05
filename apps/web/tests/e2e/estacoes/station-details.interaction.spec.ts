@@ -13,7 +13,8 @@ test.describe("detalhes da estação", () => {
 
     await tabs.getByRole("tab", { name: "Localização" }).click();
     await expect(page.getByTitle("Mapa da estação Marquês de Pombal")).toBeAttached();
-    await expect(page.getByRole("link", { name: "Abrir no Google Maps" })).toHaveAttribute("href", /google\.com\/maps/);
+    await expect(page.getByRole("link", { name: "Abrir no Google Maps" }))
+      .toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/search\/\?/);
 
     await tabs.getByRole("tab", { name: "Acessibilidade" }).click();
     await expect(page.getByRole("tabpanel")).toContainText("1 de 2 elevadores operacionais");
