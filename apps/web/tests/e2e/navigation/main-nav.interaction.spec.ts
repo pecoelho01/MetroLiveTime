@@ -34,6 +34,13 @@ test.describe("navegação principal", () => {
       .toHaveAttribute("aria-current", "page");
   });
 
+  test("o viewport cobre o ecrã para a barra respeitar as safe areas do iOS", async ({ page }) => {
+    // Sem viewport-fit=cover, o iOS devolve 0 em env(safe-area-inset-*) e a barra fica sob o indicador home.
+    await page.goto("/lisboa");
+
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
+  });
+
   test("muda de rede através da ligação do cabeçalho", async ({ page }) => {
     await page.goto("/lisboa/linhas");
 

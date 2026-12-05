@@ -465,10 +465,10 @@
       border: 1px solid var(--glass-border);
       border-radius: 999px;
       bottom: calc(10px + env(safe-area-inset-bottom));
-      left: 10px;
+      left: calc(10px + env(safe-area-inset-left));
       min-height: 0;
       padding: 6px;
-      right: 10px;
+      right: calc(10px + env(safe-area-inset-right));
     }
 
     .main-menu__links {
