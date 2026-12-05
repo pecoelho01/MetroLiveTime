@@ -30,6 +30,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 # v1.65.2-noble
       options: --ipc=host
+    env:
+      # Interação, lógica e aspeto, com 4 workers; a fluidez corre no job `perf`.
+      E2E_SUITE: functional
 
     steps:
       - name: Obter o código
@@ -52,6 +55,9 @@ jobs:
       - name: Confirmar que todas as rotas têm testes e2e
         run: pnpm check:e2e-routes
 
+      - name: Mostrar os CPUs do runner
+        run: nproc
+
       - name: Build
         run: pnpm build
 
@@ -67,6 +73,67 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+  perf:
+    name: Fluidez (não bloqueante)
+    if: github.event.pull_request.draft != true && inputs.update-snapshots != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 # v1.65.2-noble
+      options: --ipc=host
+    env:
+      # Corre sozinho, com 1 worker, para as medições não competirem por CPU com outros testes.
+      E2E_SUITE: perf
+      PLAYWRIGHT_JSON_OUTPUT_NAME: perf-results.json
+
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Mostrar os CPUs do runner
+        run: nproc
+
+      - name: Build
+        run: pnpm build
+
+      # Não bloqueia o PR enquanto os limites são calibrados com valores reais do runner.
+      - name: Medir a fluidez
+        continue-on-error: true
+        run: pnpm test:e2e --reporter=github,html,json
+
+      - name: Resumir as medições
+        if: always()
+        run: |
+          if [ -f apps/web/perf-results.json ]; then
+            node scripts/summarize-e2e-perf.mjs apps/web/perf-results.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "O relatório JSON da fluidez não foi gerado." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-fluidez
+          path: |
+            apps/web/playwright-report/
+            apps/web/perf-results.json
+          retention-days: 14
 
   update-snapshots:
     name: Atualizar capturas de referência

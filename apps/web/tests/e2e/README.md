@@ -24,6 +24,8 @@ pnpm build                                     # os testes usam o build de produ
 pnpm test:e2e                                  # todos os projetos
 pnpm test:e2e --project=logic                  # um projeto
 pnpm test:e2e tests/e2e/network                # uma rota
+E2E_SUITE=functional pnpm test:e2e             # tudo exceto a fluidez, como no job principal do CI
+E2E_SUITE=perf pnpm test:e2e                   # só a fluidez, com 1 worker, como no job de fluidez do CI
 ```
 
 ## Capturas de referência
@@ -43,7 +45,14 @@ Rever sempre as capturas alteradas no diff do PR antes de aprovar.
 
 ## CI
 
-O workflow `.github/workflows/e2e.yml` corre todos os projetos em cada PR (exceto drafts) e na `main`, dentro da imagem do Playwright. Quando falha, o relatório HTML e os traces ficam no artefacto `playwright-report`. A versão da imagem tem de acompanhar a versão de `@playwright/test`.
+O workflow `.github/workflows/e2e.yml` corre em cada PR (exceto drafts) e na `main`, dentro da imagem do Playwright, com dois jobs em paralelo, cada um no seu runner:
+
+| Job | `E2E_SUITE` | Projetos | Workers | Bloqueia o PR |
+| --- | --- | --- | --- | --- |
+| Playwright (desktop, mobile e iPad) | `functional` | interação, lógica e aspeto | 4 | Sim |
+| Fluidez (não bloqueante) | `perf` | `perf-desktop`, `perf-mobile` | 1 | Não, enquanto os limites são calibrados |
+
+A fluidez corre sozinha para as medições não competirem por CPU com outros testes. As medições de cada run aparecem no resumo do job e no artefacto `playwright-report-fluidez`. Quando o job principal falha, o relatório HTML e os traces ficam no artefacto `playwright-report`. A versão da imagem tem de acompanhar a versão de `@playwright/test`.
 
 ## Falhas conhecidas
 

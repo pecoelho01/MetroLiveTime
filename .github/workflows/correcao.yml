@@ -50,8 +50,8 @@ jobs:
       - name: Executar testes da medição de contraste
         run: pnpm test:contrast
 
-      - name: Executar testes da verificação de rotas e2e
-        run: pnpm test:e2e-routes
+      - name: Executar testes dos scripts e2e
+        run: pnpm test:e2e-scripts
 
       - name: Build
         run: pnpm build

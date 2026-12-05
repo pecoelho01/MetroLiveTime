@@ -32,11 +32,13 @@ Os testes e2e (Playwright, em `apps/web/tests/e2e/`) descrevem o que o utilizado
 
 Os limites dos `*.perf.spec.ts` só são alterados com justificação no PR (valores medidos antes e depois). Uma regressão de fluidez corrige-se no código, não no limite.
 
+No CI, a fluidez corre num job próprio, com 1 worker, e ainda não bloqueia o PR enquanto os limites são calibrados com os valores do runner (resumo do job **Fluidez**). Mesmo sem bloquear, um valor muito abaixo do habitual num PR tem de ser investigado e explicado.
+
 ## Validação
 
 - Correr `pnpm build` e `pnpm test:e2e` antes de abrir o PR. Localmente, os testes visuais falham por diferenças de renderização do sistema operativo; os restantes projetos têm de passar.
 - Reportar no PR, na tabela de validação, o resultado de `pnpm test:e2e` e os testes acrescentados ou alterados.
-- O CI (`.github/workflows/e2e.yml`) corre todos os projetos em cada PR; um PR com o check **Testes e2e** a falhar não é integrado.
+- O CI (`.github/workflows/e2e.yml`) corre todos os projetos em cada PR; um PR com o job **Playwright (desktop, mobile e iPad)** a falhar não é integrado.
 
 ## Revisão
 

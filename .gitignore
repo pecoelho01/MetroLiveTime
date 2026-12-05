@@ -7,6 +7,7 @@ node_modules/
 **/coverage/
 **/playwright-report/
 **/test-results/
+**/perf-results.json
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
