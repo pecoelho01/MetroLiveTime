@@ -169,10 +169,11 @@
   text-transform: uppercase;
 }
 
+/* A altura vem da área do mapa (.network-map__scroller); um mínimo aqui deixava uma faixa
+   vazia por baixo do mapa quando o ecrã é mais baixo. */
 .network-map {
   background: var(--panel);
   border: 1px solid var(--line);
-  min-height: 560px;
   position: relative;
 }
 
@@ -644,7 +645,6 @@
 
 .network-map {
   background: var(--surface);
-  min-height: 680px;
   overflow: hidden;
 }
 
@@ -759,9 +759,6 @@
     font-size: 20px;
   }
 
-  .network-map {
-    min-height: 0;
-  }
 
   .map-dashboard-card {
     min-height: 104px;
