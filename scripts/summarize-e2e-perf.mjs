@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const JSON_CONTENT_TYPE = "application/json";
+// Caminho fixo, igual a PLAYWRIGHT_JSON_OUTPUT_NAME no job de fluidez; o script não aceita caminhos externos.
+const PERF_REPORT_PATH = fileURLToPath(new URL("../apps/web/perf-results.json", import.meta.url));
 
 /** Junta as medições anexadas pelos testes de fluidez (testInfo.attach) num formato tabular. */
 export function perfRowsFromReport(report) {
@@ -54,14 +56,12 @@ export function formatPerfSummary(rows) {
 }
 
 function main() {
-  const reportPath = process.argv[2];
-  if (!reportPath) {
-    console.error("Uso: node scripts/summarize-e2e-perf.mjs <relatório JSON do Playwright>");
-    process.exitCode = 1;
+  if (!existsSync(PERF_REPORT_PATH)) {
+    process.stdout.write("## Fluidez\n\nO relatório JSON da fluidez não foi gerado.\n");
     return;
   }
 
-  const report = JSON.parse(readFileSync(reportPath, "utf8"));
+  const report = JSON.parse(readFileSync(PERF_REPORT_PATH, "utf8"));
   process.stdout.write(formatPerfSummary(perfRowsFromReport(report)));
 }
 

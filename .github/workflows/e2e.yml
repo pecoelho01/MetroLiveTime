@@ -118,12 +118,7 @@ jobs:
 
       - name: Resumir as medições
         if: always()
-        run: |
-          if [ -f apps/web/perf-results.json ]; then
-            node scripts/summarize-e2e-perf.mjs apps/web/perf-results.json >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "O relatório JSON da fluidez não foi gerado." >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: node scripts/summarize-e2e-perf.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar o relatório
         if: always()
