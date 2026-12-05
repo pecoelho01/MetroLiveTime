@@ -1,4 +1,5 @@
 import { expect, test } from "../fixtures/test";
+import { trainDetails } from "../helpers/map";
 
 test.describe("mapa da rede (dados)", () => {
   test("resume os comboios e os elevadores da rede", async ({ page }) => {
@@ -14,7 +15,7 @@ test.describe("mapa da rede (dados)", () => {
   test("segue o comboio indicado no endereço e filtra a sua linha", async ({ page }) => {
     await page.goto("/lisboa/mapa?comboio=Amarela%7Ctoward-start%7COD%7C1A&estacao=MP");
 
-    await expect(page.locator(".live-train-details")).toContainText("Odivelas");
+    await expect(trainDetails(page)).toContainText("Odivelas");
     await expect(page.locator(".network-map__filters").getByRole("button", { name: "Amarela" }))
       .toHaveAttribute("aria-pressed", "true");
   });

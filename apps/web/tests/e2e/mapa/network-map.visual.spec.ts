@@ -1,12 +1,12 @@
 import { expect, test } from "../fixtures/test";
-import { openTrainDetailsWithKeyboard } from "../helpers/map";
+import { mapTrains, openTrainDetailsWithKeyboard } from "../helpers/map";
 import { expectNoHorizontalScroll } from "../helpers/layout";
 import { SCREENSHOT_TAG, waitForStableRender } from "../helpers/visual";
 
 test.describe("mapa da rede (aspeto)", () => {
   test("mapa com comboios", { tag: SCREENSHOT_TAG }, async ({ page }) => {
     await page.goto("/lisboa/mapa");
-    await expect(page.getByText("12 comboios visíveis")).toBeVisible();
+    await expect(mapTrains(page)).toHaveCount(12);
     await waitForStableRender(page);
 
     // Sem fullPage: o SVG do mapa fica cortado nas capturas de página inteira. Os mosaicos do OpenStreetMap

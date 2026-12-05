@@ -50,7 +50,6 @@ O workflow `.github/workflows/e2e.yml` corre todos os projetos em cada PR (excet
 Alguns testes estão marcados com `test.fail` porque a interface ainda tem problemas conhecidos. Quando forem corrigidos, o teste passa e o Playwright falha para lembrar de remover o `test.fail`:
 
 - Alvos de toque abaixo do mínimo (`network/home.visual.spec.ts`, #106): não cumprem `.agents/policies/responsive-ui.md` nem o critério 2.5.8 da WCAG 2.2 (44 px em ecrãs táteis, 24 px em desktop).
-- Cliques no mapa (`mapa/network-map.interaction.spec.ts`, #104): `useMapPanAndZoom` chama `setPointerCapture` no `pointerdown`, por isso o clique com rato ou toque numa estação ou num comboio é entregue ao contentor do mapa. Com o teclado funciona.
 
 ## Dados de teste
 
