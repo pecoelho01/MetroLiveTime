@@ -17,6 +17,12 @@ const EMPTY_WAITING_RESPONSE = { resposta: [], codigo: "200" };
 // Desvio pequeno para a saída ficar a poucos metros do centro da estação.
 const STATION_EXIT_OFFSET_DEGREES = 0.0004;
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
+// PNG transparente de 1 × 1 px: os mosaicos externos do mapa ficam vazios em vez de aparecerem como imagens
+// partidas (o WebKit desenha um "?"), o que tornaria as capturas feias e dependentes do browser.
+const TRANSPARENT_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
 
 /**
  * Responde a todos os pedidos para /api/* com dados fixos e bloqueia pedidos externos (Google Maps, fontes),
@@ -24,7 +30,7 @@ const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
  * por isso cada teste pode sobrepor uma resposta.
  */
 export async function mockMetroApi(page: Page) {
-  await page.route(isExternalRequest, (route) => route.abort());
+  await page.route(isExternalRequest, respondToExternalRequest);
   await page.route("**/api/**", respondServiceUnavailable);
   await page.route("**/api/status", (route) => route.fulfill({ json: lisbonOperationalStatus }));
   await page.route("**/api/waiting/*", respondWithStationWaiting);
@@ -63,6 +69,13 @@ export async function mockPlacesNotConfigured(page: Page) {
 
 function isExternalRequest(url: URL) {
   return !url.protocol.startsWith("data") && !LOCAL_HOSTS.has(url.hostname);
+}
+
+function respondToExternalRequest(route: Route) {
+  if (route.request().resourceType() === "image") {
+    return route.fulfill({ contentType: "image/png", body: TRANSPARENT_PNG });
+  }
+  return route.abort();
 }
 
 function respondWithStationWaiting(route: Route) {

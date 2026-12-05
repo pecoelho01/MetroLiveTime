@@ -53,4 +53,4 @@ Alguns testes estão marcados com `test.fail` porque a interface ainda tem probl
 
 ## Dados de teste
 
-As respostas fixas estão em `fixtures/data/` e os pedidos externos (Google Maps, mosaicos do OpenStreetMap) são bloqueados. Por isso o iframe da localização e o fundo do mapa aparecem vazios nas capturas.
+As respostas fixas estão em `fixtures/data/` e os pedidos externos (Google Maps, mosaicos do OpenStreetMap) são bloqueados. As imagens externas (mosaicos do mapa) recebem um PNG transparente e os restantes pedidos externos são cancelados, por isso o iframe da localização e o fundo do mapa aparecem vazios nas capturas.
