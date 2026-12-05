@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   mapZoomFromPinch,
   mapZoomFromWheel,
@@ -45,11 +45,16 @@ interface MapPanAndZoomOptions {
 
 /**
  * Gere o zoom do mapa e o deslocamento por arrastamento, pinça, roda do rato e teclado.
- * Ao abrir, enquadra o mapa no ecrã e centra o ponto pedido.
+ * Ao abrir, enquadra o mapa no ecrã e centra o ponto pedido. O zoom nunca desce abaixo do
+ * valor em que o mapa ainda enche a área: o fundo só existe à volta da rede e, abaixo disso,
+ * ficava espaço vazio no contentor.
  */
 export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOptions) {
+  const { width: mapWidth, height: mapHeight } = mapSize;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  const [minimumZoom, setMinimumZoom] = useState(1);
+  const minimumZoomRef = useRef(1);
   // O zoom e o scroll pendentes vivem também em refs: vários eventos de pinça ou roda podem
   // chegar antes de o React desenhar o zoom anterior.
   const zoomRef = useRef(1);
@@ -70,6 +75,32 @@ export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOp
     pendingScrollRef.current = null;
   }, [zoom]);
 
+  // O mínimo depende do tamanho da área, que muda ao rodar o telemóvel ou com a barra do browser.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
+    function updateMinimumZoom(observedScroller: HTMLDivElement) {
+      const fillZoom = mapZoomToFit(viewportSize(observedScroller), { width: mapWidth, height: mapHeight }, "cover");
+      minimumZoomRef.current = fillZoom;
+      setMinimumZoom(fillZoom);
+    }
+
+    const observer = new ResizeObserver(() => updateMinimumZoom(scroller));
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [mapWidth, mapHeight]);
+
+  // Se a área cresceu (por exemplo, ao rodar o telemóvel), o zoom sobe até voltar a enchê-la.
+  // Lê o ref e não o estado: o estado deste render pode ser anterior ao enquadramento inicial.
+  useLayoutEffect(() => {
+    if (zoomRef.current < minimumZoomRef.current) {
+      zoomAroundCenter(minimumZoomRef.current);
+    }
+  });
+
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller || hasFramedRef.current) {
@@ -77,11 +108,22 @@ export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOp
     }
 
     hasFramedRef.current = true;
-    const viewport = viewportSize(scroller);
-    const initialZoom = mapZoomToFit(viewport, mapSize, "cover");
-    const focusPoint = initialFocusPoint ?? mapCenter(mapSize);
-    applyZoom(initialZoom, scrollPositionToCenter(focusPoint, initialZoom, viewport));
+    frameNetwork(initialFocusPoint ?? mapCenter(mapSize));
   });
+
+  /** Enquadra o mapa a encher a área, centrado no ponto indicado. */
+  function frameNetwork(focusPoint: ProjectedPoint) {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
+    const viewport = viewportSize(scroller);
+    const fillZoom = mapZoomToFit(viewport, mapSize, "cover");
+    minimumZoomRef.current = fillZoom;
+    setMinimumZoom(fillZoom);
+    applyZoom(fillZoom, scrollPositionToCenter(focusPoint, fillZoom, viewport));
+  }
 
   function applyZoom(nextZoom: number, nextScroll: MapScrollPosition) {
     const scroller = scrollerRef.current;
@@ -98,9 +140,10 @@ export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOp
   }
 
   /** Muda o zoom mantendo parado o ponto do ecrã indicado (cursor, dedos ou centro). */
-  function zoomAround(nextZoom: number, anchor: ViewportPoint) {
+  function zoomAround(requestedZoom: number, anchor: ViewportPoint) {
     const scroller = scrollerRef.current;
     const currentZoom = zoomRef.current;
+    const nextZoom = Math.max(minimumZoomRef.current, requestedZoom);
     if (!scroller || nextZoom === currentZoom) {
       return;
     }
@@ -141,15 +184,8 @@ export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOp
     zoomAroundCenter(stepMapZoom(zoomRef.current, "out"));
   }
 
-  function showWholeNetwork() {
-    const scroller = scrollerRef.current;
-    if (!scroller) {
-      return;
-    }
-
-    const viewport = viewportSize(scroller);
-    const fitZoom = mapZoomToFit(viewport, mapSize, "contain");
-    applyZoom(fitZoom, scrollPositionToCenter(mapCenter(mapSize), fitZoom, viewport));
+  function recenterNetwork() {
+    frameNetwork(mapCenter(mapSize));
   }
 
   function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
@@ -216,7 +252,8 @@ export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOp
     isDragging: pointers.isDragging,
     zoomIn,
     zoomOut,
-    showWholeNetwork,
+    minimumZoom,
+    recenterNetwork,
     scrollerHandlers: {
       ...pointers.handlers,
       onKeyDown: handleKeyDown,

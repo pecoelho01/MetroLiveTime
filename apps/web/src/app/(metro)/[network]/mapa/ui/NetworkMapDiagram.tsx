@@ -9,7 +9,6 @@ import {
 import {
   mapMarkerScale,
   MAXIMUM_MAP_ZOOM,
-  MINIMUM_MAP_ZOOM,
   stationLabelLevel,
 } from "@/app/(metro)/[network]/mapa/lib/map-interactions";
 import {
@@ -57,9 +56,10 @@ export function NetworkMapDiagram({
     <>
       <ZoomControls
         zoom={zoom}
+        minimumZoom={map.minimumZoom}
         onZoomIn={map.zoomIn}
         onZoomOut={map.zoomOut}
-        onShowWholeNetwork={map.showWholeNetwork}
+        onRecenter={map.recenterNetwork}
       />
       <div
         ref={scrollerRef}
@@ -149,21 +149,22 @@ export function NetworkMapDiagram({
   );
 }
 
-function ZoomControls({ zoom, onZoomIn, onZoomOut, onShowWholeNetwork }: {
+function ZoomControls({ zoom, minimumZoom, onZoomIn, onZoomOut, onRecenter }: {
   zoom: number;
+  minimumZoom: number;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  onShowWholeNetwork: () => void;
+  onRecenter: () => void;
 }) {
   return (
     <div className="network-map__zoom" role="group" aria-label="Zoom do mapa">
       <button type="button" aria-label="Aumentar zoom" disabled={zoom >= MAXIMUM_MAP_ZOOM} onClick={onZoomIn}>
         +
       </button>
-      <button type="button" aria-label="Diminuir zoom" disabled={zoom <= MINIMUM_MAP_ZOOM} onClick={onZoomOut}>
+      <button type="button" aria-label="Diminuir zoom" disabled={zoom <= minimumZoom} onClick={onZoomOut}>
         −
       </button>
-      <button type="button" aria-label="Ver a rede inteira" title="Ver a rede inteira" onClick={onShowWholeNetwork}>
+      <button type="button" aria-label="Centrar a rede" title="Centrar a rede" onClick={onRecenter}>
         <svg viewBox="0 0 24 24" aria-hidden="true" className="network-map__zoom-icon">
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
         </svg>

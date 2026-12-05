@@ -1,4 +1,4 @@
-// O mínimo permite ver a rede inteira num ecrã de 320 px de largura.
+// Limite absoluto; o mínimo efetivo é o zoom em que o mapa ainda enche a área (ver useMapPanAndZoom).
 export const MINIMUM_MAP_ZOOM = 0.2;
 export const MAXIMUM_MAP_ZOOM = 2.4;
 /** Fator multiplicativo dos botões e do teclado: o mesmo passo parece igual com o mapa pequeno ou grande. */

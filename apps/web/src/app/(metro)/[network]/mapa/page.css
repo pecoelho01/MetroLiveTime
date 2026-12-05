@@ -207,10 +207,8 @@
   justify-content: center;
 }
 
-/* Com a rede inteira à vista, o mapa fica centrado em vez de encostado à esquerda. */
 .network-map__svg {
   display: block;
-  margin-inline: auto;
   min-width: 0;
 }
 
