@@ -350,11 +350,11 @@
     color: var(--on-active);
   }
 
-  /* Sobreposições: diálogo de favoritos, sugestões de destino e detalhes do comboio no mapa.
+  /* Sobreposições: diálogo de favoritos, sugestões de destino e detalhes do comboio e da estação no mapa.
      Opacas, por isso sem desfoque; o vidro fica no contorno, no raio e na sombra. */
   .favorite-save-popup,
   .journey-destination-options,
-  .live-train-details {
+  .map-details {
     background: var(--glass-bg-overlay);
     border: 1px solid var(--glass-border);
     border-radius: var(--glass-radius-card);

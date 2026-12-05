@@ -1,14 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  MAP_ZOOM_STEP,
+  mapZoomFromPinch,
   mapZoomFromWheel,
-  MAXIMUM_MAP_ZOOM,
-  MINIMUM_MAP_ZOOM,
+  mapZoomToFit,
   scrollPositionAfterZoom,
+  scrollPositionToCenter,
   shouldZoomMapWithWheel,
+  stepMapZoom,
+  type MapScrollPosition,
+  type MapSize,
 } from "@/app/(metro)/[network]/mapa/lib/map-interactions";
+import type { ProjectedPoint } from "@/app/(metro)/[network]/mapa/lib/map-projection";
 
 /** Distância mínima, em píxeis, para um toque contar como arrastamento e não como clique. */
 const DRAG_THRESHOLD_PX = 4;
@@ -23,76 +27,165 @@ interface PointerDrag {
   scrollTop: number;
 }
 
+interface PointerPinch {
+  startDistance: number;
+  startZoom: number;
+}
+
+interface ViewportPoint {
+  x: number;
+  y: number;
+}
+
+interface MapPanAndZoomOptions {
+  mapSize: MapSize;
+  /** Ponto (sem zoom) a centrar quando o mapa abre; sem ponto, centra a rede. */
+  initialFocusPoint: ProjectedPoint | null;
+}
+
 /**
- * Gere o deslocamento por arrastamento, roda do rato e teclado do mapa, e o zoom
- * centrado no ponteiro. O zoom em si pertence ao componente pai.
+ * Gere o zoom do mapa e o deslocamento por arrastamento, pinça, roda do rato e teclado.
+ * Ao abrir, enquadra o mapa no ecrã e centra o ponto pedido. O zoom nunca desce abaixo do
+ * valor em que o mapa ainda enche a área: o fundo só existe à volta da rede e, abaixo disso,
+ * ficava espaço vazio no contentor.
  */
-export function useMapPanAndZoom(zoom: number, onZoomChange: (zoom: number) => void) {
+export function useMapPanAndZoom({ mapSize, initialFocusPoint }: MapPanAndZoomOptions) {
+  const { width: mapWidth, height: mapHeight } = mapSize;
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<PointerDrag | null>(null);
-  const hasDraggedRef = useRef(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [minimumZoom, setMinimumZoom] = useState(1);
+  const minimumZoomRef = useRef(1);
+  // O zoom e o scroll pendentes vivem também em refs: vários eventos de pinça ou roda podem
+  // chegar antes de o React desenhar o zoom anterior.
+  const zoomRef = useRef(1);
+  const pendingScrollRef = useRef<MapScrollPosition | null>(null);
+  const hasFramedRef = useRef(false);
+  const pointers = usePointerGestures(zoomRef, zoomAround);
 
-  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) {
+  // O scroll só pode ser ajustado depois de o SVG ser redesenhado com o novo zoom.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const pendingScroll = pendingScrollRef.current;
+    if (!scroller || !pendingScroll) {
       return;
     }
 
-    const scroller = event.currentTarget;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      scrollLeft: scroller.scrollLeft,
-      scrollTop: scroller.scrollTop,
-    };
-    hasDraggedRef.current = false;
-    scroller.setPointerCapture(event.pointerId);
+    scroller.scrollLeft = pendingScroll.left;
+    scroller.scrollTop = pendingScroll.top;
+    pendingScrollRef.current = null;
+  }, [zoom]);
+
+  // O mínimo depende do tamanho da área, que muda ao rodar o telemóvel ou com a barra do browser.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
+    function updateMinimumZoom(observedScroller: HTMLDivElement) {
+      const fillZoom = mapZoomToFit(viewportSize(observedScroller), { width: mapWidth, height: mapHeight }, "cover");
+      minimumZoomRef.current = fillZoom;
+      setMinimumZoom(fillZoom);
+    }
+
+    const observer = new ResizeObserver(() => updateMinimumZoom(scroller));
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [mapWidth, mapHeight]);
+
+  // Se a área cresceu (por exemplo, ao rodar o telemóvel), o zoom sobe até voltar a enchê-la.
+  // Lê o ref e não o estado: o estado deste render pode ser anterior ao enquadramento inicial.
+  useLayoutEffect(() => {
+    if (zoomRef.current < minimumZoomRef.current) {
+      zoomAroundCenter(minimumZoomRef.current);
+    }
+  });
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || hasFramedRef.current) {
+      return;
+    }
+
+    hasFramedRef.current = true;
+    frameNetwork(initialFocusPoint ?? mapCenter(mapSize));
+  });
+
+  /** Enquadra o mapa a encher a área, centrado no ponto indicado. */
+  function frameNetwork(focusPoint: ProjectedPoint) {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return;
+    }
+
+    const viewport = viewportSize(scroller);
+    const fillZoom = mapZoomToFit(viewport, mapSize, "cover");
+    minimumZoomRef.current = fillZoom;
+    setMinimumZoom(fillZoom);
+    applyZoom(fillZoom, scrollPositionToCenter(focusPoint, fillZoom, viewport));
   }
 
-  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) {
+  function applyZoom(nextZoom: number, nextScroll: MapScrollPosition) {
+    const scroller = scrollerRef.current;
+    if (scroller && nextZoom === zoomRef.current && !pendingScrollRef.current) {
+      // Sem mudança de zoom não há novo render, por isso o scroll é aplicado já.
+      scroller.scrollLeft = nextScroll.left;
+      scroller.scrollTop = nextScroll.top;
       return;
     }
 
-    const horizontalMovement = event.clientX - drag.startX;
-    const verticalMovement = event.clientY - drag.startY;
-    if (Math.hypot(horizontalMovement, verticalMovement) > DRAG_THRESHOLD_PX) {
-      hasDraggedRef.current = true;
-      setIsDragging(true);
-    }
-
-    event.currentTarget.scrollLeft = drag.scrollLeft - horizontalMovement;
-    event.currentTarget.scrollTop = drag.scrollTop - verticalMovement;
+    pendingScrollRef.current = nextScroll;
+    zoomRef.current = nextZoom;
+    setZoom(nextZoom);
   }
 
-  function endPointerDrag(event: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.pointerId !== event.pointerId) {
+  /** Muda o zoom mantendo parado o ponto do ecrã indicado (cursor, dedos ou centro). */
+  function zoomAround(requestedZoom: number, anchor: ViewportPoint) {
+    const scroller = scrollerRef.current;
+    const currentZoom = zoomRef.current;
+    const nextZoom = Math.max(minimumZoomRef.current, requestedZoom);
+    if (!scroller || nextZoom === currentZoom) {
       return;
     }
 
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    dragRef.current = null;
-    setIsDragging(false);
-
-    if (hasDraggedRef.current) {
-      // O clique é disparado depois do pointerup; só depois dele se limpa a marca.
-      window.setTimeout(() => {
-        hasDraggedRef.current = false;
-      }, 0);
-    }
+    const currentScroll = pendingScrollRef.current
+      ?? { left: scroller.scrollLeft, top: scroller.scrollTop };
+    applyZoom(nextZoom, {
+      left: scrollPositionAfterZoom({
+        currentScroll: currentScroll.left,
+        currentZoom,
+        nextZoom,
+        viewportCoordinate: anchor.x,
+      }),
+      top: scrollPositionAfterZoom({
+        currentScroll: currentScroll.top,
+        currentZoom,
+        nextZoom,
+        viewportCoordinate: anchor.y,
+      }),
+    });
   }
 
-  function handleClickCapture(event: React.MouseEvent<HTMLDivElement>) {
-    if (!hasDraggedRef.current) {
+  function zoomAroundCenter(nextZoom: number) {
+    const scroller = scrollerRef.current;
+    if (!scroller) {
       return;
     }
 
-    event.preventDefault();
-    event.stopPropagation();
+    const viewport = viewportSize(scroller);
+    zoomAround(nextZoom, { x: viewport.width / 2, y: viewport.height / 2 });
+  }
+
+  function zoomIn() {
+    zoomAroundCenter(stepMapZoom(zoomRef.current, "in"));
+  }
+
+  function zoomOut() {
+    zoomAroundCenter(stepMapZoom(zoomRef.current, "out"));
+  }
+
+  function recenterNetwork() {
+    frameNetwork(mapCenter(mapSize));
   }
 
   function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
@@ -112,38 +205,10 @@ export function useMapPanAndZoom(zoom: number, onZoomChange: (zoom: number) => v
       wheelDelta: legacyWheelDelta(event.nativeEvent),
     });
     if (shouldZoom) {
-      zoomAroundPointer(scroller, event);
+      zoomAround(mapZoomFromWheel(zoomRef.current, event.deltaY), pointInViewport(scroller, event));
     } else {
       scrollWithWheel(scroller, event);
     }
-  }
-
-  function zoomAroundPointer(scroller: HTMLDivElement, event: React.WheelEvent<HTMLDivElement>) {
-    const nextZoom = mapZoomFromWheel(zoom, event.deltaY);
-    if (nextZoom === zoom) {
-      return;
-    }
-
-    const bounds = scroller.getBoundingClientRect();
-    const nextScrollLeft = scrollPositionAfterZoom({
-      currentScroll: scroller.scrollLeft,
-      currentZoom: zoom,
-      nextZoom,
-      viewportCoordinate: event.clientX - bounds.left,
-    });
-    const nextScrollTop = scrollPositionAfterZoom({
-      currentScroll: scroller.scrollTop,
-      currentZoom: zoom,
-      nextZoom,
-      viewportCoordinate: event.clientY - bounds.top,
-    });
-
-    onZoomChange(nextZoom);
-    // O scroll só pode ser ajustado depois de o SVG ser redesenhado com o novo zoom.
-    window.requestAnimationFrame(() => {
-      scroller.scrollLeft = nextScrollLeft;
-      scroller.scrollTop = nextScrollTop;
-    });
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -169,10 +234,10 @@ export function useMapPanAndZoom(zoom: number, onZoomChange: (zoom: number) => v
         break;
       case "+":
       case "=":
-        onZoomChange(Math.min(MAXIMUM_MAP_ZOOM, zoom + MAP_ZOOM_STEP));
+        zoomIn();
         break;
       case "-":
-        onZoomChange(Math.max(MINIMUM_MAP_ZOOM, zoom - MAP_ZOOM_STEP));
+        zoomOut();
         break;
       default:
         return;
@@ -183,17 +248,197 @@ export function useMapPanAndZoom(zoom: number, onZoomChange: (zoom: number) => v
 
   return {
     scrollerRef,
-    isDragging,
+    zoom,
+    isDragging: pointers.isDragging,
+    zoomIn,
+    zoomOut,
+    minimumZoom,
+    recenterNetwork,
     scrollerHandlers: {
-      onClickCapture: handleClickCapture,
+      ...pointers.handlers,
       onKeyDown: handleKeyDown,
-      onPointerCancel: endPointerDrag,
-      onPointerDown: handlePointerDown,
-      onPointerMove: handlePointerMove,
-      onPointerUp: endPointerDrag,
       onWheel: handleWheel,
     },
   };
+}
+
+/**
+ * Arrastar com um dedo (ou com o rato) desloca o mapa; com dois dedos, a pinça muda o zoom
+ * à volta do ponto entre os dedos.
+ */
+function usePointerGestures(
+  zoomRef: React.RefObject<number>,
+  zoomAround: (nextZoom: number, anchor: ViewportPoint) => void,
+) {
+  const pointersRef = useRef(new Map<number, ViewportPoint>());
+  const dragRef = useRef<PointerDrag | null>(null);
+  const pinchRef = useRef<PointerPinch | null>(null);
+  const hasDraggedRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  function startDrag(pointerId: number, point: ViewportPoint, scroller: HTMLDivElement) {
+    dragRef.current = {
+      pointerId,
+      startX: point.x,
+      startY: point.y,
+      scrollLeft: scroller.scrollLeft,
+      scrollTop: scroller.scrollTop,
+    };
+  }
+
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+
+    const scroller = event.currentTarget;
+    const pointers = pointersRef.current;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size === 1) {
+      hasDraggedRef.current = false;
+      startDrag(event.pointerId, { x: event.clientX, y: event.clientY }, scroller);
+    } else if (pointers.size === 2) {
+      capturePointers(scroller, pointers);
+      dragRef.current = null;
+      pinchRef.current = {
+        startDistance: pointerDistance(pointers),
+        startZoom: zoomRef.current,
+      };
+    }
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const pointers = pointersRef.current;
+    if (!pointers.has(event.pointerId)) {
+      return;
+    }
+
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pinch = pinchRef.current;
+    if (pinch) {
+      markAsDragged();
+      const nextZoom = mapZoomFromPinch(pinch.startZoom, pinch.startDistance, pointerDistance(pointers));
+      zoomAround(nextZoom, pinchAnchor(event.currentTarget, pointers));
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const horizontalMovement = event.clientX - drag.startX;
+    const verticalMovement = event.clientY - drag.startY;
+    if (Math.hypot(horizontalMovement, verticalMovement) > DRAG_THRESHOLD_PX) {
+      markAsDragged();
+      // A captura só começa no arrastamento: com ela ativa desde o pointerdown, o clique
+      // num toque simples ia para o mapa e não para a estação ou o comboio tocados.
+      capturePointers(event.currentTarget, pointers);
+    }
+
+    event.currentTarget.scrollLeft = drag.scrollLeft - horizontalMovement;
+    event.currentTarget.scrollTop = drag.scrollTop - verticalMovement;
+  }
+
+  function markAsDragged() {
+    hasDraggedRef.current = true;
+    setIsDragging(true);
+  }
+
+  function endPointer(event: React.PointerEvent<HTMLDivElement>) {
+    const pointers = pointersRef.current;
+    if (!pointers.delete(event.pointerId)) {
+      return;
+    }
+
+    const scroller = event.currentTarget;
+    if (scroller.hasPointerCapture(event.pointerId)) {
+      scroller.releasePointerCapture(event.pointerId);
+    }
+
+    if (pinchRef.current && pointers.size < 2) {
+      pinchRef.current = null;
+      // O dedo que fica continua a arrastar a partir da posição atual.
+      const [remainingPointer] = pointers.entries();
+      if (remainingPointer) {
+        startDrag(remainingPointer[0], remainingPointer[1], scroller);
+      }
+    }
+
+    if (pointers.size === 0) {
+      finishGesture();
+    }
+  }
+
+  function finishGesture() {
+    dragRef.current = null;
+    setIsDragging(false);
+
+    if (hasDraggedRef.current) {
+      // O clique é disparado depois do pointerup; só depois dele se limpa a marca.
+      window.setTimeout(() => {
+        hasDraggedRef.current = false;
+      }, 0);
+    }
+  }
+
+  function handleClickCapture(event: React.MouseEvent<HTMLDivElement>) {
+    if (!hasDraggedRef.current) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  return {
+    isDragging,
+    handlers: {
+      onClickCapture: handleClickCapture,
+      onPointerCancel: endPointer,
+      onPointerDown: handlePointerDown,
+      onPointerMove: handlePointerMove,
+      onPointerUp: endPointer,
+    },
+  };
+}
+
+function capturePointers(scroller: HTMLDivElement, pointers: Map<number, ViewportPoint>) {
+  for (const pointerId of pointers.keys()) {
+    if (!scroller.hasPointerCapture(pointerId)) {
+      scroller.setPointerCapture(pointerId);
+    }
+  }
+}
+
+function viewportSize(scroller: HTMLDivElement): MapSize {
+  return { width: scroller.clientWidth, height: scroller.clientHeight };
+}
+
+function mapCenter(mapSize: MapSize): ProjectedPoint {
+  return { x: mapSize.width / 2, y: mapSize.height / 2 };
+}
+
+function pointInViewport(scroller: HTMLDivElement, point: { clientX: number; clientY: number }) {
+  const bounds = scroller.getBoundingClientRect();
+  return { x: point.clientX - bounds.left, y: point.clientY - bounds.top };
+}
+
+function pointerDistance(pointers: Map<number, ViewportPoint>): number {
+  const [first, second] = [...pointers.values()];
+  if (!first || !second) {
+    return 0;
+  }
+  return Math.hypot(second.x - first.x, second.y - first.y);
+}
+
+function pinchAnchor(scroller: HTMLDivElement, pointers: Map<number, ViewportPoint>): ViewportPoint {
+  const [first, second] = [...pointers.values()];
+  const midpoint = second
+    ? { clientX: (first.x + second.x) / 2, clientY: (first.y + second.y) / 2 }
+    : { clientX: first.x, clientY: first.y };
+  return pointInViewport(scroller, midpoint);
 }
 
 /** Com Shift, a roda vertical desloca o mapa na horizontal. */
