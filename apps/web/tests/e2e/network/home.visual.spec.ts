@@ -77,6 +77,8 @@ test.describe("início da rede (aspeto)", () => {
     // Falha conhecida (#106): "Seguir comboio" tem cerca de 10 px de altura e, no iPad, as ações da estação têm 42 px.
     test.fail(true, "Alvos da estação abaixo do tamanho mínimo (ver responsive-ui.md e WCAG 2.5.8).");
     await page.goto(MARQUES_DE_POMBAL_PATH);
+    // Os botões "Seguir comboio" só aparecem com os tempos reais; medir antes disso dava um falso resultado.
+    await expect(page.getByRole("link", { name: "Seguir comboio" }).first()).toBeVisible();
     await waitForStableRender(page);
 
     await expectTargetsOfMinimumSize(page.locator("#homeView"), isMobile);
