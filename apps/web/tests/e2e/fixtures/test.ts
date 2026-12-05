@@ -29,15 +29,32 @@ export const test = base.extend<E2eOptions & { stableEnvironment: void }>({
 
 /**
  * O React só liga os eventos depois de o JavaScript da página carregar (hidratação). Num runner lento, escrever
- * num campo antes disso perde o valor, porque o React repõe o estado inicial. Por isso, por defeito,
- * `goto` e `reload` esperam que a rede fique parada; um teste pode pedir outro `waitUntil`.
+ * num campo antes disso perde o valor, porque o React repõe o estado inicial. Por isso, `goto` e `reload`
+ * esperam que a rede fique parada e que o React tenha hidratado o `<body>`; um teste pode pedir outro `waitUntil`.
  */
 function waitForHydrationOnNavigation(page: Page) {
   const navigateWithoutWaiting = page.goto.bind(page);
   const reloadWithoutWaiting = page.reload.bind(page);
 
-  page.goto = (url, options) => navigateWithoutWaiting(url, { waitUntil: "networkidle", ...options });
-  page.reload = (options) => reloadWithoutWaiting({ waitUntil: "networkidle", ...options });
+  page.goto = async (url, options) => {
+    const response = await navigateWithoutWaiting(url, { waitUntil: "networkidle", ...options });
+    await waitForReactHydration(page);
+    return response;
+  };
+  page.reload = async (options) => {
+    const response = await reloadWithoutWaiting({ waitUntil: "networkidle", ...options });
+    await waitForReactHydration(page);
+    return response;
+  };
+}
+
+/**
+ * O React guarda as props de cada elemento hidratado numa chave interna `__reactProps$…`. A do `<body>` só existe
+ * depois de a hidratação da página terminar, o que é um sinal mais direto do que a rede parada. Se uma versão
+ * futura do React mudar este nome, este passo esgota o tempo e os testes falham logo, em vez de ficarem instáveis.
+ */
+async function waitForReactHydration(page: Page) {
+  await page.waitForFunction(() => Object.keys(document.body).some((key) => key.startsWith("__reactProps$")));
 }
 
 export { expect } from "@playwright/test";
